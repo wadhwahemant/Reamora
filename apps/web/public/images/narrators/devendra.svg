@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" fill="#ede5e8" />
+  <path d="M35 240 L35 100 A85 85 0 0 1 205 100 L205 240 Z" fill="#d9ced4" />
+  <path d="M48 240 C56 190, 184 190, 192 240 Z" fill="#5b5458" />
+  <ellipse cx="120" cy="122" rx="35" ry="43" fill="#cfa28a" />
+  <path d="M85 110 C85 72, 155 72, 155 110 C140 88, 100 88, 85 110 Z" fill="#8b8386" />
+  <!-- Silver beard -->
+  <path d="M85 130 C85 170, 155 170, 155 130 C145 152, 95 152, 85 130 Z" fill="#9a9295" />
+  <path d="M74 118 A46 46 0 0 1 166 118" fill="none" stroke="#363134" stroke-width="6" />
+  <rect x="65" y="106" width="16" height="32" rx="8" fill="#232022" />
+  <rect x="159" y="106" width="16" height="32" rx="8" fill="#232022" />
+</svg>

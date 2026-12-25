@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="crimson" cx="50%" cy="55%" r="68%">
+      <stop offset="0%" stop-color="#8d2424" />
+      <stop offset="65%" stop-color="#5e1515" />
+      <stop offset="100%" stop-color="#360b0b" />
+    </radialGradient>
+    <radialGradient id="iris" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#140808" />
+      <stop offset="55%" stop-color="#3a1919" />
+      <stop offset="100%" stop-color="#6c2a2a" />
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#crimson)" />
+  <text x="200" y="92" text-anchor="middle" font-family="Georgia, serif" font-size="56" font-weight="500" fill="#e8d8ce" letter-spacing="4">1984</text>
+  <!-- Minimalist surrealist eye -->
+  <path d="M56 238 C115 162, 285 162, 344 238 C285 314, 115 314, 56 238 Z" fill="#d9c6bc" stroke="#240808" stroke-width="5" />
+  <circle cx="200" cy="238" r="52" fill="url(#iris)" />
+  <circle cx="200" cy="238" r="22" fill="#0d0606" />
+  <circle cx="186" cy="224" r="6" fill="#f3ebe6" fill-opacity="0.7" />
+  <text x="200" y="352" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" fill="#d5bdb5" letter-spacing="4">GEORGE ORWELL</text>
+</svg>

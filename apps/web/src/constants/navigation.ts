@@ -1,0 +1,39 @@
+export const ROUTES = {
+  HOME_PUBLIC: "/",
+  ABOUT: "/about",
+  FEATURES: "/features",
+  LOGIN: "/login",
+  SIGNUP: "/signup",
+  FORGOT_PASSWORD: "/forgot-password",
+  APP_HOME: "/home",
+  EXPLORE: "/explore",
+  LIBRARY: "/library",
+  NARRATORS: "/narrators",
+  PLAYER: (bookId: string) => `/player/${bookId}`,
+  SETTINGS: "/settings",
+  PROFILE: "/profile",
+} as const;
+
+export interface NavItem {
+  label: string;
+  href: string;
+  iconName: string;
+  description?: string;
+}
+
+export const PUBLIC_NAV_ITEMS: NavItem[] = [
+  { label: "Features", href: ROUTES.FEATURES, iconName: "Sparkles" },
+  { label: "About", href: ROUTES.ABOUT, iconName: "Info" },
+];
+
+export const APP_NAV_ITEMS: NavItem[] = [
+  { label: "Home", href: ROUTES.APP_HOME, iconName: "Home" },
+  { label: "Explore", href: ROUTES.EXPLORE, iconName: "Compass" },
+  { label: "My Library", href: ROUTES.LIBRARY, iconName: "Library" },
+  { label: "Explore Narrators", href: ROUTES.NARRATORS, iconName: "AudioLines" },
+];
+
+export const APP_SECONDARY_NAV_ITEMS: NavItem[] = [
+  { label: "Settings", href: ROUTES.SETTINGS, iconName: "Settings" },
+  { label: "Profile", href: ROUTES.PROFILE, iconName: "User" },
+];

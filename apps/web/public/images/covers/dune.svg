@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#14110f" />
+      <stop offset="55%" stop-color="#2b2118" />
+      <stop offset="100%" stop-color="#4e3824" />
+    </linearGradient>
+    <linearGradient id="dune1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#d7a86e" />
+      <stop offset="100%" stop-color="#8b5e34" />
+    </linearGradient>
+    <linearGradient id="dune2" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#b9834b" />
+      <stop offset="100%" stop-color="#3e2715" />
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#sky)" />
+  <!-- Distant moons -->
+  <circle cx="315" cy="88" r="22" fill="#d9b382" fill-opacity="0.22" />
+  <circle cx="272" cy="112" r="9" fill="#d9b382" fill-opacity="0.3" />
+  <text x="200" y="102" text-anchor="middle" font-family="Georgia, serif" font-size="52" font-weight="500" fill="#e7c38f" letter-spacing="10">DUNE</text>
+  <!-- Sweeping desert dunes -->
+  <path d="M0 245 Q130 190 250 245 T400 230 L400 400 L0 400 Z" fill="url(#dune2)" />
+  <path d="M0 300 Q150 235 280 285 T400 265 L400 400 L0 400 Z" fill="url(#dune1)" />
+  <path d="M0 345 Q190 295 400 350 L400 400 L0 400 Z" fill="#2b1b10" fill-opacity="0.72" />
+</svg>

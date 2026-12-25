@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" fill="#eee6ec" />
+  <path d="M35 240 L35 100 A85 85 0 0 1 205 100 L205 240 Z" fill="#dcd0db" />
+  <path d="M56 240 C64 195, 176 195, 184 240 Z" fill="#262329" />
+  <!-- Editorial silhouette profile -->
+  <ellipse cx="118" cy="124" rx="34" ry="42" fill="#2d2930" />
+  <path d="M84 112 C86 68, 154 68, 154 112 Z" fill="#1b181d" />
+  <path d="M74 118 A46 46 0 0 1 166 118" fill="none" stroke="#6f6270" stroke-width="6" />
+  <rect x="65" y="106" width="16" height="32" rx="8" fill="#171417" />
+  <rect x="159" y="106" width="16" height="32" rx="8" fill="#171417" />
+</svg>

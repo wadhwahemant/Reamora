@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <linearGradient id="twilight" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#8c99a6" />
+      <stop offset="48%" stop-color="#c9c2b8" />
+      <stop offset="68%" stop-color="#6b747e" />
+      <stop offset="100%" stop-color="#22272e" />
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#twilight)" />
+  <!-- Misty lake horizon -->
+  <rect x="0" y="255" width="400" height="145" fill="#1e232a" fill-opacity="0.75" />
+  <!-- Gothic castle silhouette -->
+  <g fill="#191d23">
+    <rect x="135" y="155" width="28" height="100" />
+    <polygon points="131,155 149,105 167,155" />
+    <rect x="172" y="120" width="38" height="135" />
+    <polygon points="168,120 191,62 214,120" />
+    <rect x="216" y="140" width="32" height="115" />
+    <polygon points="212,140 232,88 252,140" />
+    <rect x="252" y="175" width="24" height="80" />
+    <polygon points="249,175 264,135 279,175" />
+    <path d="M90 255 L135 205 L280 205 L325 255 Z" />
+  </g>
+  <!-- Subtle castle reflection -->
+  <g fill="#12161b" fill-opacity="0.45">
+    <rect x="172" y="255" width="38" height="65" />
+    <rect x="216" y="255" width="32" height="50" />
+    <rect x="135" y="255" width="28" height="45" />
+  </g>
+  <!-- Warm castle windows -->
+  <g fill="#f0c878" fill-opacity="0.85">
+    <rect x="187" y="152" width="5" height="9" rx="2" />
+    <rect x="228" y="168" width="5" height="9" rx="2" />
+    <rect x="146" y="182" width="4" height="8" rx="2" />
+  </g>
+  <text x="200" y="334" text-anchor="middle" font-family="Georgia, serif" font-size="34" font-weight="600" fill="#e6cfa3" letter-spacing="0.5">Harry Potter</text>
+  <text x="200" y="356" text-anchor="middle" font-family="system-ui, sans-serif" font-size="10" fill="#b4bac2" letter-spacing="2.5">J.K. ROWLING</text>
+</svg>

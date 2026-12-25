@@ -1,691 +1,332 @@
-# DEVELOPMENT_ROADMAP.md
-
 # Reamora — Development Roadmap
 
 **Product:** Reamora  
 **Tagline:** Listen to more. Remember more.  
 **Document Type:** Development Roadmap  
-**Status:** Initial Plan  
-**Approach:** MVP-first, iterative development
+**Current Stage:** Frontend-Only Development  
+**Approach:** Frontend-first with mock services, followed by backend integration
+
+---
+
+## Current Stage: Frontend-Only Development
+
+The immediate objective is to complete a functional, responsive frontend using mock data before beginning backend implementation.
+
+During this stage, Reamora will be built exclusively as a Next.js, React, TypeScript, Tailwind CSS, and shadcn/ui frontend application. Backend servers, databases, authentication providers, Python document processing, cloud storage, and live Sarvam AI integrations are intentionally deferred to **Phase 8 — Backend Integration (Future)**.
+
+Other architecture and specification documents in `docs/` (`PRD.md`, `Features.md`, `Techstack.md`, `Architecture.md`, `DB_scehma.md`, `APi.md`, and `AI_Integration.md`) describe the intended long-term product and full-stack architecture and remain the reference for Phase 8.
 
 ---
 
 ## 1. Development Philosophy
 
-Reamora should be developed incrementally.
+Reamora is being developed in two major stages:
 
-The first objective is not to build every proposed feature. It is to deliver a reliable end-to-end experience:
+1. **Stage 1 — Frontend-Only Product Experience (Phases 1–7):** Deliver the complete, interactive user interface and user journey using structured mock data, simulated workflows, and clean service interfaces.
+2. **Stage 2 — Backend & AI Integration (Phase 8):** Replace the mock service implementations with real NestJS APIs, PostgreSQL/Prisma persistence, Supabase Auth, Cloudflare R2 storage, Python document processing, and Sarvam AI integrations.
 
-1. A user creates an account.
-2. The user uploads a PDF.
-3. Reamora extracts and processes the document.
-4. The user opens the book in the player.
-5. The user listens to AI-generated narration.
-6. The user follows the corresponding text.
-7. The user asks the Story Companion questions about the book.
-8. Reading and listening progress is saved.
+### Core principles for the frontend-only stage
 
-Every development phase should move us closer to this complete workflow.
-
-### Core principles
-
-- Build working features before adding complexity.
-- Keep frontend, backend and Python processing responsibilities separate.
-- Integrate Sarvam products incrementally.
-- Test integrations independently before connecting them to the complete application.
-- Avoid premature microservices.
-- Keep API keys and sensitive operations on the server.
-- Prioritise reliability, security and user experience over feature count.
+- **Use mock data everywhere real backend data will eventually be required** (books, chapters, segments, narrators, user profiles, companion conversations, and reading progress).
+- **Simulate core workflows realistically** — PDF uploads and document processing, audio playback and narration, and Story Companion responses should feel responsive and interactive.
+- **Make frontend interactions functional wherever reasonably possible** (filtering, searching, opening books, navigating chapters, playing/pausing simulated narration, toggling spoilers, updating preferences in client state/localStorage).
+- **Do not make actual API calls to Sarvam.**
+- **Do not create database dependencies.**
+- **Do not implement backend functionality.**
+- **Keep components modular and reusable.**
+- **Separate mock data, types, hooks, and services from UI components.**
+- **Design service interfaces so that mock implementations can later be replaced by real API implementations** without rewriting UI components.
 
 ---
 
-## 2. Development Phases
+## 2. Development Phases Overview
 
-| Phase | Focus | Priority |
-|---|---|---|
-| 0 | Project foundation and setup | Critical |
-| 1 | Authentication and user management | Critical |
-| 2 | PDF upload and document processing | Critical |
-| 3 | Library and book management | Critical |
-| 4 | AI narration and audio player | Critical |
-| 5 | Text-audio synchronisation | Critical |
-| 6 | Story Companion | High |
-| 7 | Settings and personalisation | High |
-| 8 | Additional Sarvam integrations | Medium |
-| 9 | Testing, security and optimisation | Critical |
-| 10 | Deployment and launch | Critical |
+| Phase | Focus | Stage | Priority |
+|---|---|---|---|
+| 1 | Frontend Foundation | Frontend-Only | Critical |
+| 2 | Public Website | Frontend-Only | Critical |
+| 3 | Main Application Interface | Frontend-Only | Critical |
+| 4 | Book Player | Frontend-Only | Critical |
+| 5 | Story Companion | Frontend-Only | High |
+| 6 | Settings and Profile | Frontend-Only | High |
+| 7 | Frontend Polish | Frontend-Only | Critical |
+| 8 | Backend Integration (Future) | Full-Stack | Deferred |
 
 ---
 
-## Phase 0 — Project Foundation
+## Phase 1 — Frontend Foundation
 
-**Goal:** Establish the development environment and application structure.
+**Goal:** Establish the Next.js frontend project structure, design system, routing, and mock service architecture.
 
 ### Tasks
 
-- [ ] Create the GitHub repository.
-- [ ] Initialise the pnpm workspace.
-- [ ] Configure Turborepo.
-- [ ] Create the Next.js frontend.
-- [ ] Create the NestJS backend.
-- [ ] Create the Python FastAPI processing service.
-- [ ] Configure TypeScript and Python development environments.
-- [ ] Configure ESLint, Prettier and formatting rules.
-- [ ] Set up environment variable management.
-- [ ] Configure PostgreSQL through Supabase.
-- [ ] Initialise Prisma.
-- [ ] Configure Cloudflare R2.
-- [ ] Create development and production environment configurations.
-- [ ] Establish Git branching and pull request conventions.
+- [ ] Set up Next.js, React, and TypeScript.
+- [ ] Configure Tailwind CSS and `shadcn/ui`.
+- [ ] Establish a clean, modular project folder structure.
+- [ ] Configure ESLint, Prettier, and TypeScript strictness rules.
+- [ ] Build core reusable UI components (buttons, cards, modals/dialogs, inputs, badges, skeletons, empty states).
+- [ ] Set up application routing and shared layouts (public layout vs. authenticated app shell).
+- [ ] Define TypeScript domain types (books, chapters, reading segments, narrators, companion messages, user preferences).
+- [ ] Design service interfaces (e.g., `LibraryService`, `PlayerService`, `CompanionService`, `SettingsService`, `AuthService`) decoupled from UI components.
+- [ ] Implement mock data fixtures and mock service implementations.
+- [ ] Create custom React hooks to bridge UI components and services.
 
-### Initial project structure
+### Suggested frontend structure
 
 ```text
-reamora/
-│
-├── apps/
-│   ├── web/                 # Next.js frontend
-│   └── api/                 # NestJS backend
-│
+src/
+├── app/                   # Next.js App Router pages and layouts
+├── components/
+│   ├── ui/                # shadcn/ui primitives
+│   ├── layout/            # Sidebar, header, shells
+│   ├── public/            # Landing, about, features, auth UI
+│   ├── library/           # Book cards, upload simulator, filters
+│   ├── player/            # Reader, audio controls, chapter nav
+│   ├── companion/         # Chat UI, suggested prompts, history
+│   └── settings/          # Preference panels and profile UI
+├── hooks/                 # Custom hooks consuming service interfaces
 ├── services/
-│   └── document-processor/  # FastAPI + Python
-│
-├── packages/
-│   ├── types/               # Shared TypeScript types
-│   ├── config/              # Shared configurations
-│   └── validators/          # Shared validation schemas
-│
-├── prisma/
-│   └── schema.prisma
-│
-├── docs/
-│
-├── package.json
-├── pnpm-workspace.yaml
-└── turbo.json
+│   ├── interfaces/        # Swappable service contracts
+│   └── mock/              # Mock implementations for Stage 1
+├── data/                  # Realistic mock books, narrators, responses
+├── types/                 # Shared TypeScript interfaces and types
+└── lib/                   # Utilities, formatters, storage helpers
 ```
 
 ### Completion criteria
 
-- All three applications start independently.
-- Frontend can communicate with the backend.
-- Backend can connect to PostgreSQL.
-- Python service can receive and respond to requests.
-- Environment variables are configured securely.
+- The Next.js application builds and runs cleanly.
+- Routing and layouts work for both public and app sections.
+- Service interfaces, hooks, types, and mock data are cleanly separated from UI components.
 
 ---
 
-## Phase 1 — Authentication and User Management
+## Phase 2 — Public Website
 
-**Goal:** Allow users to securely register and access their accounts.
+**Goal:** Build the public-facing marketing pages and authentication UI flows.
 
 ### Tasks
 
-- [ ] Integrate Supabase Auth.
-- [ ] Implement registration.
-- [ ] Implement login and logout.
-- [ ] Implement email verification.
-- [ ] Implement password reset.
-- [ ] Implement protected frontend routes.
-- [ ] Implement backend authentication verification.
-- [ ] Create user profile records.
-- [ ] Configure user-specific database access policies.
-- [ ] Add account settings.
+- [ ] Build the Landing page (hero, value proposition, product preview, CTA).
+- [ ] Build the About page.
+- [ ] Build the Features page.
+- [ ] Build the Login interface (with simulated sign-in state).
+- [ ] Build the Signup interface (with form validation and simulated onboarding).
+- [ ] Build the Forgot Password interface (with simulated reset confirmation).
 
 ### Completion criteria
 
-A user can register, log in, log out, recover their account and access only their own protected resources.
+Visitors can browse the public website, understand Reamora's value proposition, and navigate smoothly through the simulated Login, Signup, and Forgot Password flows into the main application.
 
 ---
 
-## Phase 2 — PDF Upload and Document Processing
+## Phase 3 — Main Application Interface
 
-**Goal:** Allow users to upload PDFs and convert them into structured, readable book content.
-
-This is one of Reamora's most important technical components.
+**Goal:** Build the core application shell, navigation, and discovery/library experiences using mock data.
 
 ### Tasks
 
-**Backend and storage**
-
-- [ ] Create the document upload API.
-- [ ] Validate file type and file size.
-- [ ] Generate unique storage keys.
-- [ ] Upload PDFs to private Cloudflare R2 storage.
-- [ ] Create document records in PostgreSQL.
-- [ ] Implement upload status tracking.
-- [ ] Implement processing status tracking.
-
-**Python processing service**
-
-- [ ] Build the FastAPI processing endpoints.
-- [ ] Integrate PyMuPDF for PDF inspection.
-- [ ] Integrate Sarvam Document AI.
-- [ ] Implement scanned PDF detection.
-- [ ] Implement OCR processing where necessary.
-- [ ] Extract page-level text.
-- [ ] Extract available document metadata.
-- [ ] Identify chapter and section boundaries.
-- [ ] Preserve original page numbers.
-- [ ] Store structured extraction results.
-- [ ] Implement processing error handling.
-
-**Frontend**
-
-- [ ] Build the PDF upload interface.
-- [ ] Implement drag-and-drop upload.
-- [ ] Show upload progress.
-- [ ] Show document processing status.
-- [ ] Show success and failure states.
-- [ ] Allow users to retry failed processing jobs.
+- [ ] Build the Dashboard shell and responsive Sidebar/navigation.
+- [ ] Build the **Home** view (Continue Listening, recently opened books, quick stats/recommendations).
+- [ ] Build the **Explore** view (curated/sample books, categories, search and filtering).
+- [ ] Build **My Library** (book grid/list, search, sort/filter, open book, delete/remove from mock state).
+- [ ] Build a simulated PDF upload modal/flow (drag-and-drop, simulated upload progress, simulated processing states, and adding a mock book to the library).
+- [ ] Build the **Explore Narrators** view (narrator cards, voice style tags, sample preview simulation, selecting a preferred narrator).
 
 ### Completion criteria
 
-A user can upload a PDF and receive a processed document containing structured text, page information and available metadata.
-
-The extracted content must preserve the original wording.
+Users can navigate between Home, Explore, My Library, and Explore Narrators, search and filter mock books, simulate uploading a PDF, and launch any book into the Book Player.
 
 ---
 
-## Phase 3 — Library and Book Management
+## Phase 4 — Book Player
 
-**Goal:** Give users a place to manage their uploaded books.
+**Goal:** Deliver an immersive, book-like reading and simulated listening experience.
 
 ### Tasks
 
-- [ ] Build the Home dashboard.
-- [ ] Build My Library.
-- [ ] Display uploaded book covers.
-- [ ] Display title and author metadata.
-- [ ] Display processing status.
-- [ ] Implement book search.
-- [ ] Implement sorting and filtering.
-- [ ] Implement opening a book.
-- [ ] Implement deleting a book.
-- [ ] Implement book-specific storage permissions.
-- [ ] Implement recently opened books.
-- [ ] Implement Continue Listening.
+- [ ] Build the book-like reading interface (clean typography, comfortable line length, page/section layout).
+- [ ] Build chapter navigation (chapter drawer/list, jump to chapter, previous/next chapter).
+- [ ] Build the simulated audio player (timed progression simulating narration playback without real TTS calls).
+- [ ] Implement playback controls:
+  - Play / Pause
+  - Previous / Next segment
+  - Seek bar / scrub through segment or chapter
+  - Playback speed selector (e.g., 0.75x, 1x, 1.25x, 1.5x, 2x)
+  - Volume control and mute toggle
+- [ ] Implement simulated text highlighting and synchronisation (highlight the active reading segment as the simulated timer advances, auto-scroll/auto-advance to the next segment).
+- [ ] Build the reading progress UI (chapter progress, overall book progress, restoring mock position).
 
 ### Completion criteria
 
-Users can upload, view, search, open and delete their books.
-
-The dashboard should reflect actual database records rather than hardcoded sample data.
+A user can open a book, navigate chapters, play/pause simulated narration, see the corresponding text segment highlight and advance in sync, adjust speed/volume, and track reading progress.
 
 ---
 
-## Phase 4 — AI Narration and Audio Player
+## Phase 5 — Story Companion
 
-**Goal:** Convert extracted book content into natural AI-generated speech.
-
-### Sarvam integration
-
-Primary product: **Sarvam Bulbul**
+**Goal:** Build the interactive AI Story Companion chat interface powered by mock responses.
 
 ### Tasks
 
-- [ ] Verify the current Sarvam Bulbul API and model capabilities.
-- [ ] Create a server-side Sarvam integration module.
-- [ ] Implement text-to-speech generation.
-- [ ] Implement text chunking.
-- [ ] Generate audio chapter by chapter or in smaller segments.
-- [ ] Store generated audio in Cloudflare R2.
-- [ ] Store audio metadata in PostgreSQL.
-- [ ] Implement audio generation status.
-- [ ] Implement audio caching.
-- [ ] Handle API failures and retryable errors.
-- [ ] Implement narrator selection.
-- [ ] Implement narration speed controls where supported.
-- [ ] Build the audio playback interface.
-
-### Audio player features
-
-- [ ] Play and pause.
-- [ ] Previous and next segment.
-- [ ] Seek through audio.
-- [ ] Playback speed.
-- [ ] Volume control.
-- [ ] Chapter navigation.
-- [ ] Audio loading states.
-- [ ] Error and retry states.
+- [ ] Build the Story Companion chat interface (accessible alongside or within the player).
+- [ ] Implement suggested questions contextualised to the current mock book/chapter.
+- [ ] Implement mock AI responses (simulated typing/streaming delay, context-aware canned/rule-based replies referencing the book's mock content).
+- [ ] Build the conversation history UI (persisted in mock state/localStorage per book, ability to clear or start a new thread).
+- [ ] Implement spoiler preference controls (toggle spoiler protection on/off, restrict or allow mock responses that reference later chapters based on current reading position).
 
 ### Completion criteria
 
-A user can open a processed book and listen to generated narration through the player.
-
-Audio should be reusable where the same text, voice and relevant generation settings are requested.
+Users can open the Story Companion, click suggested questions or ask custom ones, receive realistic simulated responses with loading states, view conversation history, and control spoiler behaviour.
 
 ---
 
-## Phase 5 — Text and Audio Synchronisation
+## Phase 6 — Settings and Profile
 
-**Goal:** Make the reading experience follow the narration.
-
-This phase is essential to Reamora's identity as a listening-first reading platform.
+**Goal:** Allow users to personalise their reading, narration, companion, and account interfaces.
 
 ### Tasks
 
-- [ ] Divide extracted content into stable reading segments.
-- [ ] Associate narration segments with their source text.
-- [ ] Store segment ordering.
-- [ ] Store page and chapter references.
-- [ ] Track the currently playing segment.
-- [ ] Highlight the corresponding text in the player.
-- [ ] Automatically advance to the next segment.
-- [ ] Maintain text and audio progress.
-- [ ] Handle seeking and navigation.
-- [ ] Restore playback position after leaving the player.
-- [ ] Test synchronisation across different PDF layouts.
-
-### Important implementation note
-
-Do not assume that generated audio will automatically provide precise word-level timestamps.
-
-Start with segment-level synchronisation. Investigate timestamp or alignment capabilities separately before promising word-level highlighting.
+- [ ] Build the Settings page layout with clear sections.
+- [ ] Implement narrator preferences (default narrator, default playback speed, auto-play settings).
+- [ ] Implement companion preferences (companion tone/personality mode, default spoiler protection setting).
+- [ ] Implement appearance settings (theme mode, reader font size/spacing preferences).
+- [ ] Build Profile and account interfaces (display name, email, avatar, simulated password/account actions).
+- [ ] Persist preferences locally (e.g., via `localStorage` behind the mock `SettingsService`) so changes apply across the app.
 
 ### Completion criteria
 
-The player displays the correct reading segment while its corresponding audio is playing, and users can resume from their previous position.
+Users can update their narrator, companion, appearance, and profile settings, and those preferences visibly affect the player, companion, and UI across sessions.
 
 ---
 
-## Phase 6 — AI Story Companion
+## Phase 7 — Frontend Polish
 
-**Goal:** Give users an AI companion that understands the book they are reading.
-
-### Sarvam integration
-
-Primary product: **Sarvam 105B**
-
-Retrieval support: **Sarvam Embeddings + PostgreSQL pgvector**
+**Goal:** Elevate the frontend to production-grade UI quality, responsiveness, accessibility, and test coverage before backend work begins.
 
 ### Tasks
 
-- [ ] Verify the current Sarvam chat completion API.
-- [ ] Implement the LLM integration module.
-- [ ] Integrate the embedding model.
-- [ ] Generate embeddings for processed text chunks.
-- [ ] Store embeddings using pgvector.
-- [ ] Implement semantic retrieval.
-- [ ] Implement book-specific context retrieval.
-- [ ] Build the Story Companion chat interface.
-- [ ] Implement suggested questions.
-- [ ] Implement explanations of characters, events and concepts.
-- [ ] Implement contextual answers.
-- [ ] Implement conversation history.
-- [ ] Implement conversation memory where appropriate.
-- [ ] Add response loading and error states.
-
-### Spoiler protection
-
-Spoiler protection must be enforced by the backend.
-
-The system should:
-
-1. Read the user's current chapter and reading position.
-2. Determine the allowed content boundary.
-3. Restrict retrieval to permitted sections.
-4. Generate answers using only the retrieved context.
-5. Avoid revealing later events unless the user explicitly enables spoilers.
+- [ ] Audit and refine responsive design across mobile, tablet, and desktop viewports.
+- [ ] Ensure consistent loading, empty, and error states across all views and flows (including simulated error/retry states).
+- [ ] Add thoughtful animations and transitions (page transitions, player drawer, segment highlight transitions, micro-interactions).
+- [ ] Audit accessibility (keyboard navigation, focus management, ARIA labels, colour contrast, screen-reader support for player and chat controls).
+- [ ] Review UI consistency (spacing, typography, component variants, copy).
+- [ ] Set up frontend testing (Vitest + React Testing Library for components/hooks/mock services, and optionally Playwright for key UI flows).
+- [ ] Verify no backend, database, or live Sarvam API dependencies exist in the codebase.
 
 ### Completion criteria
 
-The companion can answer questions about the uploaded book using retrieved content and respects the user's spoiler preferences.
+The entire frontend is responsive, accessible, visually cohesive, covered by frontend tests, and ready for backend APIs to be plugged into its service interfaces.
 
 ---
 
-## Phase 7 — Settings and Personalisation
+## Phase 8 — Backend Integration (Future)
 
-**Goal:** Let users customise their reading and listening experience.
+**Goal:** Connect the completed frontend to the full-stack backend, storage, processing pipeline, and Sarvam AI services.
+
+> **Note:** Do not start Phase 8 until Phases 1–7 are complete. Refer to `Architecture.md`, `DB_scehma.md`, `APi.md`, and `AI_Integration.md` for full technical specifications.
 
 ### Tasks
 
-- [ ] Build the Settings page.
-- [ ] Implement narrator selection.
-- [ ] Implement companion voice selection where supported.
-- [ ] Implement narration speed preferences.
-- [ ] Implement volume preferences.
-- [ ] Implement companion personality modes.
-- [ ] Implement spoiler preferences.
-- [ ] Implement appearance preferences.
-- [ ] Persist preferences in the database.
-- [ ] Apply preferences across sessions.
+- [ ] Set up the NestJS backend (`apps/api`).
+- [ ] Configure PostgreSQL and Prisma schema (`DB_scehma.md`).
+- [ ] Integrate Supabase Auth for real registration, login, session management, and route protection.
+- [ ] Configure Cloudflare R2 for private PDF and generated audio storage.
+- [ ] Build the Python FastAPI document processing service (PyMuPDF + Sarvam Document AI + OCR + chapter/segment extraction).
+- [ ] Integrate Sarvam AI services (Bulbul for narration, Sarvam 105B + Embeddings + pgvector for Story Companion).
+- [ ] Enforce server-side spoiler protection and user-level resource permissions.
+- [ ] Replace Stage 1 mock service implementations with real API client implementations matching the existing service interfaces.
+- [ ] Run end-to-end integration testing, security hardening, and production deployment.
 
 ### Completion criteria
 
-User preferences are saved and consistently applied across the application.
+All mock services are replaced by real backend implementations, and the end-to-end workflow (**Upload → Process → Read → Listen → Understand → Resume**) works with real data and AI services.
 
 ---
 
-## Phase 8 — Additional Sarvam Integrations
+## 3. Scope Summary (Frontend-Only Stage)
 
-**Goal:** Expand Reamora's AI capabilities after the core experience works.
+### In scope for Phases 1–7
 
-These integrations are optional and must not delay the MVP.
+- Complete Next.js + React + TypeScript + Tailwind CSS + shadcn/ui frontend.
+- Swappable service interfaces with realistic mock implementations.
+- Public website (Landing, About, Features, Auth UIs).
+- Main app shell (Dashboard, Sidebar, Home, Explore, My Library, Explore Narrators).
+- Simulated PDF upload and processing UI.
+- Book Player with simulated audio playback, controls, and segment-level text highlighting.
+- Story Companion chat UI with suggested questions, mock responses, history, and spoiler controls.
+- Settings and Profile interfaces with local persistence.
+- Responsive design, loading/empty/error states, animations, accessibility, and frontend tests.
 
-| Sarvam product | Potential use | Priority |
-|---|---|---|
-| Document AI | PDF extraction and OCR | Core |
-| Bulbul | Book narration | Core |
-| Sarvam 105B | Story Companion | Core |
-| Embeddings | Semantic retrieval | High |
-| Saaras | Voice-based questions | Medium |
-| Dictate | Speech input refinement | Medium |
-| Mayura / Translate | Multilingual reading | Low |
-| Prism | Classification or scoring | Experimental |
-| Content Studio | Advanced audio workflows | Experimental |
-| Voice Agents | Hands-free companion | Experimental |
+### Out of scope until Phase 8
 
-### Tasks
-
-- [ ] Evaluate Saaras for voice-based questions.
-- [ ] Evaluate Dictate for speech input refinement.
-- [ ] Evaluate multilingual translation.
-- [ ] Investigate Prism's available capabilities.
-- [ ] Investigate Content Studio integration.
-- [ ] Investigate Voice Agents integration.
-- [ ] Verify API access, pricing and technical constraints.
-- [ ] Add integrations only when they provide meaningful product value.
-
-**Important:** The table describes potential use cases, not confirmed API capabilities. Verify current documentation, access requirements and supported workflows before implementation.
-
----
-
-## Phase 9 — Testing, Security and Optimisation
-
-**Goal:** Make Reamora reliable enough for real users.
-
-### Frontend testing
-
-- [ ] Configure Vitest.
-- [ ] Write component tests.
-- [ ] Test authentication flows.
-- [ ] Test upload interactions.
-- [ ] Test the audio player.
-- [ ] Test Story Companion interactions.
-- [ ] Configure Playwright for end-to-end tests.
-
-### Backend testing
-
-- [ ] Test authentication and authorisation.
-- [ ] Test document APIs.
-- [ ] Test library APIs.
-- [ ] Test playback progress APIs.
-- [ ] Test AI integration modules.
-- [ ] Test background processing workflows.
-- [ ] Test error handling and retry behaviour.
-
-### Python testing
-
-- [ ] Configure Pytest.
-- [ ] Test PDF extraction.
-- [ ] Test OCR workflows.
-- [ ] Test document parsing failures.
-- [ ] Test large documents.
-- [ ] Test page and chapter mapping.
-
-### Security
-
-- [ ] Validate all incoming requests.
-- [ ] Implement rate limiting.
-- [ ] Enforce user-level resource permissions.
-- [ ] Secure file upload and download access.
-- [ ] Keep AI API keys server-side.
-- [ ] Use private storage buckets.
-- [ ] Implement secure signed URLs.
-- [ ] Review database access policies.
-- [ ] Avoid logging sensitive document contents.
-- [ ] Implement safe error responses.
-
-### Performance
-
-- [ ] Optimise PDF processing.
-- [ ] Use background jobs for long-running tasks.
-- [ ] Cache generated audio.
-- [ ] Optimise database queries.
-- [ ] Implement pagination where appropriate.
-- [ ] Test large PDFs.
-- [ ] Test concurrent uploads.
-- [ ] Test concurrent audio generation.
-- [ ] Monitor AI API latency and costs.
-
-### Completion criteria
-
-Critical user journeys work reliably, security checks pass and the application handles expected workloads without major failures.
-
----
-
-## Phase 10 — Deployment and Launch
-
-**Goal:** Deploy Reamora to a production environment.
-
-### Deployment architecture
-
-| Component | Deployment |
-|---|---|
-| Frontend | Vercel |
-| NestJS backend | Railway or Render |
-| Python processor | Railway or Render |
-| Database | Supabase PostgreSQL |
-| File storage | Cloudflare R2 |
-| Authentication | Supabase Auth |
-| Monitoring | Sentry |
-| Product analytics | PostHog |
-
-Final hosting choices should be based on integration testing, performance and cost.
-
-### Tasks
-
-- [ ] Configure production environment variables.
-- [ ] Deploy the frontend.
-- [ ] Deploy the NestJS backend.
-- [ ] Deploy the Python processing service.
-- [ ] Configure production database access.
-- [ ] Configure Cloudflare R2.
-- [ ] Configure production CORS.
-- [ ] Configure domain and DNS.
-- [ ] Configure HTTPS.
-- [ ] Configure error monitoring.
-- [ ] Configure analytics.
-- [ ] Run production smoke tests.
-- [ ] Test the complete upload-to-listening workflow.
-- [ ] Test Story Companion in production.
-- [ ] Prepare a demo account and sample book.
-
-### Completion criteria
-
-Reamora is publicly accessible and the complete MVP workflow works in production.
-
----
-
-## 3. Recommended MVP Scope
-
-The MVP should focus on the smallest complete version of Reamora.
-
-### Must have
-
-- User registration and login.
-- PDF upload.
-- PDF text extraction.
-- Book library.
-- Book player.
-- Sarvam Bulbul narration.
-- Segment-level text and audio synchronisation.
-- Playback progress persistence.
-- Sarvam 105B Story Companion.
-- Basic spoiler protection.
-- Basic settings.
-
-### Should have
-
-- Multiple narrator choices.
-- Narration speed preferences.
-- Suggested companion questions.
-- Resume listening.
-- Basic OCR support.
-- Audio caching.
-- Processing retry functionality.
-
-### Could have
-
-- Voice-based companion interaction.
-- Multilingual translation.
-- Advanced companion personalities.
-- Advanced narrator discovery.
-- Hands-free voice agent.
-- Additional Sarvam products.
-
-### Not required for the first MVP
-
-- Public book marketplace.
-- Social reading features.
-- Community discussions.
-- User-created narrator marketplace.
-- Advanced recommendation engine.
-- Native Android or iOS applications.
+- NestJS backend APIs.
+- PostgreSQL / Prisma / pgvector database setup.
+- Supabase Auth integration.
+- Cloudflare R2 file storage.
+- Python FastAPI PDF/OCR processing service.
+- Live Sarvam AI API calls (Document AI, Bulbul, Sarvam 105B, Embeddings, etc.).
 
 ---
 
 ## 4. Development Order and Dependencies
 
-Some features depend on earlier systems being completed.
-
 ```text
-Project Setup
+Phase 1: Frontend Foundation (Setup, UI Kit, Layouts, Types, Mock Services)
      |
      v
-Authentication
+Phase 2: Public Website (Landing, About, Features, Auth UIs)
      |
      v
-PDF Upload and Storage
+Phase 3: Main Application Interface (Dashboard, Home, Explore, Library, Narrators)
      |
      v
-Document Processing
+Phase 4: Book Player (Reader, Chapter Nav, Simulated Audio & Sync, Progress UI)
      |
      v
-Library
+Phase 5: Story Companion (Chat UI, Suggested Questions, Mock AI, History, Spoilers)
      |
      v
-AI Narration
+Phase 6: Settings and Profile (Narrator, Companion, Appearance, Account UIs)
      |
      v
-Audio Player
+Phase 7: Frontend Polish (Responsiveness, States, Animations, A11y, Tests)
      |
      v
-Text-Audio Synchronisation
-     |
-     v
-Playback Progress
-     |
-     v
-Story Companion
-     |
-     v
-Personalisation
-     |
-     v
-Testing and Optimisation
-     |
-     v
-Production Deployment
+Phase 8: Backend Integration (Future — NestJS, DB, Auth, R2, Python, Sarvam)
 ```
 
-Some work can happen in parallel:
+---
 
-- Frontend screen development and backend API development.
-- Database schema work and API contract design.
-- Python document processing and NestJS integration preparation.
-- Testing infrastructure and feature development.
+## 5. Development Rules (Frontend-Only Stage)
 
-However, integrations should not be considered complete until the connected workflow has been tested end to end.
+1. **Frontend only for Phases 1–7:** Do not introduce database clients, backend servers, or external AI API calls.
+2. **Respect architectural boundaries:** Keep mock data, TypeScript types, custom hooks, and service implementations separate from UI components.
+3. **Code to interfaces:** UI components and hooks should consume service interfaces so mock services can be swapped for real API services in Phase 8 with minimal refactoring.
+4. **Keep components modular and reusable:** Avoid monolithic page files; compose smaller, well-structured components.
+5. **Make interactions genuinely usable:** Simulate state transitions, playback timers, search/filtering, and local persistence rather than building static mockups.
+6. **Handle all UI states:** Every view must account for loading, empty, and error states.
+7. **Preserve long-term docs:** Keep `PRD.md`, `Features.md`, `Techstack.md`, `Architecture.md`, `DB_scehma.md`, `APi.md`, and `AI_Integration.md` intact as the blueprint for Phase 8.
 
 ---
 
-## 5. Suggested Development Milestones
+## 6. Definition of Done
 
-These are planning estimates, not fixed deadlines. Actual duration depends on API access, implementation complexity and available development time.
+### For Phases 1–7 (Frontend-Only Stage)
 
-| Milestone | Estimated duration | Deliverable |
-|---|---:|---|
-| M1 | 1 week | Project foundation |
-| M2 | 1 week | Authentication |
-| M3 | 2 weeks | PDF upload and processing |
-| M4 | 1 week | Library |
-| M5 | 2 weeks | Narration and player |
-| M6 | 1 week | Text-audio synchronisation |
-| M7 | 2 weeks | Story Companion |
-| M8 | 1 week | Settings and personalisation |
-| M9 | 1–2 weeks | Testing and optimisation |
-| M10 | 1 week | Production deployment |
+A frontend feature is complete when:
 
-**Estimated total:** Approximately 13–14 weeks.
+- The UI is responsive, accessible, and matches the design system.
+- Interactions work smoothly using mock services and realistic mock data.
+- Business logic, mock data, types, and services are cleanly separated from UI components.
+- Service interfaces are structured for future real API replacement.
+- Loading, empty, and error states are implemented.
+- Relevant frontend tests pass with no backend or external API dependencies.
 
-This is a preliminary estimate for a focused development effort. It should be revised after the first working PDF-processing and narration prototypes.
+### For Phase 8 (Backend Integration — Future)
 
----
+A feature is production-complete when:
 
-## 6. Technical Risks and Mitigation
-
-| Risk | Impact | Mitigation |
-|---|---|---|
-| Sarvam API limitations | High | Test APIs early and isolate integrations |
-| Large PDF processing | High | Use background jobs and chunked processing |
-| Poor PDF extraction | High | Validate extraction quality and support OCR |
-| Audio generation latency | High | Generate segments asynchronously and cache results |
-| Text-audio mismatch | High | Begin with segment-level synchronisation |
-| AI hallucinations | High | Use retrieval-grounded responses |
-| Spoiler leakage | High | Enforce retrieval boundaries server-side |
-| High AI costs | Medium | Cache outputs and track usage |
-| Database performance | Medium | Index frequently queried fields |
-| Storage costs | Medium | Monitor retention and storage usage |
-
----
-
-## 7. Development Rules
-
-The following rules should guide implementation:
-
-1. Do not build the entire application in one enormous coding session.
-2. Complete one functional module before moving to the next.
-3. Keep business logic out of frontend components.
-4. Keep external AI integrations behind dedicated service modules.
-5. Validate data at API boundaries.
-6. Use background processing for long-running tasks.
-7. Maintain clear database relationships and ownership rules.
-8. Write tests for critical workflows.
-9. Never expose API keys in frontend code.
-10. Update documentation when architecture or API contracts change.
-11. Do not add optional AI integrations simply to increase the number of integrations.
-12. Verify third-party API documentation before implementing against it.
-
----
-
-## 8. Definition of Done
-
-A feature is not complete merely because its interface has been created.
-
-A feature is considered complete when:
-
-- Its frontend interface works.
-- Its backend logic is implemented.
-- Database operations work correctly.
-- Validation and error handling exist.
-- Authentication and authorisation are enforced where required.
-- Loading, empty and failure states are handled.
-- Relevant tests pass.
-- The feature works with real data.
-- Documentation is updated where necessary.
-
----
-
-## 9. Final MVP Success Criteria
-
-Reamora's first release should demonstrate the following complete experience:
-
-**Upload → Process → Read → Listen → Understand → Resume**
-
-A user should be able to upload a PDF, receive structured book content, listen to natural AI narration while following the text, ask contextual questions through the Story Companion, and return later to continue from the saved position.
-
-That is the first meaningful version of Reamora.
-
-Everything beyond that should build on a stable foundation.
+- Its mock service is replaced by a real API implementation.
+- Backend validation, database persistence, authentication, and authorisation work end to end.
+- Integration and end-to-end tests pass with real data.

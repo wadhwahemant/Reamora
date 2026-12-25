@@ -1,0 +1,77 @@
+import { AppError } from "@/lib/errors";
+import { mockUsers } from "@/mocks";
+import type { User } from "@/types";
+import type {
+  IAuthService,
+  LoginInput,
+  SignupInput,
+  UpdateProfileInput,
+} from "../interfaces/auth.service";
+
+const delay = (ms = 200) => new Promise((resolve) => setTimeout(resolve, ms));
+
+export class MockAuthService implements IAuthService {
+  private currentUser: User | null = { ...mockUsers[0] };
+
+  async getCurrentUser(): Promise<User | null> {
+    await delay(100);
+    return this.currentUser ? { ...this.currentUser } : null;
+  }
+
+  async login(input: LoginInput): Promise<User> {
+    await delay(250);
+    if (!input.email || !input.password) {
+      throw new AppError("Email and password are required.", "VALIDATION_ERROR", 400);
+    }
+    const existing = mockUsers.find((u) => u.email.toLowerCase() === input.email.toLowerCase());
+    this.currentUser = existing
+      ? { ...existing }
+      : {
+          ...mockUsers[0],
+          email: input.email,
+          displayName: input.email.split("@")[0] || "Reader",
+        };
+    return { ...this.currentUser };
+  }
+
+  async signup(input: SignupInput): Promise<User> {
+    await delay(300);
+    if (!input.email || !input.password || !input.displayName) {
+      throw new AppError("All registration fields are required.", "VALIDATION_ERROR", 400);
+    }
+    this.currentUser = {
+      id: `user-${Date.now()}`,
+      email: input.email,
+      displayName: input.displayName,
+      avatarUrl: null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+    return { ...this.currentUser };
+  }
+
+  async logout(): Promise<void> {
+    await delay(100);
+    this.currentUser = null;
+  }
+
+  async requestPasswordReset(email: string): Promise<void> {
+    await delay(200);
+    if (!email) {
+      throw new AppError("Email is required.", "VALIDATION_ERROR", 400);
+    }
+  }
+
+  async updateProfile(input: UpdateProfileInput): Promise<User> {
+    await delay(200);
+    if (!this.currentUser) {
+      throw new AppError("No authenticated user.", "UNAUTHORIZED", 401);
+    }
+    this.currentUser = {
+      ...this.currentUser,
+      ...input,
+      updatedAt: new Date().toISOString(),
+    };
+    return { ...this.currentUser };
+  }
+}

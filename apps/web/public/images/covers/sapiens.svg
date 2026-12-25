@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
+  <defs>
+    <linearGradient id="histGrad" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#d5cdd6" />
+      <stop offset="100%" stop-color="#5d5263" />
+    </linearGradient>
+  </defs>
+  <rect width="300" height="300" fill="url(#histGrad)" />
+  <path d="M60 245 Q150 115 240 245 Z" fill="#2c2430" fill-opacity="0.72" />
+  <circle cx="150" cy="108" r="28" fill="#f5ede6" fill-opacity="0.45" />
+</svg>

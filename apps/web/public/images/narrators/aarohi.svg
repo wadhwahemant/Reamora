@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" fill="#efe6e9" />
+  <path d="M35 240 L35 100 A85 85 0 0 1 205 100 L205 240 Z" fill="#dfd0d7" />
+  <!-- Hair & silhouette -->
+  <path d="M68 122 C68 62, 172 62, 172 122 L176 205 L64 205 Z" fill="#2c2427" />
+  <path d="M52 240 C58 195, 182 195, 188 240 Z" fill="#4f3d47" />
+  <!-- Face -->
+  <ellipse cx="120" cy="126" rx="34" ry="42" fill="#d9b29c" />
+  <path d="M86 112 C95 82, 145 82, 154 112 C142 96, 98 96, 86 112 Z" fill="#2c2427" />
+  <!-- Headphones -->
+  <path d="M74 120 A46 46 0 0 1 166 120" fill="none" stroke="#8b7d84" stroke-width="6" />
+  <rect x="66" y="108" width="16" height="32" rx="8" fill="#6b5e65" />
+  <rect x="158" y="108" width="16" height="32" rx="8" fill="#6b5e65" />
+</svg>

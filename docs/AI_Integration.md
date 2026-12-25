@@ -21,20 +21,44 @@ The system will use Sarvam's document intelligence, language models, text-to-spe
 
 ### Primary integrations
 
-| Sarvam product | Reamora responsibility |
-|---|---|
-| Document AI | PDF parsing and OCR |
-| Bulbul | AI narration |
-| Sarvam 105B | Story Companion |
-| Token Factory Embeddings | Semantic retrieval |
-| Saaras | Speech-to-text |
-| Dictate | Cleaned speech input |
-| Mayura / Translate | Translation |
-| Prism | Structured classification |
-| Content Studio | Audio content creation |
-| Voice Agents | Conversational voice experience |
+| Sarvam product | Reamora responsibility | Status |
+|---|---|---|
+| Bulbul (`bulbul:v4-flash`) | AI narration (Narrator voice preview) | **Implemented** |
+| Document AI | PDF parsing and OCR | Planned (Phase 8) |
+| Sarvam 105B | Story Companion | Planned (Phase 8) |
+| Token Factory Embeddings | Semantic retrieval | Planned (Phase 8) |
+| Saaras | Speech-to-text | Planned (Phase 8) |
+| Dictate | Cleaned speech input | Planned (Phase 8) |
+| Mayura / Translate | Translation | Planned (Phase 8) |
+| Prism | Structured classification | Planned (Phase 8) |
+| Content Studio | Audio content creation | Planned (Phase 8) |
+| Voice Agents | Conversational voice experience | Planned (Phase 8) |
 
-Some additional integrations will be implemented after validating their API availability and suitability.
+---
+
+## 1.1 Implemented Integration — Sarvam Bulbul v4 Flash (Live)
+
+The first live Sarvam AI integration in Reamora is **Text-to-Speech Narrator Preview** on the Explore Narrators screen (`/narrators`).
+
+| Property | Value |
+|---|---|
+| **Model** | `bulbul:v4-flash` |
+| **Upstream Endpoint** | `POST https://api.sarvam.ai/text-to-speech` |
+| **Authentication** | Server-side `api-subscription-key` header |
+| **Environment Variable** | `SARVAM_API_KEY` (server-only, never exposed to browser) |
+| **Next.js Route Handler** | `POST /api/sarvam/tts` (`apps/web/src/app/api/sarvam/tts/route.ts`) |
+| **Frontend Integration** | `NarratorPreviewPanel` & `NarratorsView` (`apps/web/src/features/narrators/`) |
+
+### Request & Response Handling
+- **Input validation:** `POST /api/sarvam/tts` validates `text` (non-empty, max 2,500 characters per Sarvam REST limits), `language_code` (BCP-47, e.g. `en-IN`, `hi-IN`), and `speaker` (verified Bulbul v4 persona IDs such as `simran_en_customer`, `shubh_enhi_ads`, `kavya_hi_conversational`, `ishita_hi_devotional`).
+- **Upstream call:** Sends `{ text, language_code, model: "bulbul:v4-flash", speaker, output_audio_codec: "mp3" }` to `https://api.sarvam.ai/text-to-speech` using `process.env.SARVAM_API_KEY`.
+- **Response:** Extracts the base64 MP3 payload from `audios[0]` and returns `{ audioBase64, mimeType: "audio/mpeg", requestId, model, speaker, languageCode }` to the browser for `<audio>` playback (Play, Pause, Replay).
+- **Error handling:** Missing `SARVAM_API_KEY` returns `503`; validation errors return `400`; upstream `429` rate limits and API/network errors return structured JSON `{ error: { code, message } }`.
+
+### Known Limitations (Stage 1)
+- Only short narrator preview samples (≤ 2,500 characters) are synthesised on demand.
+- Full-book PDF extraction, chunked chapter narration, and R2 audio caching are deferred to Phase 8.
+- Sections 2–12 below describe the **planned** full-stack architecture for Phase 8.
 
 ---
 

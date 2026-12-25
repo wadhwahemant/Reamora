@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="240" height="240">
+  <rect width="240" height="240" fill="#ece4ea" />
+  <path d="M35 240 L35 100 A85 85 0 0 1 205 100 L205 240 Z" fill="#d8ccd6" />
+  <path d="M50 240 C58 192, 182 192, 190 240 Z" fill="#262428" />
+  <!-- Curly hair -->
+  <circle cx="120" cy="95" r="44" fill="#241e20" />
+  <circle cx="90" cy="100" r="20" fill="#241e20" />
+  <circle cx="150" cy="100" r="20" fill="#241e20" />
+  <!-- Face -->
+  <ellipse cx="120" cy="126" rx="34" ry="42" fill="#cfa38b" />
+  <!-- Beard -->
+  <path d="M88 134 C90 162, 150 162, 152 134 C144 150, 96 150, 88 134 Z" fill="#241e20" />
+  <!-- Headphones -->
+  <path d="M74 120 A46 46 0 0 1 166 120" fill="none" stroke="#574b54" stroke-width="6" />
+  <rect x="65" y="108" width="16" height="32" rx="8" fill="#3a3138" />
+  <rect x="159" y="108" width="16" height="32" rx="8" fill="#3a3138" />
+</svg>

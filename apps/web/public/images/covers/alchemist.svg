@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="alchemyPaper" cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#f3e6d6" />
+      <stop offset="70%" stop-color="#e5cfb8" />
+      <stop offset="100%" stop-color="#d4b89c" />
+    </radialGradient>
+  </defs>
+  <rect width="400" height="400" fill="url(#alchemyPaper)" />
+  <circle cx="200" cy="285" r="56" fill="none" stroke="#9e6d43" stroke-width="1.5" stroke-opacity="0.5" />
+  <circle cx="200" cy="285" r="24" fill="#b47b49" fill-opacity="0.3" />
+  <text x="200" y="135" text-anchor="middle" font-family="Georgia, serif" font-size="38" font-weight="600" fill="#231c16">The</text>
+  <text x="200" y="182" text-anchor="middle" font-family="Georgia, serif" font-size="42" font-weight="600" fill="#231c16">Alchemist</text>
+  <text x="200" y="218" text-anchor="middle" font-family="system-ui, sans-serif" font-size="11" fill="#6e5a49" letter-spacing="3">PAULO COELHO</text>
+</svg>

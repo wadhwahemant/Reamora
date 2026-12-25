@@ -1,0 +1,94 @@
+"use client";
+
+import Link from "next/link";
+import { Heart, MoreHorizontal, Pencil, Play, Trash2 } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import type { Playlist } from "@/stores";
+
+interface PlaylistCardProps {
+  playlist: Playlist;
+  onPlay: (playlist: Playlist) => void;
+  onRename: (playlist: Playlist) => void;
+  onToggleFavourite: (playlistId: string) => void;
+  onDelete: (playlist: Playlist) => void;
+}
+
+export function PlaylistCard({
+  playlist,
+  onPlay,
+  onRename,
+  onToggleFavourite,
+  onDelete,
+}: PlaylistCardProps) {
+  return (
+    <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/25">
+      <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+        <Link href={`/library/${playlist.id}`} className="block h-full w-full">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={playlist.coverUrl}
+            alt={playlist.name}
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+          />
+        </Link>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            aria-label={`More options for ${playlist.name}`}
+            className="absolute right-2.5 top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-xs transition-colors hover:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <MoreHorizontal className="h-4 w-4" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-44 bg-card">
+            <DropdownMenuItem onClick={() => onRename(playlist)} className="cursor-pointer">
+              <Pencil className="mr-2 h-3.5 w-3.5" />
+              <span>Rename</span>
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => onToggleFavourite(playlist.id)}
+              className="cursor-pointer"
+            >
+              <Heart className="mr-2 h-3.5 w-3.5" />
+              <span>{playlist.isFavourite ? "Unfavourite" : "Favourite"}</span>
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              onClick={() => onDelete(playlist)}
+              className="cursor-pointer text-destructive focus:text-destructive"
+            >
+              <Trash2 className="mr-2 h-3.5 w-3.5" />
+              <span>Delete</span>
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 p-3.5">
+        <Link href={`/library/${playlist.id}`} className="min-w-0 flex-1">
+          <h3 className="truncate font-serif text-[17px] font-medium text-foreground group-hover:text-primary">
+            {playlist.name}
+          </h3>
+          <p className="truncate text-[12px] text-muted-foreground">
+            {playlist.bookIds.length} {playlist.bookIds.length === 1 ? "book" : "books"} •{" "}
+            {playlist.totalDurationLabel}
+          </p>
+        </Link>
+
+        <button
+          type="button"
+          onClick={() => onPlay(playlist)}
+          aria-label={`Play ${playlist.name}`}
+          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted"
+        >
+          <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+        </button>
+      </div>
+    </article>
+  );
+}
