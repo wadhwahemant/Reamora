@@ -25,6 +25,21 @@ function toProgressResponse(row: ReadingProgress): ReadingProgressResponse {
 export class ProgressService {
   constructor(private readonly prisma: PrismaService) {}
 
+  async listRecentProgress(userId: string): Promise<ReadingProgressResponse[]> {
+    this.prisma.ensureConfigured();
+
+    const rows = await this.prisma.readingProgress.findMany({
+      where: {
+        userId,
+        book: { isDeleted: false },
+      },
+      orderBy: { lastListenedAt: 'desc' },
+      take: 50,
+    });
+
+    return rows.map(toProgressResponse);
+  }
+
   async getProgress(userId: string, bookId: string): Promise<ReadingProgressResponse> {
     await this.assertBookOwnership(userId, bookId);
 

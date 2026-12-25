@@ -16,7 +16,7 @@ It covers four communication layers:
 1. Frontend → NestJS backend.
 2. NestJS → Sarvam AI APIs.
 3. NestJS → Python FastAPI processor.
-4. Internal services → PostgreSQL and Cloudflare R2.
+4. Internal services → PostgreSQL and Supabase Storage (`reamora-storage`).
 
 The document separates Reamora's own endpoints from external Sarvam endpoints.
 
@@ -52,12 +52,12 @@ flowchart TD
 
     PY["Python FastAPI Processor"]
     DB[("PostgreSQL + pgvector")]
-    R2[("Cloudflare R2")]
+    STORAGE[("Supabase Storage")]
 
     USER --> WEB
     WEB --> API
     API --> DB
-    API --> R2
+    API --> STORAGE
     API --> PY
     PY --> DOC
     API --> CHAT
@@ -304,7 +304,7 @@ Response:
   "data": {
     "bookId": "uuid",
     "uploadId": "uuid",
-    "uploadUrl": "SIGNED_R2_UPLOAD_URL",
+    "uploadUrl": "SIGNED_SUPABASE_STORAGE_UPLOAD_URL",
     "expiresAt": "2026-12-25T12:00:00Z"
   }
 }
@@ -515,7 +515,7 @@ The backend:
 3. Checks text length.
 4. Calls Sarvam Bulbul.
 5. Decodes the returned audio.
-6. Stores audio in Cloudflare R2.
+6. Stores audio in Supabase Storage (`reamora-storage`).
 7. Saves audio metadata.
 8. Returns an authorised playback URL.
 
@@ -1293,7 +1293,7 @@ All internal endpoints require service-to-service authentication.
 | ProgressModule | Listening progress |
 | SarvamModule | Provider integration adapters |
 | JobsModule | Background job management |
-| StorageModule | Cloudflare R2 integration |
+| StorageModule | Modular object storage (`SupabaseStorageProvider` for `reamora-storage`) |
 
 ---
 
@@ -1362,10 +1362,14 @@ WEB_URL=http://localhost:3000
 DATABASE_URL=
 DIRECT_URL=
 
-# Supabase
+# Supabase Auth & Storage
 SUPABASE_URL=
 SUPABASE_ANON_KEY=
 SUPABASE_SERVICE_ROLE_KEY=
+SUPABASE_JWT_SECRET=
+SUPABASE_JWT_AUDIENCE=authenticated
+SUPABASE_STORAGE_BUCKET=reamora-storage
+STORAGE_SIGNED_URL_TTL_SECONDS=900
 
 # Sarvam
 SARVAM_API_KEY=
@@ -1373,13 +1377,6 @@ SARVAM_BASE_URL=https://api.sarvam.ai
 SARVAM_LLM_MODEL=sarvam-105b
 SARVAM_TTS_MODEL=bulbul:v4-flash
 SARVAM_EMBEDDING_MODEL=embeddinggemma-2
-
-# Cloudflare R2
-R2_ACCOUNT_ID=
-R2_ACCESS_KEY_ID=
-R2_SECRET_ACCESS_KEY=
-R2_BUCKET_NAME=
-R2_PUBLIC_ENDPOINT=
 
 # Python processor
 PROCESSOR_BASE_URL=
@@ -1579,7 +1576,7 @@ Sarvam APIs will provide:
 - Speech-to-text.
 - Translation.
 
-PostgreSQL will store structured data and retrieval metadata. Cloudflare R2 will store original PDFs and generated audio.
+PostgreSQL stores structured data and retrieval metadata. Supabase Storage (`reamora-storage`, behind a modular `StorageProvider` interface) stores original PDFs and generated audio.
 
 All external AI calls will remain server-side, with provider adapters, usage tracking, retries and consistent error handling.
 

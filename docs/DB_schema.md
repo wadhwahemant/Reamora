@@ -40,7 +40,7 @@ The database stores:
 5. **Persistent progress:** Store listening position independently for each user and book.
 6. **Spoiler-aware retrieval:** Store chapter and page metadata with every searchable content chunk.
 7. **Private ownership:** Books, audio and conversations must be associated with their owners.
-8. **Scalable media storage:** Store PDFs and audio in Cloudflare R2, not as database binary objects.
+8. **Scalable media storage:** Store PDFs and audio in private Supabase Storage (`reamora-storage`), not as database binary objects.
 9. **Extensible AI integration:** Keep provider and model metadata for generated content.
 10. **Efficient retrieval:** Index frequently queried relationships and use vector indexes for semantic search.
 
@@ -144,7 +144,7 @@ Stores uploaded book information.
 | publisher | VARCHAR | Publisher |
 | language | VARCHAR | Book language |
 | cover_url | TEXT | Cover storage URL or key |
-| original_file_key | TEXT | Cloudflare R2 object key |
+| original_file_key | TEXT | Private Supabase Storage object key |
 | file_name | VARCHAR | Original filename |
 | file_size | BIGINT | File size in bytes |
 | total_pages | INTEGER | Number of pages |
@@ -220,7 +220,7 @@ Stores page-level document information.
 - page_number must be unique within a book.
 - Page ordering must remain consistent with the source PDF.
 
-The original PDF remains in Cloudflare R2. The database stores extracted content and its references.
+The original PDF remains in Supabase Storage (`reamora-storage`). The database stores extracted content and its references.
 
 ## 4.6 text_segments
 
@@ -298,7 +298,7 @@ Stores narrator selections and user-specific narrator preferences.
 
 Stores metadata for generated narration audio.
 
-Actual audio files are stored in Cloudflare R2.
+Actual audio files are stored in Supabase Storage (`reamora-storage`).
 
 | Column | Type | Description |
 |---|---|---|
@@ -309,7 +309,7 @@ Actual audio files are stored in Cloudflare R2.
 | narrator_id | UUID | Selected narrator |
 | provider | VARCHAR | TTS provider |
 | model | VARCHAR | TTS model |
-| audio_storage_key | TEXT | R2 object key |
+| audio_storage_key | TEXT | Private storage object key |
 | duration_seconds | DECIMAL | Audio duration |
 | character_count | INTEGER | Input character count |
 | generation_status | VARCHAR | Generation status |
@@ -760,9 +760,7 @@ Build the database incrementally through Prisma migrations.
 
 Reamora will use PostgreSQL as its single source of truth for structured application data.
 
-Supabase will host the database and authentication. Prisma will manage relational data, while pgvector will support semantic retrieval.
-
-Cloudflare R2 will store PDFs and generated audio.
+Supabase hosts the database, authentication, and private object storage (`reamora-storage`). Prisma manages relational data, while pgvector supports semantic retrieval. Storage access sits behind a modular `StorageProvider` interface so Cloudflare R2 can be swapped in later if required.
 
 The most important database relationships are:
 

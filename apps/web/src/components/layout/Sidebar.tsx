@@ -39,7 +39,7 @@ export const PRIMARY_SIDEBAR_ITEMS: SidebarNavItem[] = [
 
 export const SECONDARY_SIDEBAR_ITEMS: SidebarNavItem[] = [
   { id: "settings", label: "Settings", href: ROUTES.SETTINGS, icon: "settings", implemented: true },
-  { id: "about", label: "About", href: ROUTES.ABOUT, icon: "about", implemented: false },
+  { id: "about", label: "About", href: ROUTES.ABOUT, icon: "about", implemented: true },
 ];
 
 function NavIcon({ icon, active }: { icon: SidebarNavItem["icon"]; active: boolean }) {

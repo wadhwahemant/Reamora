@@ -116,3 +116,13 @@ export type BookEmbedding = Prisma.BookEmbeddingModel
  * 
  */
 export type ProcessingJob = Prisma.ProcessingJobModel
+/**
+ * Model Translation
+ * 
+ */
+export type Translation = Prisma.TranslationModel
+/**
+ * Model AiGenerationLog
+ * 
+ */
+export type AiGenerationLog = Prisma.AiGenerationLogModel

@@ -18,7 +18,10 @@ import { Progress } from "@/components/ui/progress";
 import { ROUTES } from "@/constants";
 import { parseMarkdownToBookSegments } from "@/lib/book-parser";
 import { formatFileSize } from "@/lib/formatters";
-import { pollUntilParsed, submitPdfForParsing } from "@/services/document-ai.service";
+import {
+  pollUntilParsed,
+  uploadAndSubmitPdfForParsing,
+} from "@/services/document-ai.service";
 import { useLibraryStore } from "@/stores";
 import {
   DOCUMENT_AI_LANGUAGES,
@@ -139,13 +142,19 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
     setParsedResult(null);
 
     try {
-      const submitRes = await submitPdfForParsing(selectedFile, language);
+      const submitRes = await uploadAndSubmitPdfForParsing({
+        file: selectedFile,
+        title: title.trim() || undefined,
+        author: author.trim() || undefined,
+        language,
+      });
       setPhase("polling");
       setJobStatus(submitRes.status);
       setProgress(35);
 
       const result = await pollUntilParsed(
         submitRes.jobId,
+        submitRes.bookId,
         (statusUpdate) => {
           setJobStatus(statusUpdate.status);
           if (typeof statusUpdate.progressPercentage === "number") {
@@ -171,7 +180,7 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
 
       const resolvedTitle = title.trim() || result.title || selectedFile.name.replace(/\.pdf$/i, "");
       const resolvedAuthor = author.trim() || "Uploaded PDF";
-      const bookId = `book-docai-${Date.now()}`;
+      const bookId = result.bookId;
       const segments = parseMarkdownToBookSegments(result.markdown, resolvedTitle);
 
       saveParsedBook({
@@ -201,7 +210,7 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
       if (result.status === "partially_completed") {
         toast.warning(`"${resolvedTitle}" was partially parsed by Sarvam Document AI.`);
       } else {
-        toast.success(`"${resolvedTitle}" parsed and added to your library.`);
+        toast.success(`"${resolvedTitle}" parsed and saved to your private library.`);
       }
     } catch (err) {
       if (err instanceof DOMException && err.name === "AbortError") {

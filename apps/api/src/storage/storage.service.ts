@@ -1,102 +1,76 @@
+import { ForbiddenException, Inject, Injectable } from '@nestjs/common';
 import {
-  DeleteObjectCommand,
-  GetObjectCommand,
-  HeadObjectCommand,
-  PutObjectCommand,
-  S3Client,
-} from '@aws-sdk/client-s3';
-import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import {
-  ForbiddenException,
-  Injectable,
-  Logger,
-  OnModuleDestroy,
-  ServiceUnavailableException,
-} from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
-import type { EnvConfig } from '../config/env.schema.js';
+  type DownloadedObjectResult,
+  type SignedDownloadResult,
+  type SignedUploadResult,
+  STORAGE_PROVIDER,
+  type StorageProvider,
+  type StorageUploadBody,
+  type StreamedObjectResult,
+  type UploadedObjectResult,
+  type UploadObjectParams,
+} from './storage.types.js';
 
-export interface SignedUploadResult {
-  uploadUrl: string;
-  storageKey: string;
-  expiresAt: string;
-}
-
-export interface SignedDownloadResult {
-  downloadUrl: string;
-  storageKey: string;
-  expiresAt: string;
-}
+export type {
+  DownloadedObjectResult,
+  SignedDownloadResult,
+  SignedUploadResult,
+  StorageProvider,
+  StorageUploadBody,
+  StreamedObjectResult,
+  UploadedObjectResult,
+  UploadObjectParams,
+};
 
 /**
- * Manages private Cloudflare R2 object keys and presigned upload/download URLs.
+ * Facade enforcing user-scoped private object keys and delegating I/O
+ * to the configured `StorageProvider` (currently Supabase Storage).
  */
 @Injectable()
-export class StorageService implements OnModuleDestroy {
-  private readonly logger = new Logger(StorageService.name);
-  private client: S3Client | null = null;
+export class StorageService {
+  constructor(@Inject(STORAGE_PROVIDER) private readonly provider: StorageProvider) {}
 
-  constructor(private readonly configService: ConfigService<EnvConfig, true>) {}
+  getProviderName(): string {
+    return this.provider.providerName;
+  }
 
   isConfigured(): boolean {
-    const accountId = this.configService.get('R2_ACCOUNT_ID', { infer: true })?.trim();
-    const endpoint = this.configService.get('R2_ENDPOINT', { infer: true })?.trim();
-    const accessKeyId = this.configService.get('R2_ACCESS_KEY_ID', { infer: true })?.trim();
-    const secretAccessKey = this.configService
-      .get('R2_SECRET_ACCESS_KEY', { infer: true })
-      ?.trim();
-    const bucket = this.configService.get('R2_BUCKET_NAME', { infer: true })?.trim();
-
-    return Boolean((accountId || endpoint) && accessKeyId && secretAccessKey && bucket);
+    return this.provider.isConfigured();
   }
 
-  private getClientAndBucket(): { client: S3Client; bucket: string; defaultTtl: number } {
-    const accountId = this.configService.get('R2_ACCOUNT_ID', { infer: true })?.trim();
-    const customEndpoint = this.configService.get('R2_ENDPOINT', { infer: true })?.trim();
-    const accessKeyId = this.configService.get('R2_ACCESS_KEY_ID', { infer: true })?.trim();
-    const secretAccessKey = this.configService
-      .get('R2_SECRET_ACCESS_KEY', { infer: true })
-      ?.trim();
-    const bucket = this.configService.get('R2_BUCKET_NAME', { infer: true })?.trim();
-    const defaultTtl = this.configService.get('R2_SIGNED_URL_TTL_SECONDS', { infer: true });
-
-    if ((!accountId && !customEndpoint) || !accessKeyId || !secretAccessKey || !bucket) {
-      throw new ServiceUnavailableException({
-        code: 'STORAGE_NOT_CONFIGURED',
-        message: 'Cloudflare R2 storage credentials are not configured.',
-      });
-    }
-
-    if (!this.client) {
-      const endpoint = customEndpoint || `https://${accountId}.r2.cloudflarestorage.com`;
-      this.client = new S3Client({
-        region: 'auto',
-        endpoint,
-        credentials: {
-          accessKeyId,
-          secretAccessKey,
-        },
-      });
-    }
-
-    return { client: this.client, bucket, defaultTtl };
-  }
-
-  /**
-   * Builds a strictly user-scoped private R2 object key for an uploaded PDF.
-   */
-  buildBookPdfKey(userId: string, bookId: string, fileName: string): string {
+  private sanitizeFileName(fileName: string, fallback: string): string {
     const baseName = fileName.trim().split(/[/\\]+/).pop() ?? '';
     const safeName = baseName
       .replace(/\.{2,}/g, '.')
       .replace(/[^a-zA-Z0-9._-]+/g, '-')
       .replace(/^[.-]+|[.-]+$/g, '');
 
-    return `private/users/${userId}/books/${bookId}/${safeName || 'book.pdf'}`;
+    return safeName || fallback;
   }
 
   /**
-   * Ensures a caller-supplied storage key belongs strictly to the authenticated user.
+   * Builds a strictly user-scoped private object key for an uploaded PDF.
+   */
+  buildBookPdfKey(userId: string, bookId: string, fileName: string): string {
+    const safeName = this.sanitizeFileName(fileName, 'book.pdf');
+    return `private/users/${userId}/books/${bookId}/${safeName}`;
+  }
+
+  /**
+   * Builds a strictly user-scoped private object key for a generated narration or companion audio clip.
+   */
+  buildAudioKey(
+    userId: string,
+    bookId: string,
+    audioId: string,
+    extension = 'mp3',
+  ): string {
+    const safeExt = extension.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'mp3';
+    return `private/users/${userId}/audio/${bookId}/${audioId}.${safeExt}`;
+  }
+
+  /**
+   * Ensures a storage key belongs strictly to the authenticated user.
    */
   assertUserOwnsStorageKey(userId: string, storageKey: string): void {
     const expectedPrefix = `private/users/${userId}/`;
@@ -113,74 +87,89 @@ export class StorageService implements OnModuleDestroy {
     }
   }
 
+  async uploadBookPdf(params: {
+    userId: string;
+    bookId: string;
+    fileName: string;
+    body: StorageUploadBody;
+    contentType?: string;
+    upsert?: boolean;
+  }): Promise<UploadedObjectResult> {
+    const key = this.buildBookPdfKey(params.userId, params.bookId, params.fileName);
+    return this.provider.uploadObject({
+      key,
+      body: params.body,
+      contentType: params.contentType ?? 'application/pdf',
+      upsert: params.upsert ?? false,
+    });
+  }
+
+  async uploadAudioFile(params: {
+    userId: string;
+    bookId: string;
+    audioId: string;
+    body: StorageUploadBody;
+    contentType?: string;
+    extension?: string;
+    upsert?: boolean;
+  }): Promise<UploadedObjectResult> {
+    const key = this.buildAudioKey(
+      params.userId,
+      params.bookId,
+      params.audioId,
+      params.extension ?? 'mp3',
+    );
+    return this.provider.uploadObject({
+      key,
+      body: params.body,
+      contentType: params.contentType ?? 'audio/mpeg',
+      upsert: params.upsert ?? true,
+    });
+  }
+
+  async uploadObject(params: UploadObjectParams): Promise<UploadedObjectResult> {
+    return this.provider.uploadObject(params);
+  }
+
   async createSignedUploadUrl(params: {
     key: string;
     contentType: string;
     expiresInSeconds?: number;
+    upsert?: boolean;
   }): Promise<SignedUploadResult> {
-    const { client, bucket, defaultTtl } = this.getClientAndBucket();
-    const ttl = params.expiresInSeconds ?? defaultTtl;
-
-    const command = new PutObjectCommand({
-      Bucket: bucket,
-      Key: params.key,
-      ContentType: params.contentType,
-    });
-
-    const uploadUrl = await getSignedUrl(client, command, { expiresIn: ttl });
-    const expiresAt = new Date(Date.now() + ttl * 1000).toISOString();
-
-    return {
-      uploadUrl,
-      storageKey: params.key,
-      expiresAt,
-    };
+    return this.provider.createSignedUploadUrl(params);
   }
 
   async createSignedDownloadUrl(params: {
     key: string;
     expiresInSeconds?: number;
+    downloadFileName?: string | boolean;
   }): Promise<SignedDownloadResult> {
-    const { client, bucket, defaultTtl } = this.getClientAndBucket();
-    const ttl = params.expiresInSeconds ?? defaultTtl;
+    return this.provider.createSignedDownloadUrl(params);
+  }
 
-    const command = new GetObjectCommand({
-      Bucket: bucket,
-      Key: params.key,
-    });
+  async downloadOwnedObject(userId: string, key: string): Promise<DownloadedObjectResult> {
+    this.assertUserOwnsStorageKey(userId, key);
+    return this.provider.downloadObject(key);
+  }
 
-    const downloadUrl = await getSignedUrl(client, command, { expiresIn: ttl });
-    const expiresAt = new Date(Date.now() + ttl * 1000).toISOString();
-
-    return {
-      downloadUrl,
-      storageKey: params.key,
-      expiresAt,
-    };
+  async streamOwnedObject(userId: string, key: string): Promise<StreamedObjectResult> {
+    this.assertUserOwnsStorageKey(userId, key);
+    return this.provider.streamObject(key);
   }
 
   async objectExists(key: string): Promise<boolean> {
-    const { client, bucket } = this.getClientAndBucket();
-    try {
-      await client.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
-      return true;
-    } catch {
-      return false;
-    }
+    return this.provider.objectExists(key);
   }
 
   async deleteObject(key: string): Promise<void> {
-    if (!this.isConfigured()) {
-      this.logger.warn(`R2 storage not configured; skipping object deletion for ${key}.`);
-      return;
-    }
-
-    const { client, bucket } = this.getClientAndBucket();
-    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+    return this.provider.deleteObject(key);
   }
 
-  onModuleDestroy(): void {
-    this.client?.destroy();
-    this.client = null;
+  async deleteOwnedObjects(userId: string, keys: string[]): Promise<void> {
+    for (const key of keys) {
+      this.assertUserOwnsStorageKey(userId, key);
+    }
+    return this.provider.deleteObjects(keys);
   }
 }

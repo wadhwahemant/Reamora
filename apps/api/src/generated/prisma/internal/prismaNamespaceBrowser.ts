@@ -65,7 +65,9 @@ export const ModelName = {
   Message: 'Message',
   CompanionContext: 'CompanionContext',
   BookEmbedding: 'BookEmbedding',
-  ProcessingJob: 'ProcessingJob'
+  ProcessingJob: 'ProcessingJob',
+  Translation: 'Translation',
+  AiGenerationLog: 'AiGenerationLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -316,6 +318,39 @@ export const ProcessingJobScalarFieldEnum = {
 } as const
 
 export type ProcessingJobScalarFieldEnum = (typeof ProcessingJobScalarFieldEnum)[keyof typeof ProcessingJobScalarFieldEnum]
+
+
+export const TranslationScalarFieldEnum = {
+  id: 'id',
+  textSegmentId: 'textSegmentId',
+  sourceLanguage: 'sourceLanguage',
+  targetLanguage: 'targetLanguage',
+  translatedText: 'translatedText',
+  provider: 'provider',
+  model: 'model',
+  createdAt: 'createdAt'
+} as const
+
+export type TranslationScalarFieldEnum = (typeof TranslationScalarFieldEnum)[keyof typeof TranslationScalarFieldEnum]
+
+
+export const AiGenerationLogScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  feature: 'feature',
+  provider: 'provider',
+  model: 'model',
+  status: 'status',
+  inputUnits: 'inputUnits',
+  outputUnits: 'outputUnits',
+  latencyMs: 'latencyMs',
+  errorMessage: 'errorMessage',
+  metadata: 'metadata',
+  createdAt: 'createdAt'
+} as const
+
+export type AiGenerationLogScalarFieldEnum = (typeof AiGenerationLogScalarFieldEnum)[keyof typeof AiGenerationLogScalarFieldEnum]
 
 
 export const SortOrder = {

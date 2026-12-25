@@ -1,11 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout";
 import { GenreFilter } from "@/components/shared/GenreFilter";
+import { services } from "@/services";
 import { useSettingsStore } from "@/stores";
 import {
+  getNarratorProfileById,
   NARRATOR_FILTER_OPTIONS,
   NARRATORS_MOCK,
   type NarratorProfile,
@@ -15,33 +17,52 @@ import { NarratorPreviewPanel } from "./NarratorPreviewPanel";
 
 type NarratorFilter = (typeof NARRATOR_FILTER_OPTIONS)[number];
 
-interface TtsSuccessResponse {
-  audioBase64: string;
-  mimeType: string;
-}
-
-interface TtsErrorResponse {
-  error?: {
-    message?: string;
-  };
-}
-
 export function NarratorsView() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<NarratorFilter>("All");
+  const [narrators, setNarrators] = useState<NarratorProfile[]>(NARRATORS_MOCK);
   const [previewNarrator, setPreviewNarrator] = useState<NarratorProfile>(NARRATORS_MOCK[0]);
   const [audioSrc, setAudioSrc] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [favouriteIds, setFavouriteIds] = useState<string[]>(["narrator-aarohi"]);
+  const [favouriteIds, setFavouriteIds] = useState<string[]>([]);
 
   const { defaultNarratorId, setDefaultNarratorId } = useSettingsStore();
 
+  useEffect(() => {
+    let active = true;
+    void services.narrators
+      .listNarrators()
+      .then((remote) => {
+        if (!active || remote.length === 0) return;
+        const mapped: NarratorProfile[] = remote.map((r) => {
+          const base = getNarratorProfileById(r.id);
+          return {
+            ...base,
+            id: r.id,
+            dbId: r.id,
+            name: r.name,
+            description: r.description || base.description,
+          };
+        });
+        setNarrators(mapped);
+        setFavouriteIds(remote.filter((r) => r.isFavourite).map((r) => r.id));
+        const activeDefault = mapped.find((n) => n.id === defaultNarratorId) ?? mapped[0];
+        if (activeDefault) setPreviewNarrator(activeDefault);
+      })
+      .catch(() => {
+        // Keep seeded UI profiles when offline or unauthenticated
+      });
+    return () => {
+      active = false;
+    };
+  }, [defaultNarratorId]);
+
   const filteredNarrators = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return NARRATORS_MOCK.filter((n) => {
+    return narrators.filter((n) => {
       const matchesFilter =
         selectedFilter === "All" ||
         n.category === selectedFilter ||
@@ -53,7 +74,7 @@ export function NarratorsView() {
         n.tags.some((t) => t.toLowerCase().includes(q));
       return matchesFilter && matchesSearch;
     });
-  }, [searchQuery, selectedFilter]);
+  }, [narrators, searchQuery, selectedFilter]);
 
   const generatePreview = async (narrator: NarratorProfile) => {
     setPreviewNarrator(narrator);
@@ -65,26 +86,12 @@ export function NarratorsView() {
     }
 
     try {
-      const response = await fetch("/api/sarvam/tts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          text: narrator.sampleLine,
-          language_code: narrator.languageCode,
-          speaker: narrator.sarvamSpeaker,
-        }),
+      const preview = await services.narrators.generatePreview(narrator.dbId, {
+        text: narrator.sampleLine,
+        languageCode: narrator.languageCode,
       });
 
-      if (!response.ok) {
-        const errBody = (await response.json().catch(() => ({}))) as TtsErrorResponse;
-        throw new Error(
-          errBody.error?.message || `Preview generation failed (${response.status}).`
-        );
-      }
-
-      const data = (await response.json()) as TtsSuccessResponse;
-      const src = `data:${data.mimeType || "audio/mpeg"};base64,${data.audioBase64}`;
-      setAudioSrc(src);
+      setAudioSrc(preview.audioUrl);
 
       setTimeout(() => {
         if (audioRef.current) {
@@ -120,7 +127,7 @@ export function NarratorsView() {
     void audioRef.current.play().then(() => setIsPlaying(true));
   };
 
-  const handleSelectNarrator = (narrator: NarratorProfile) => {
+  const handleSelectNarrator = async (narrator: NarratorProfile) => {
     setDefaultNarratorId(narrator.id);
     if (previewNarrator.id !== narrator.id) {
       setPreviewNarrator(narrator);
@@ -128,19 +135,29 @@ export function NarratorsView() {
       setIsPlaying(false);
       setErrorMessage(null);
     }
-    toast.success(`${narrator.name} set as your default book narrator.`);
+    try {
+      await services.settings.updatePreferences({ narratorId: narrator.dbId });
+      toast.success(`${narrator.name} saved as your default book narrator.`);
+    } catch {
+      toast.success(`${narrator.name} selected for this session.`);
+    }
   };
 
-  const handleToggleFavourite = (id: string) => {
+  const handleToggleFavourite = async (id: string) => {
+    const nextState = !favouriteIds.includes(id);
     setFavouriteIds((prev) =>
-      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+      nextState ? [...prev, id] : prev.filter((item) => item !== id)
     );
+    try {
+      await services.narrators.toggleFavourite(id, nextState);
+    } catch {
+      // Revert only if user explicitly notices network failure
+    }
   };
 
   return (
     <AppShell searchQuery={searchQuery} onSearchChange={setSearchQuery}>
       <div className="space-y-5 pt-1">
-        {/* Compact Header */}
         <section className="space-y-0.5">
           <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[34px]">
             Meet the Voices
@@ -150,7 +167,6 @@ export function NarratorsView() {
           </p>
         </section>
 
-        {/* Filters */}
         <GenreFilter
           options={NARRATOR_FILTER_OPTIONS}
           selected={selectedFilter}
@@ -158,7 +174,6 @@ export function NarratorsView() {
           variant="plum"
         />
 
-        {/* Sarvam Bulbul v4 Flash Live Preview Panel */}
         <NarratorPreviewPanel
           narrator={previewNarrator}
           audioRef={audioRef}
@@ -172,7 +187,6 @@ export function NarratorsView() {
           onAudioStateChange={setIsPlaying}
         />
 
-        {/* Narrator Cards Grid */}
         {filteredNarrators.length === 0 ? (
           <div className="rounded-xl border border-border bg-card px-6 py-10 text-center">
             <p className="font-serif text-lg text-foreground">No narrators match your filter</p>
@@ -190,8 +204,8 @@ export function NarratorsView() {
                 isPreviewing={previewNarrator.id === narrator.id && isPlaying}
                 isFavourite={favouriteIds.includes(narrator.id)}
                 onListenSample={(item) => void generatePreview(item)}
-                onSelectNarrator={handleSelectNarrator}
-                onToggleFavourite={handleToggleFavourite}
+                onSelectNarrator={(item) => void handleSelectNarrator(item)}
+                onToggleFavourite={(id) => void handleToggleFavourite(id)}
               />
             ))}
           </div>

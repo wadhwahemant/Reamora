@@ -12,11 +12,19 @@ import {
 } from './progress.schemas.js';
 import { ProgressService } from './progress.service.js';
 
-@Controller('books/:bookId/progress')
+@Controller()
 export class ProgressController {
   constructor(private readonly progressService: ProgressService) {}
 
-  @Get()
+  @Get('progress')
+  @ResponseMessage('Recent reading progress retrieved successfully')
+  listRecentProgress(
+    @CurrentUser() user: AuthenticatedUser,
+  ): Promise<ReadingProgressResponse[]> {
+    return this.progressService.listRecentProgress(user.id);
+  }
+
+  @Get('books/:bookId/progress')
   @ResponseMessage('Listening progress retrieved successfully')
   getProgress(
     @CurrentUser() user: AuthenticatedUser,
@@ -25,7 +33,7 @@ export class ProgressController {
     return this.progressService.getProgress(user.id, bookId);
   }
 
-  @Post()
+  @Post('books/:bookId/progress')
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('Listening progress saved')
   saveProgress(

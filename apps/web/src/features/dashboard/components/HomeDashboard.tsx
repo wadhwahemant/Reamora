@@ -6,13 +6,8 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout";
 import { ROUTES } from "@/constants";
 import { useLibraryStore, usePlayerStore, type AppBook } from "@/stores";
-import {
-  continueListeningMock,
-  dailyQuotesMock,
-  recentlyPlayedMock,
-  recommendedBooksMock,
-} from "../mocks/dashboard.mock";
-import { ContinueListening } from "./ContinueListening";
+import { dailyQuotesMock, recommendedBooksMock } from "../mocks/dashboard.mock";
+import { ContinueListening, selectContinueListeningItem } from "./ContinueListening";
 import { DailyQuoteCard } from "./DailyQuoteCard";
 import { RecentlyPlayedSection } from "./RecentlyPlayedSection";
 import { RecommendedSection } from "./RecommendedSection";
@@ -23,12 +18,42 @@ export function HomeDashboard() {
   const [searchQuery, setSearchQuery] = useState("");
   const [libraryFilter, setLibraryFilter] = useState<LibraryFilter>("Recently Added");
 
-  const { books, favouriteBookIds, toggleFavouriteBook } = useLibraryStore();
+  const {
+    books,
+    readingPositions,
+    favouriteBookIds,
+    toggleFavouriteBook,
+    setUploadDialogOpen,
+  } = useLibraryStore();
   const { activeBookId, isPlaying, setActiveBook, togglePlay, setIsPlaying } = usePlayerStore();
+
+  const continueItem = useMemo(
+    () => selectContinueListeningItem(books, readingPositions),
+    [books, readingPositions]
+  );
+
+  const recentItems = useMemo(() => {
+    const bookMap = new Map(books.map((b) => [b.id, b]));
+    return Object.values(readingPositions)
+      .filter((pos) => bookMap.has(pos.bookId))
+      .sort((a, b) => Date.parse(b.updatedAt || "0") - Date.parse(a.updatedAt || "0"))
+      .slice(0, 4)
+      .map((pos) => {
+        const b = bookMap.get(pos.bookId)!;
+        return {
+          bookId: b.id,
+          title: b.title,
+          author: b.author,
+          chapterLabel: pos.pageNumber ? `Page ${pos.pageNumber}` : b.chapterLabel,
+          lastListenedLabel: `${Math.round(pos.progressPercentage ?? b.progressPercentage)}% read`,
+          coverUrl: b.coverUrl,
+        };
+      });
+  }, [books, readingPositions]);
 
   const libraryBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    let list = books.filter((b) => b.id !== continueListeningMock.bookId);
+    let list = continueItem ? books.filter((b) => b.id !== continueItem.bookId) : books;
 
     if (libraryFilter === "Most Listened") {
       list = [...list].sort((a, b) => b.progressPercentage - a.progressPercentage);
@@ -43,17 +68,16 @@ export function HomeDashboard() {
     }
 
     return list.slice(0, 5);
-  }, [books, searchQuery, libraryFilter, favouriteBookIds]);
+  }, [books, continueItem, searchQuery, libraryFilter, favouriteBookIds]);
 
   const handleToggleContinuePlay = () => {
-    if (activeBookId === continueListeningMock.bookId) {
+    if (!continueItem) return;
+    if (activeBookId === continueItem.bookId) {
       togglePlay();
     } else {
-      setActiveBook(continueListeningMock.bookId, continueListeningMock.chapterLabel);
+      setActiveBook(continueItem.bookId, continueItem.chapterLabel);
       setIsPlaying(true);
-      toast.message(
-        `Playing "${continueListeningMock.title}" (${continueListeningMock.chapterLabel})`
-      );
+      toast.message(`Playing "${continueItem.title}" (${continueItem.chapterLabel})`);
     }
   };
 
@@ -72,7 +96,8 @@ export function HomeDashboard() {
   };
 
   const handleResume = () => {
-    router.push(ROUTES.PLAYER(continueListeningMock.bookId));
+    if (!continueItem) return;
+    router.push(ROUTES.PLAYER(continueItem.bookId));
   };
 
   return (
@@ -81,11 +106,12 @@ export function HomeDashboard() {
         {/* Top Row: Continue Listening + Daily Literary Quote */}
         <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[1.25fr_1fr]">
           <ContinueListening
-            item={continueListeningMock}
-            isPlaying={isPlaying && activeBookId === continueListeningMock.bookId}
+            item={continueItem}
+            isPlaying={Boolean(continueItem && isPlaying && activeBookId === continueItem.bookId)}
             onTogglePlay={handleToggleContinuePlay}
             onResume={handleResume}
             onViewAll={() => router.push(ROUTES.LIBRARY)}
+            onUploadBook={() => setUploadDialogOpen(true)}
           />
 
           <DailyQuoteCard item={dailyQuotesMock[0]} />
@@ -108,25 +134,23 @@ export function HomeDashboard() {
           onViewAll={() => router.push(ROUTES.LIBRARY)}
         />
 
+        {/* Dynamic Listening History (from readingPositions) */}
+        {recentItems.length > 0 && (
+          <RecentlyPlayedSection
+            items={recentItems}
+            onSelectBook={(item) => router.push(ROUTES.PLAYER(item.bookId))}
+          />
+        )}
+
         {/* Bottom Row: Recommended for You */}
         <RecommendedSection
           items={recommendedBooksMock}
           onSelectBook={(item) =>
             toast.info(`"${item.title}" by ${item.author}`, {
-              description: `${item.genre} · Available in Explore`,
+              description: `${item.genre} · Upload your copy anytime to listen`,
             })
           }
           onViewAll={() => router.push(ROUTES.EXPLORE)}
-        />
-
-        {/* Compact Listening History */}
-        <RecentlyPlayedSection
-          items={recentlyPlayedMock}
-          onSelectBook={(item) => {
-            setActiveBook(item.bookId, item.chapterLabel);
-            setIsPlaying(true);
-            toast.message(`Resumed "${item.title}" — ${item.chapterLabel}`);
-          }}
         />
       </div>
     </AppShell>

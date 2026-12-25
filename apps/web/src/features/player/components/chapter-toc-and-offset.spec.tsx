@@ -1,0 +1,141 @@
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { createRef } from "react";
+import { describe, expect, it, vi } from "vitest";
+import type { BookNarrationSegment } from "@/lib/book-parser";
+import { services } from "@/services";
+import { useLibraryStore } from "@/stores";
+import { useBookNarration } from "../hooks/use-book-narration";
+import { ChapterTocSidebar } from "./ChapterTocSidebar";
+
+describe("ChapterTocSidebar & audioOffsetSeconds restore", () => {
+  const bookId = "22222222-2222-4222-8222-222222222222";
+  const segments: BookNarrationSegment[] = [
+    {
+      id: "33333333-3333-4333-8333-333333333331",
+      index: 0,
+      sectionIndex: 1,
+      sectionTitle: "Chapter 1: Departure",
+      pageNumber: 1,
+      type: "heading",
+      text: "Chapter 1: Departure",
+    },
+    {
+      id: "33333333-3333-4333-8333-333333333332",
+      index: 1,
+      sectionIndex: 1,
+      sectionTitle: "Chapter 1: Departure",
+      pageNumber: 1,
+      type: "paragraph",
+      text: "The morning mist lifted slowly over the harbor.",
+    },
+    {
+      id: "33333333-3333-4333-8333-333333333333",
+      index: 2,
+      sectionIndex: 2,
+      sectionTitle: "Chapter 2: The Crossing",
+      pageNumber: 4,
+      type: "heading",
+      text: "Chapter 2: The Crossing",
+    },
+  ];
+
+  it("renders chapters and jumps to selected chapter segment index", () => {
+    const onSelectChapter = vi.fn();
+
+    render(
+      <ChapterTocSidebar
+        segments={segments}
+        currentSegmentIndex={0}
+        onSelectChapter={onSelectChapter}
+      />
+    );
+
+    expect(screen.getByText("Chapter 1: Departure")).toBeInTheDocument();
+    expect(screen.getByText("Chapter 2: The Crossing")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Chapter 2: The Crossing/i }));
+    expect(onSelectChapter).toHaveBeenCalledWith(2);
+  });
+
+  it("restores saved audioOffsetSeconds on initial loadedmetadata", async () => {
+    vi.spyOn(services.library, "generateSegmentNarration").mockResolvedValue({
+      id: "audio-1",
+      bookId,
+      chapterId: null,
+      textSegmentId: segments[1].id,
+      narratorId: "11110000-0000-4000-8000-000000000001",
+      provider: "SARVAM",
+      model: "bulbul:v4-flash",
+      generationStatus: "COMPLETED",
+      characterCount: 48,
+      storageKey: "private/users/u/audio/b/audio-1.mp3",
+      audioUrl: "https://example.supabase.co/signed.mp3",
+      streamUrl: "/api/v1/audio/audio-1/stream",
+      expiresAt: "2026-12-27T00:00:00.000Z",
+      cached: true,
+    });
+    vi.spyOn(services.progress, "saveProgress").mockResolvedValue({
+      id: "prog-1",
+      userId: "u-1",
+      bookId,
+      chapterId: "",
+      textSegmentId: segments[1].id,
+      pageNumber: 1,
+      audioOffsetSeconds: 18.5,
+      progressPercentage: 67,
+      lastListenedAt: new Date().toISOString(),
+      completedAt: null,
+      updatedAt: new Date().toISOString(),
+    });
+
+    useLibraryStore.getState().saveReadingPosition({
+      bookId,
+      textSegmentId: segments[1].id,
+      segmentIndex: 1,
+      audioOffsetSeconds: 18.5,
+      narratorId: "11110000-0000-4000-8000-000000000001",
+      playbackSpeed: 1.0,
+      updatedAt: new Date().toISOString(),
+    });
+
+    const mockAudio = {
+      src: "",
+      currentTime: 0,
+      duration: 60,
+      playbackRate: 1,
+      volume: 1,
+      paused: true,
+      pause: vi.fn(),
+      load: vi.fn(),
+      play: vi.fn().mockResolvedValue(undefined),
+      removeAttribute: vi.fn(),
+    } as unknown as HTMLAudioElement;
+
+    const audioRef = createRef<HTMLAudioElement | null>();
+    (audioRef as { current: HTMLAudioElement | null }).current = mockAudio;
+
+    const { result } = renderHook(() =>
+      useBookNarration({ bookId, segments, audioRef })
+    );
+
+    expect(result.current.currentSegmentIndex).toBe(1);
+    expect(result.current.currentTime).toBe(18.5);
+
+    await act(async () => {
+      await result.current.togglePlay();
+    });
+
+    expect(services.library.generateSegmentNarration).toHaveBeenCalledWith(
+      bookId,
+      expect.objectContaining({ textSegmentId: segments[1].id }),
+      expect.any(AbortSignal)
+    );
+
+    act(() => {
+      result.current.handleLoadedMetadata();
+    });
+
+    expect(mockAudio.currentTime).toBe(18.5);
+    expect(result.current.currentTime).toBe(18.5);
+  });
+});

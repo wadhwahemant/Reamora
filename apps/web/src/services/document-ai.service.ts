@@ -1,20 +1,16 @@
-import {
-  DOCUMENT_AI_TERMINAL_STATUSES,
-  type DocumentAiLanguage,
-  type DocumentAiParsedResult,
-  type DocumentAiStatusResponse,
-  type DocumentAiSubmitResponse,
+import { parseMarkdownToBookSegments } from "@/lib/book-parser";
+import type {
+  DocumentAiLanguage,
+  DocumentAiParsedResult,
+  DocumentAiStatusResponse,
+  DocumentAiSubmitResponse,
 } from "@/types";
+import { DOCUMENT_AI_TERMINAL_STATUSES } from "@/types";
+import { LibraryRestService } from "./rest/library.rest";
 
-const DEFAULT_POLL_INTERVAL_MS = 5000;
-const MAX_POLL_ATTEMPTS = 60; // ~5 minutes upper bound
-
-interface ApiErrorPayload {
-  error?: {
-    code?: string;
-    message?: string;
-  };
-}
+const DEFAULT_POLL_INTERVAL_MS = 4000;
+const MAX_POLL_ATTEMPTS = 60;
+const libraryRest = new LibraryRestService();
 
 function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve, reject) => {
@@ -34,58 +30,44 @@ function sleep(ms: number, signal?: AbortSignal): Promise<void> {
   });
 }
 
-export async function submitPdfForParsing(
-  file: File,
-  language: DocumentAiLanguage
-): Promise<DocumentAiSubmitResponse> {
-  const formData = new FormData();
-  formData.append("file", file);
-  formData.append("language", language);
-
-  const response = await fetch("/api/sarvam/doc-ai/parse", {
-    method: "POST",
-    body: formData,
+export async function uploadAndSubmitPdfForParsing(params: {
+  file: File;
+  title?: string;
+  author?: string;
+  language: DocumentAiLanguage;
+}): Promise<DocumentAiSubmitResponse & { bookId: string }> {
+  const uploadedBook = await libraryRest.uploadBook({
+    fileName: params.file.name,
+    fileSize: params.file.size,
+    title: params.title,
+    author: params.author,
+    file: params.file,
+    language: params.language,
   });
 
-  if (!response.ok) {
-    const err = (await response.json().catch(() => ({}))) as ApiErrorPayload;
-    throw new Error(err.error?.message || `Upload failed (${response.status}).`);
-  }
+  const job = await libraryRest.submitParseJob(uploadedBook.id, params.language);
 
-  return (await response.json()) as DocumentAiSubmitResponse;
+  return {
+    jobId: job.jobId,
+    bookId: uploadedBook.id,
+    status: (job.status as DocumentAiSubmitResponse["status"]) || "processing",
+    fileName: uploadedBook.fileName,
+    language: params.language,
+  };
 }
 
 export async function pollUntilParsed(
   jobId: string,
+  bookId: string,
   onStatusUpdate: (status: DocumentAiStatusResponse) => void,
   signal?: AbortSignal
-): Promise<DocumentAiParsedResult> {
+): Promise<DocumentAiParsedResult & { bookId: string; segmentsSaved: number }> {
   for (let attempt = 0; attempt < MAX_POLL_ATTEMPTS; attempt++) {
     if (signal?.aborted) {
       throw new DOMException("Polling aborted", "AbortError");
     }
 
-    const statusRes = await fetch(`/api/sarvam/doc-ai/jobs/${encodeURIComponent(jobId)}/status`, {
-      cache: "no-store",
-      signal,
-    });
-
-    if (statusRes.status === 429) {
-      const retryAfterSec = Number(statusRes.headers.get("retry-after"));
-      const waitMs =
-        Number.isFinite(retryAfterSec) && retryAfterSec > 0
-          ? retryAfterSec * 1000
-          : DEFAULT_POLL_INTERVAL_MS * 2;
-      await sleep(waitMs, signal);
-      continue;
-    }
-
-    if (!statusRes.ok) {
-      const err = (await statusRes.json().catch(() => ({}))) as ApiErrorPayload;
-      throw new Error(err.error?.message || `Status check failed (${statusRes.status}).`);
-    }
-
-    const statusData = (await statusRes.json()) as DocumentAiStatusResponse;
+    const statusData = await libraryRest.getParseJobStatus(jobId, signal);
     onStatusUpdate(statusData);
 
     if (DOCUMENT_AI_TERMINAL_STATUSES.includes(statusData.status)) {
@@ -96,21 +78,23 @@ export async function pollUntilParsed(
         );
       }
 
-      const resultsRes = await fetch(
-        `/api/sarvam/doc-ai/jobs/${encodeURIComponent(jobId)}/results?status=${encodeURIComponent(statusData.status)}`,
-        { cache: "no-store", signal }
-      );
-
-      if (!resultsRes.ok) {
-        const err = (await resultsRes.json().catch(() => ({}))) as ApiErrorPayload;
-        throw new Error(err.error?.message || `Failed to retrieve parsed results.`);
-      }
-
-      return (await resultsRes.json()) as DocumentAiParsedResult;
+      const finalized = await libraryRest.finalizeParseJob(jobId, bookId, true);
+      return {
+        jobId: finalized.jobId,
+        bookId: finalized.bookId,
+        status: statusData.status,
+        title: finalized.title,
+        markdown: finalized.markdown,
+        pageCount: finalized.pageCount,
+        sectionCount: finalized.sectionCount,
+        segmentsSaved: finalized.segmentsSaved,
+      };
     }
 
     await sleep(DEFAULT_POLL_INTERVAL_MS, signal);
   }
 
-  throw new Error("Document parsing timed out while waiting for Sarvam Document AI.");
+  throw new Error("Sarvam Document AI parsing timed out. Please retry shortly.");
 }
+
+export { parseMarkdownToBookSegments };

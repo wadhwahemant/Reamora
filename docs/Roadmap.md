@@ -233,7 +233,7 @@ The entire frontend is responsive, accessible, visually cohesive, covered by fro
 - [ ] Set up the NestJS backend (`apps/api`).
 - [ ] Configure PostgreSQL and Prisma schema (`DB_scehma.md`).
 - [ ] Integrate Supabase Auth for real registration, login, session management, and route protection.
-- [ ] Configure Cloudflare R2 for private PDF and generated audio storage.
+- [ ] Configure Supabase Storage (`reamora-storage`) for private PDF and generated audio storage (modular `StorageProvider` for future Cloudflare R2 migration).
 - [ ] Build the Python FastAPI document processing service (PyMuPDF + Sarvam Document AI + OCR + chapter/segment extraction).
 - [ ] Integrate Sarvam AI services (Bulbul for narration, Sarvam 105B + Embeddings + pgvector for Story Companion).
 - [ ] Enforce server-side spoiler protection and user-level resource permissions.
@@ -265,7 +265,7 @@ All mock services are replaced by real backend implementations, and the end-to-e
 - NestJS backend APIs.
 - PostgreSQL / Prisma / pgvector database setup.
 - Supabase Auth integration.
-- Cloudflare R2 file storage.
+- Supabase Storage (`reamora-storage`) private file storage.
 - Python FastAPI PDF/OCR processing service.
 - Live Sarvam AI API calls (Document AI, Bulbul, Sarvam 105B, Embeddings, etc.).
 

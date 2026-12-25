@@ -411,7 +411,9 @@ export const ModelName = {
   Message: 'Message',
   CompanionContext: 'CompanionContext',
   BookEmbedding: 'BookEmbedding',
-  ProcessingJob: 'ProcessingJob'
+  ProcessingJob: 'ProcessingJob',
+  Translation: 'Translation',
+  AiGenerationLog: 'AiGenerationLog'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -427,7 +429,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userPreference" | "book" | "chapter" | "page" | "textSegment" | "narrator" | "userNarrator" | "audioSegment" | "readingProgress" | "conversation" | "message" | "companionContext" | "bookEmbedding" | "processingJob"
+    modelProps: "user" | "userPreference" | "book" | "chapter" | "page" | "textSegment" | "narrator" | "userNarrator" | "audioSegment" | "readingProgress" | "conversation" | "message" | "companionContext" | "bookEmbedding" | "processingJob" | "translation" | "aiGenerationLog"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1525,6 +1527,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Translation: {
+      payload: Prisma.$TranslationPayload<ExtArgs>
+      fields: Prisma.TranslationFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.TranslationFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.TranslationFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationPayload>
+        }
+        findFirst: {
+          args: Prisma.TranslationFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.TranslationFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationPayload>
+        }
+        findMany: {
+          args: Prisma.TranslationFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationPayload>[]
+        }
+        create: {
+          args: Prisma.TranslationCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationPayload>
+        }
+        createMany: {
+          args: Prisma.TranslationCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.TranslationCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationPayload>[]
+        }
+        delete: {
+          args: Prisma.TranslationDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationPayload>
+        }
+        update: {
+          args: Prisma.TranslationUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationPayload>
+        }
+        deleteMany: {
+          args: Prisma.TranslationDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.TranslationUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.TranslationUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationPayload>[]
+        }
+        upsert: {
+          args: Prisma.TranslationUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$TranslationPayload>
+        }
+        aggregate: {
+          args: Prisma.TranslationAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateTranslation>
+        }
+        groupBy: {
+          args: Prisma.TranslationGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TranslationGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.TranslationCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.TranslationCountAggregateOutputType> | number
+        }
+      }
+    }
+    AiGenerationLog: {
+      payload: Prisma.$AiGenerationLogPayload<ExtArgs>
+      fields: Prisma.AiGenerationLogFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.AiGenerationLogFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiGenerationLogPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.AiGenerationLogFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiGenerationLogPayload>
+        }
+        findFirst: {
+          args: Prisma.AiGenerationLogFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiGenerationLogPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.AiGenerationLogFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiGenerationLogPayload>
+        }
+        findMany: {
+          args: Prisma.AiGenerationLogFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiGenerationLogPayload>[]
+        }
+        create: {
+          args: Prisma.AiGenerationLogCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiGenerationLogPayload>
+        }
+        createMany: {
+          args: Prisma.AiGenerationLogCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.AiGenerationLogCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiGenerationLogPayload>[]
+        }
+        delete: {
+          args: Prisma.AiGenerationLogDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiGenerationLogPayload>
+        }
+        update: {
+          args: Prisma.AiGenerationLogUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiGenerationLogPayload>
+        }
+        deleteMany: {
+          args: Prisma.AiGenerationLogDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.AiGenerationLogUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.AiGenerationLogUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiGenerationLogPayload>[]
+        }
+        upsert: {
+          args: Prisma.AiGenerationLogUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$AiGenerationLogPayload>
+        }
+        aggregate: {
+          args: Prisma.AiGenerationLogAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateAiGenerationLog>
+        }
+        groupBy: {
+          args: Prisma.AiGenerationLogGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AiGenerationLogGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.AiGenerationLogCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AiGenerationLogCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1796,6 +1946,39 @@ export const ProcessingJobScalarFieldEnum = {
 } as const
 
 export type ProcessingJobScalarFieldEnum = (typeof ProcessingJobScalarFieldEnum)[keyof typeof ProcessingJobScalarFieldEnum]
+
+
+export const TranslationScalarFieldEnum = {
+  id: 'id',
+  textSegmentId: 'textSegmentId',
+  sourceLanguage: 'sourceLanguage',
+  targetLanguage: 'targetLanguage',
+  translatedText: 'translatedText',
+  provider: 'provider',
+  model: 'model',
+  createdAt: 'createdAt'
+} as const
+
+export type TranslationScalarFieldEnum = (typeof TranslationScalarFieldEnum)[keyof typeof TranslationScalarFieldEnum]
+
+
+export const AiGenerationLogScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  feature: 'feature',
+  provider: 'provider',
+  model: 'model',
+  status: 'status',
+  inputUnits: 'inputUnits',
+  outputUnits: 'outputUnits',
+  latencyMs: 'latencyMs',
+  errorMessage: 'errorMessage',
+  metadata: 'metadata',
+  createdAt: 'createdAt'
+} as const
+
+export type AiGenerationLogScalarFieldEnum = (typeof AiGenerationLogScalarFieldEnum)[keyof typeof AiGenerationLogScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2227,6 +2410,8 @@ export type GlobalOmitConfig = {
   companionContext?: Prisma.CompanionContextOmit
   bookEmbedding?: Prisma.BookEmbeddingOmit
   processingJob?: Prisma.ProcessingJobOmit
+  translation?: Prisma.TranslationOmit
+  aiGenerationLog?: Prisma.AiGenerationLogOmit
 }
 
 /* Types for Logging */

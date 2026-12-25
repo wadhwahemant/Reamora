@@ -1,6 +1,16 @@
 import { z } from 'zod';
 import type { BookProcessingStatus } from '../generated/prisma/enums.js';
 
+export const audioSegmentIdParamSchema = z.uuid();
+
+export const directUploadBookBodySchema = z.object({
+  title: z.string().trim().min(1).max(500).optional(),
+  author: z.string().trim().max(255).optional(),
+  language: z.string().trim().min(2).max(32).default('en-IN'),
+});
+
+export type DirectUploadBookBody = z.infer<typeof directUploadBookBodySchema>;
+
 export const MAX_BOOK_PDF_BYTES = 100 * 1024 * 1024; // 100 MiB
 
 export const bookIdParamSchema = z.uuid();

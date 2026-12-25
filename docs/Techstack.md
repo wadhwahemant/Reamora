@@ -20,7 +20,7 @@ Reamora will follow a **Sarvam-first AI architecture**.
 
 We will use Sarvam products for document intelligence, narration, language models, speech processing and other AI capabilities.
 
-The application itself will be built using TypeScript and Python, with PostgreSQL for data and Cloudflare R2 for file storage.
+The application itself will be built using TypeScript and Python, with PostgreSQL for data and Supabase Storage (`reamora-storage`) for private file storage.
 
 ---
 
@@ -321,7 +321,7 @@ Used for:
 
 | Technology | Purpose |
 |---|---|
-| Cloudflare R2 | File and audio storage |
+| Supabase Storage (`reamora-storage`) | Primary private file and audio storage (modular `StorageProvider` for future R2 swap) |
 
 Store:
 - Original uploaded PDFs.
@@ -330,7 +330,7 @@ Store:
 - Companion voice responses.
 - Other media assets.
 
-Storage must use private buckets and controlled access.
+Storage must use a private bucket (`reamora-storage`) and backend-controlled access via `SUPABASE_SERVICE_ROLE_KEY`.
 
 Large files should not be stored directly inside PostgreSQL.
 
@@ -384,7 +384,7 @@ A prompt alone is not sufficient to guarantee spoiler protection.
 | React | Custom audio player |
 | Zustand | Playback state |
 | PostgreSQL | Listening progress |
-| Cloudflare R2 | Audio storage |
+| Supabase Storage | Audio storage (`reamora-storage`) |
 
 ### Features
 - Play and pause.
@@ -445,7 +445,7 @@ Redis + BullMQ may be considered if a separate queue is required.
 | Supabase Auth | Authentication |
 | NestJS guards | API authorisation |
 | HTTPS | Secure communication |
-| Cloudflare R2 private buckets | Secure file storage |
+| Supabase Storage (`reamora-storage`) | Private file storage (backend service-role access) |
 | Environment variables | Secret management |
 | Zod / class-validator | Input validation |
 
@@ -468,8 +468,7 @@ Security requirements:
 | Vercel | Frontend hosting |
 | Railway / Render | NestJS backend hosting |
 | Railway / Render | Python processing service |
-| Supabase | Database hosting |
-| Cloudflare R2 | File and audio storage |
+| Supabase | Database, authentication, and private object storage (`reamora-storage`) |
 
 Final backend hosting will be selected after testing deployment reliability, worker support, cost and performance.
 
@@ -569,7 +568,7 @@ reamora/
 | Database hosting | Supabase |
 | ORM | Prisma |
 | Vector search | pgvector |
-| Storage | Cloudflare R2 |
+| Storage | Supabase Storage (`reamora-storage`) |
 | Authentication | Supabase Auth |
 | Background workflows | Trigger.dev |
 | Frontend hosting | Vercel |

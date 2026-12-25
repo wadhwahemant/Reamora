@@ -184,7 +184,7 @@ flowchart TD
 
     PY["Python Processing Service"]
     DB[("PostgreSQL + pgvector")]
-    R2[("Cloudflare R2")]
+    STORAGE[("Supabase Storage")]
 
     USER --> WEB
     WEB --> API
@@ -201,7 +201,7 @@ flowchart TD
     API --> PRISM
     API --> VOICE
     API --> STUDIO
-    API --> R2
+    API --> STORAGE
 ```
 
 All AI requests must be routed through backend services.
@@ -233,7 +233,7 @@ It will convert uploaded books into structured content that Reamora can use for 
 
 ```mermaid
 flowchart TD
-    A["User uploads PDF"] --> B["Upload to Cloudflare R2"]
+    A["User uploads PDF"] --> B["Upload to Supabase Storage"]
     B --> C["Create processing job"]
     C --> D["Python PDF validation"]
     D --> E["Inspect page count and structure"]
@@ -396,7 +396,7 @@ sequenceDiagram
     participant API as NestJS
     participant DB as PostgreSQL
     participant Bulbul as Sarvam Bulbul
-    participant R2 as Cloudflare R2
+    participant Storage as Supabase Storage
 
     Reader->>Player: Play book
     Player->>API: Request audio segment
@@ -407,7 +407,7 @@ sequenceDiagram
         API->>DB: Retrieve text segment
         API->>Bulbul: Generate speech
         Bulbul-->>API: Generated audio
-        API->>R2: Store audio
+        API->>Storage: Store audio
         API->>DB: Save audio metadata
     end
     API-->>Player: Audio access URL

@@ -1,5 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Readable } from 'node:stream';
+import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
+import {
+  BadRequestException,
+  Injectable,
+  Logger,
+  NotFoundException,
+  StreamableFile,
+} from '@nestjs/common';
 import type { Book, Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
@@ -10,10 +18,19 @@ import {
 import type {
   BookResponse,
   CreateBookInput,
+  DirectUploadBookBody,
   ListBooksQuery,
   ListBooksResponse,
   RequestBookUploadUrlInput,
 } from './books.schemas.js';
+import { MAX_BOOK_PDF_BYTES } from './books.schemas.js';
+
+export interface UploadedBookFile {
+  originalname: string;
+  mimetype: string;
+  size: number;
+  buffer: Buffer;
+}
 
 function toBookResponse(row: Book): BookResponse {
   return {
@@ -61,6 +78,88 @@ export class BooksService {
       bookId,
       ...signed,
     };
+  }
+
+  async uploadBookFile(
+    userId: string,
+    file: UploadedBookFile | undefined,
+    body: DirectUploadBookBody,
+  ): Promise<BookResponse> {
+    this.prisma.ensureConfigured();
+
+    if (!file) {
+      throw new BadRequestException({
+        code: 'MISSING_FILE',
+        message: 'A PDF file must be uploaded.',
+      });
+    }
+
+    if (file.size <= 0 || file.buffer.length <= 0) {
+      throw new BadRequestException({
+        code: 'EMPTY_FILE',
+        message: 'The uploaded PDF file is empty.',
+      });
+    }
+
+    if (file.size > MAX_BOOK_PDF_BYTES) {
+      throw new BadRequestException({
+        code: 'FILE_TOO_LARGE',
+        message: 'PDF file exceeds the 100 MiB upload limit.',
+      });
+    }
+
+    const lowerName = file.originalname.toLowerCase();
+    const lowerMime = file.mimetype.toLowerCase();
+    if (!lowerName.endsWith('.pdf') || (lowerMime && lowerMime !== 'application/pdf')) {
+      throw new BadRequestException({
+        code: 'UNSUPPORTED_FILE_TYPE',
+        message: 'Only PDF files (.pdf) are supported.',
+      });
+    }
+
+    if (file.buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+      throw new BadRequestException({
+        code: 'INVALID_PDF',
+        message: 'Uploaded file does not have a valid PDF signature.',
+      });
+    }
+
+    const bookId = randomUUID();
+    const uploaded = await this.storage.uploadBookPdf({
+      userId,
+      bookId,
+      fileName: file.originalname,
+      body: file.buffer,
+      contentType: 'application/pdf',
+    });
+
+    const fallbackTitle = file.originalname.replace(/\.pdf$/i, '').replace(/[-_]+/g, ' ').trim();
+
+    try {
+      const created = await this.prisma.book.create({
+        data: {
+          id: bookId,
+          userId,
+          title: body.title?.trim() || fallbackTitle || 'Untitled Book',
+          author: body.author?.trim() || null,
+          language: body.language,
+          originalFileKey: uploaded.storageKey,
+          fileName: file.originalname,
+          fileSize: BigInt(file.size),
+        },
+      });
+
+      return toBookResponse(created);
+    } catch (error) {
+      await this.storage.deleteObject(uploaded.storageKey).catch((cleanupErr) => {
+        this.logger.warn(
+          `Failed to roll back uploaded file "${uploaded.storageKey}": ${
+            cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr)
+          }`,
+        );
+      });
+      throw error;
+    }
   }
 
   async listBooks(userId: string, query: ListBooksQuery): Promise<ListBooksResponse> {
@@ -154,6 +253,58 @@ export class BooksService {
     };
   }
 
+  async streamBookPdf(userId: string, bookId: string): Promise<StreamableFile> {
+    const book = await this.findOwnedBook(userId, bookId);
+    const { stream, contentType, contentLength } = await this.storage.streamOwnedObject(
+      userId,
+      book.originalFileKey,
+    );
+
+    const safeFileName = book.fileName.replace(/["\r\n]/g, '');
+    return new StreamableFile(Readable.fromWeb(stream as unknown as NodeReadableStream), {
+      type: contentType ?? 'application/pdf',
+      disposition: `inline; filename="${safeFileName || 'book.pdf'}"`,
+      ...(contentLength !== null ? { length: contentLength } : {}),
+    });
+  }
+
+  async streamAudioSegment(
+    userId: string,
+    bookId: string,
+    audioSegmentId: string,
+  ): Promise<StreamableFile> {
+    await this.findOwnedBook(userId, bookId);
+
+    const audioSegment = await this.prisma.audioSegment.findFirst({
+      where: {
+        id: audioSegmentId,
+        bookId,
+      },
+      select: {
+        id: true,
+        audioStorageKey: true,
+      },
+    });
+
+    if (!audioSegment?.audioStorageKey) {
+      throw new NotFoundException({
+        code: 'AUDIO_SEGMENT_NOT_FOUND',
+        message: 'The requested audio segment was not found.',
+      });
+    }
+
+    const { stream, contentType, contentLength } = await this.storage.streamOwnedObject(
+      userId,
+      audioSegment.audioStorageKey,
+    );
+
+    return new StreamableFile(Readable.fromWeb(stream as unknown as NodeReadableStream), {
+      type: contentType ?? 'audio/mpeg',
+      disposition: `inline; filename="${audioSegment.id}.mp3"`,
+      ...(contentLength !== null ? { length: contentLength } : {}),
+    });
+  }
+
   async deleteBook(userId: string, bookId: string): Promise<{ id: string; deleted: true }> {
     const book = await this.findOwnedBook(userId, bookId);
 
@@ -183,16 +334,14 @@ export class BooksService {
         .filter((key): key is string => Boolean(key)),
     ];
 
-    for (const key of keysToDelete) {
-      try {
-        await this.storage.deleteObject(key);
-      } catch (err) {
-        this.logger.warn(
-          `Failed to delete R2 object "${key}" for book ${book.id}: ${
-            err instanceof Error ? err.message : String(err)
-          }`,
-        );
-      }
+    try {
+      await this.storage.deleteOwnedObjects(userId, keysToDelete);
+    } catch (err) {
+      this.logger.warn(
+        `Failed to delete storage objects for book ${book.id}: ${
+          err instanceof Error ? err.message : String(err)
+        }`,
+      );
     }
 
     return { id: book.id, deleted: true };

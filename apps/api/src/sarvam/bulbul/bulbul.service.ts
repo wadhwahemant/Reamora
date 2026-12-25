@@ -1,0 +1,155 @@
+import { BadGatewayException, BadRequestException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { SarvamHttpService } from '../sarvam-http.service.js';
+import {
+  BULBUL_MAX_CHARS,
+  type BulbulSynthesizeInput,
+  type BulbulSynthesizeResult,
+} from '../sarvam.types.js';
+
+interface SarvamTtsResponse {
+  request_id?: string;
+  audios?: string[];
+}
+
+export function splitTextForBulbul(text: string, maxChars = BULBUL_MAX_CHARS): string[] {
+  const normalized = text.replace(/\s+/g, ' ').trim();
+  if (!normalized) {
+    return [];
+  }
+  if (normalized.length <= maxChars) {
+    return [normalized];
+  }
+
+  const chunks: string[] = [];
+  let cursor = 0;
+
+  while (cursor < normalized.length) {
+    const remaining = normalized.slice(cursor);
+    if (remaining.length <= maxChars) {
+      chunks.push(remaining.trim());
+      break;
+    }
+
+    const window = remaining.slice(0, maxChars);
+    const sentenceBreak = Math.max(
+      window.lastIndexOf('. '),
+      window.lastIndexOf('! '),
+      window.lastIndexOf('? '),
+      window.lastIndexOf('। '),
+    );
+    const wordBreak = window.lastIndexOf(' ');
+    const splitAt =
+      sentenceBreak > maxChars * 0.4
+        ? sentenceBreak + 1
+        : wordBreak > maxChars * 0.4
+          ? wordBreak
+          : maxChars;
+
+    chunks.push(remaining.slice(0, splitAt).trim());
+    cursor += splitAt;
+    while (cursor < normalized.length && normalized[cursor] === ' ') {
+      cursor += 1;
+    }
+  }
+
+  return chunks.filter((chunk) => chunk.length > 0);
+}
+
+@Injectable()
+export class BulbulService {
+  constructor(
+    private readonly sarvamHttp: SarvamHttpService,
+    private readonly configService: ConfigService,
+  ) {}
+
+  async synthesizeSpeech(input: BulbulSynthesizeInput): Promise<BulbulSynthesizeResult> {
+    const text = input.text.trim();
+    if (!text) {
+      throw new BadRequestException({
+        code: 'EMPTY_TTS_TEXT',
+        message: 'Text for narration synthesis cannot be empty.',
+      });
+    }
+
+    if (text.length > BULBUL_MAX_CHARS) {
+      throw new BadRequestException({
+        code: 'TTS_TEXT_TOO_LONG',
+        message: `Text exceeds Bulbul ${BULBUL_MAX_CHARS}-character limit for a single audio segment.`,
+      });
+    }
+
+    const model =
+      input.model ?? this.configService.get<string>('SARVAM_TTS_MODEL') ?? 'bulbul:v4-flash';
+    const languageCode = input.targetLanguageCode ?? 'en-IN';
+    const pace = input.pace ?? 1.0;
+    const startedAt = Date.now();
+
+    try {
+      const response = await this.sarvamHttp.postJson<SarvamTtsResponse>('/text-to-speech', {
+        text,
+        language_code: languageCode,
+        model,
+        speaker: input.speaker,
+        pace,
+        output_audio_codec: 'mp3',
+        ...(input.speechSampleRate ? { speech_sample_rate: input.speechSampleRate } : {}),
+      });
+
+      const base64Audio = response.audios?.[0];
+      if (!base64Audio) {
+        throw new BadGatewayException({
+          code: 'BULBUL_EMPTY_AUDIO',
+          message: 'Sarvam Bulbul returned an empty audio payload.',
+        });
+      }
+
+      const audioBuffer = Buffer.from(base64Audio, 'base64');
+      if (audioBuffer.length === 0) {
+        throw new BadGatewayException({
+          code: 'BULBUL_INVALID_AUDIO',
+          message: 'Sarvam Bulbul audio payload could not be decoded.',
+        });
+      }
+
+      const latencyMs = Date.now() - startedAt;
+      await this.sarvamHttp.recordAiLog({
+        userId: input.userId,
+        bookId: input.bookId,
+        feature: 'TTS',
+        model,
+        status: 'SUCCESS',
+        inputUnits: text.length,
+        outputUnits: audioBuffer.length,
+        latencyMs,
+        metadata: {
+          speaker: input.speaker,
+          languageCode,
+          requestId: response.request_id ?? null,
+        },
+      });
+
+      return {
+        audioBuffer,
+        contentType: 'audio/mpeg',
+        model,
+        speaker: input.speaker,
+        languageCode,
+        characterCount: text.length,
+        latencyMs,
+      };
+    } catch (error) {
+      await this.sarvamHttp.recordAiLog({
+        userId: input.userId,
+        bookId: input.bookId,
+        feature: 'TTS',
+        model,
+        status: 'FAILED',
+        inputUnits: text.length,
+        latencyMs: Date.now() - startedAt,
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+  }
+}

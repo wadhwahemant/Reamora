@@ -287,6 +287,7 @@ export type TextSegmentWhereInput = {
   readingProgress?: Prisma.ReadingProgressListRelationFilter
   bookEmbeddings?: Prisma.BookEmbeddingListRelationFilter
   companionContexts?: Prisma.CompanionContextListRelationFilter
+  translations?: Prisma.TranslationListRelationFilter
 }
 
 export type TextSegmentOrderByWithRelationInput = {
@@ -308,6 +309,7 @@ export type TextSegmentOrderByWithRelationInput = {
   readingProgress?: Prisma.ReadingProgressOrderByRelationAggregateInput
   bookEmbeddings?: Prisma.BookEmbeddingOrderByRelationAggregateInput
   companionContexts?: Prisma.CompanionContextOrderByRelationAggregateInput
+  translations?: Prisma.TranslationOrderByRelationAggregateInput
 }
 
 export type TextSegmentWhereUniqueInput = Prisma.AtLeast<{
@@ -333,6 +335,7 @@ export type TextSegmentWhereUniqueInput = Prisma.AtLeast<{
   readingProgress?: Prisma.ReadingProgressListRelationFilter
   bookEmbeddings?: Prisma.BookEmbeddingListRelationFilter
   companionContexts?: Prisma.CompanionContextListRelationFilter
+  translations?: Prisma.TranslationListRelationFilter
 }, "id" | "bookId_segmentIndex">
 
 export type TextSegmentOrderByWithAggregationInput = {
@@ -387,6 +390,7 @@ export type TextSegmentCreateInput = {
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentUncheckedCreateInput = {
@@ -405,6 +409,7 @@ export type TextSegmentUncheckedCreateInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextUncheckedCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationUncheckedCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentUpdateInput = {
@@ -423,6 +428,7 @@ export type TextSegmentUpdateInput = {
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentUncheckedUpdateInput = {
@@ -441,6 +447,7 @@ export type TextSegmentUncheckedUpdateInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUncheckedUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUncheckedUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentCreateManyInput = {
@@ -743,6 +750,20 @@ export type TextSegmentUpdateOneRequiredWithoutBookEmbeddingsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.TextSegmentUpdateToOneWithWhereWithoutBookEmbeddingsInput, Prisma.TextSegmentUpdateWithoutBookEmbeddingsInput>, Prisma.TextSegmentUncheckedUpdateWithoutBookEmbeddingsInput>
 }
 
+export type TextSegmentCreateNestedOneWithoutTranslationsInput = {
+  create?: Prisma.XOR<Prisma.TextSegmentCreateWithoutTranslationsInput, Prisma.TextSegmentUncheckedCreateWithoutTranslationsInput>
+  connectOrCreate?: Prisma.TextSegmentCreateOrConnectWithoutTranslationsInput
+  connect?: Prisma.TextSegmentWhereUniqueInput
+}
+
+export type TextSegmentUpdateOneRequiredWithoutTranslationsNestedInput = {
+  create?: Prisma.XOR<Prisma.TextSegmentCreateWithoutTranslationsInput, Prisma.TextSegmentUncheckedCreateWithoutTranslationsInput>
+  connectOrCreate?: Prisma.TextSegmentCreateOrConnectWithoutTranslationsInput
+  upsert?: Prisma.TextSegmentUpsertWithoutTranslationsInput
+  connect?: Prisma.TextSegmentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.TextSegmentUpdateToOneWithWhereWithoutTranslationsInput, Prisma.TextSegmentUpdateWithoutTranslationsInput>, Prisma.TextSegmentUncheckedUpdateWithoutTranslationsInput>
+}
+
 export type TextSegmentCreateWithoutBookInput = {
   id?: string
   segmentIndex: number
@@ -758,6 +779,7 @@ export type TextSegmentCreateWithoutBookInput = {
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentUncheckedCreateWithoutBookInput = {
@@ -775,6 +797,7 @@ export type TextSegmentUncheckedCreateWithoutBookInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextUncheckedCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationUncheckedCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentCreateOrConnectWithoutBookInput = {
@@ -835,6 +858,7 @@ export type TextSegmentCreateWithoutChapterInput = {
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentUncheckedCreateWithoutChapterInput = {
@@ -852,6 +876,7 @@ export type TextSegmentUncheckedCreateWithoutChapterInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextUncheckedCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationUncheckedCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentCreateOrConnectWithoutChapterInput = {
@@ -895,6 +920,7 @@ export type TextSegmentCreateWithoutPageInput = {
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentUncheckedCreateWithoutPageInput = {
@@ -912,6 +938,7 @@ export type TextSegmentUncheckedCreateWithoutPageInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextUncheckedCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationUncheckedCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentCreateOrConnectWithoutPageInput = {
@@ -955,6 +982,7 @@ export type TextSegmentCreateWithoutAudioSegmentsInput = {
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentUncheckedCreateWithoutAudioSegmentsInput = {
@@ -972,6 +1000,7 @@ export type TextSegmentUncheckedCreateWithoutAudioSegmentsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextUncheckedCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationUncheckedCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentCreateOrConnectWithoutAudioSegmentsInput = {
@@ -1005,6 +1034,7 @@ export type TextSegmentUpdateWithoutAudioSegmentsInput = {
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentUncheckedUpdateWithoutAudioSegmentsInput = {
@@ -1022,6 +1052,7 @@ export type TextSegmentUncheckedUpdateWithoutAudioSegmentsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUncheckedUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUncheckedUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentCreateWithoutReadingProgressInput = {
@@ -1039,6 +1070,7 @@ export type TextSegmentCreateWithoutReadingProgressInput = {
   audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentUncheckedCreateWithoutReadingProgressInput = {
@@ -1056,6 +1088,7 @@ export type TextSegmentUncheckedCreateWithoutReadingProgressInput = {
   audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextUncheckedCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationUncheckedCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentCreateOrConnectWithoutReadingProgressInput = {
@@ -1089,6 +1122,7 @@ export type TextSegmentUpdateWithoutReadingProgressInput = {
   audioSegments?: Prisma.AudioSegmentUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentUncheckedUpdateWithoutReadingProgressInput = {
@@ -1106,6 +1140,7 @@ export type TextSegmentUncheckedUpdateWithoutReadingProgressInput = {
   audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUncheckedUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUncheckedUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentCreateWithoutCompanionContextsInput = {
@@ -1123,6 +1158,7 @@ export type TextSegmentCreateWithoutCompanionContextsInput = {
   audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutTextSegmentInput
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentUncheckedCreateWithoutCompanionContextsInput = {
@@ -1140,6 +1176,7 @@ export type TextSegmentUncheckedCreateWithoutCompanionContextsInput = {
   audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutTextSegmentInput
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutTextSegmentInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationUncheckedCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentCreateOrConnectWithoutCompanionContextsInput = {
@@ -1173,6 +1210,7 @@ export type TextSegmentUpdateWithoutCompanionContextsInput = {
   audioSegments?: Prisma.AudioSegmentUpdateManyWithoutTextSegmentNestedInput
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentUncheckedUpdateWithoutCompanionContextsInput = {
@@ -1190,6 +1228,7 @@ export type TextSegmentUncheckedUpdateWithoutCompanionContextsInput = {
   audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutTextSegmentNestedInput
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUncheckedUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentCreateWithoutBookEmbeddingsInput = {
@@ -1207,6 +1246,7 @@ export type TextSegmentCreateWithoutBookEmbeddingsInput = {
   audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutTextSegmentInput
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentUncheckedCreateWithoutBookEmbeddingsInput = {
@@ -1224,6 +1264,7 @@ export type TextSegmentUncheckedCreateWithoutBookEmbeddingsInput = {
   audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutTextSegmentInput
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutTextSegmentInput
   companionContexts?: Prisma.CompanionContextUncheckedCreateNestedManyWithoutTextSegmentInput
+  translations?: Prisma.TranslationUncheckedCreateNestedManyWithoutTextSegmentInput
 }
 
 export type TextSegmentCreateOrConnectWithoutBookEmbeddingsInput = {
@@ -1257,6 +1298,7 @@ export type TextSegmentUpdateWithoutBookEmbeddingsInput = {
   audioSegments?: Prisma.AudioSegmentUpdateManyWithoutTextSegmentNestedInput
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentUncheckedUpdateWithoutBookEmbeddingsInput = {
@@ -1273,6 +1315,95 @@ export type TextSegmentUncheckedUpdateWithoutBookEmbeddingsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutTextSegmentNestedInput
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutTextSegmentNestedInput
+  companionContexts?: Prisma.CompanionContextUncheckedUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUncheckedUpdateManyWithoutTextSegmentNestedInput
+}
+
+export type TextSegmentCreateWithoutTranslationsInput = {
+  id?: string
+  segmentIndex: number
+  text: string
+  wordCount: number
+  characterCount: number
+  startOffset?: number | null
+  endOffset?: number | null
+  createdAt?: Date | string
+  book: Prisma.BookCreateNestedOneWithoutTextSegmentsInput
+  chapter?: Prisma.ChapterCreateNestedOneWithoutTextSegmentsInput
+  page?: Prisma.PageCreateNestedOneWithoutTextSegmentsInput
+  audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutTextSegmentInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutTextSegmentInput
+  bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutTextSegmentInput
+  companionContexts?: Prisma.CompanionContextCreateNestedManyWithoutTextSegmentInput
+}
+
+export type TextSegmentUncheckedCreateWithoutTranslationsInput = {
+  id?: string
+  bookId: string
+  chapterId?: string | null
+  pageId?: string | null
+  segmentIndex: number
+  text: string
+  wordCount: number
+  characterCount: number
+  startOffset?: number | null
+  endOffset?: number | null
+  createdAt?: Date | string
+  audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutTextSegmentInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutTextSegmentInput
+  bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutTextSegmentInput
+  companionContexts?: Prisma.CompanionContextUncheckedCreateNestedManyWithoutTextSegmentInput
+}
+
+export type TextSegmentCreateOrConnectWithoutTranslationsInput = {
+  where: Prisma.TextSegmentWhereUniqueInput
+  create: Prisma.XOR<Prisma.TextSegmentCreateWithoutTranslationsInput, Prisma.TextSegmentUncheckedCreateWithoutTranslationsInput>
+}
+
+export type TextSegmentUpsertWithoutTranslationsInput = {
+  update: Prisma.XOR<Prisma.TextSegmentUpdateWithoutTranslationsInput, Prisma.TextSegmentUncheckedUpdateWithoutTranslationsInput>
+  create: Prisma.XOR<Prisma.TextSegmentCreateWithoutTranslationsInput, Prisma.TextSegmentUncheckedCreateWithoutTranslationsInput>
+  where?: Prisma.TextSegmentWhereInput
+}
+
+export type TextSegmentUpdateToOneWithWhereWithoutTranslationsInput = {
+  where?: Prisma.TextSegmentWhereInput
+  data: Prisma.XOR<Prisma.TextSegmentUpdateWithoutTranslationsInput, Prisma.TextSegmentUncheckedUpdateWithoutTranslationsInput>
+}
+
+export type TextSegmentUpdateWithoutTranslationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  segmentIndex?: Prisma.IntFieldUpdateOperationsInput | number
+  text?: Prisma.StringFieldUpdateOperationsInput | string
+  wordCount?: Prisma.IntFieldUpdateOperationsInput | number
+  characterCount?: Prisma.IntFieldUpdateOperationsInput | number
+  startOffset?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  endOffset?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  book?: Prisma.BookUpdateOneRequiredWithoutTextSegmentsNestedInput
+  chapter?: Prisma.ChapterUpdateOneWithoutTextSegmentsNestedInput
+  page?: Prisma.PageUpdateOneWithoutTextSegmentsNestedInput
+  audioSegments?: Prisma.AudioSegmentUpdateManyWithoutTextSegmentNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutTextSegmentNestedInput
+  bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutTextSegmentNestedInput
+  companionContexts?: Prisma.CompanionContextUpdateManyWithoutTextSegmentNestedInput
+}
+
+export type TextSegmentUncheckedUpdateWithoutTranslationsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  bookId?: Prisma.StringFieldUpdateOperationsInput | string
+  chapterId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  pageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  segmentIndex?: Prisma.IntFieldUpdateOperationsInput | number
+  text?: Prisma.StringFieldUpdateOperationsInput | string
+  wordCount?: Prisma.IntFieldUpdateOperationsInput | number
+  characterCount?: Prisma.IntFieldUpdateOperationsInput | number
+  startOffset?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  endOffset?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutTextSegmentNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutTextSegmentNestedInput
+  bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUncheckedUpdateManyWithoutTextSegmentNestedInput
 }
 
@@ -1304,6 +1435,7 @@ export type TextSegmentUpdateWithoutBookInput = {
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentUncheckedUpdateWithoutBookInput = {
@@ -1321,6 +1453,7 @@ export type TextSegmentUncheckedUpdateWithoutBookInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUncheckedUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUncheckedUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentUncheckedUpdateManyWithoutBookInput = {
@@ -1364,6 +1497,7 @@ export type TextSegmentUpdateWithoutChapterInput = {
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentUncheckedUpdateWithoutChapterInput = {
@@ -1381,6 +1515,7 @@ export type TextSegmentUncheckedUpdateWithoutChapterInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUncheckedUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUncheckedUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentUncheckedUpdateManyWithoutChapterInput = {
@@ -1424,6 +1559,7 @@ export type TextSegmentUpdateWithoutPageInput = {
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentUncheckedUpdateWithoutPageInput = {
@@ -1441,6 +1577,7 @@ export type TextSegmentUncheckedUpdateWithoutPageInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutTextSegmentNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutTextSegmentNestedInput
   companionContexts?: Prisma.CompanionContextUncheckedUpdateManyWithoutTextSegmentNestedInput
+  translations?: Prisma.TranslationUncheckedUpdateManyWithoutTextSegmentNestedInput
 }
 
 export type TextSegmentUncheckedUpdateManyWithoutPageInput = {
@@ -1466,6 +1603,7 @@ export type TextSegmentCountOutputType = {
   readingProgress: number
   bookEmbeddings: number
   companionContexts: number
+  translations: number
 }
 
 export type TextSegmentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1473,6 +1611,7 @@ export type TextSegmentCountOutputTypeSelect<ExtArgs extends runtime.Types.Exten
   readingProgress?: boolean | TextSegmentCountOutputTypeCountReadingProgressArgs
   bookEmbeddings?: boolean | TextSegmentCountOutputTypeCountBookEmbeddingsArgs
   companionContexts?: boolean | TextSegmentCountOutputTypeCountCompanionContextsArgs
+  translations?: boolean | TextSegmentCountOutputTypeCountTranslationsArgs
 }
 
 /**
@@ -1513,6 +1652,13 @@ export type TextSegmentCountOutputTypeCountCompanionContextsArgs<ExtArgs extends
   where?: Prisma.CompanionContextWhereInput
 }
 
+/**
+ * TextSegmentCountOutputType without action
+ */
+export type TextSegmentCountOutputTypeCountTranslationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.TranslationWhereInput
+}
+
 
 export type TextSegmentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1533,6 +1679,7 @@ export type TextSegmentSelect<ExtArgs extends runtime.Types.Extensions.InternalA
   readingProgress?: boolean | Prisma.TextSegment$readingProgressArgs<ExtArgs>
   bookEmbeddings?: boolean | Prisma.TextSegment$bookEmbeddingsArgs<ExtArgs>
   companionContexts?: boolean | Prisma.TextSegment$companionContextsArgs<ExtArgs>
+  translations?: boolean | Prisma.TextSegment$translationsArgs<ExtArgs>
   _count?: boolean | Prisma.TextSegmentCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["textSegment"]>
 
@@ -1593,6 +1740,7 @@ export type TextSegmentInclude<ExtArgs extends runtime.Types.Extensions.Internal
   readingProgress?: boolean | Prisma.TextSegment$readingProgressArgs<ExtArgs>
   bookEmbeddings?: boolean | Prisma.TextSegment$bookEmbeddingsArgs<ExtArgs>
   companionContexts?: boolean | Prisma.TextSegment$companionContextsArgs<ExtArgs>
+  translations?: boolean | Prisma.TextSegment$translationsArgs<ExtArgs>
   _count?: boolean | Prisma.TextSegmentCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type TextSegmentIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1616,6 +1764,7 @@ export type $TextSegmentPayload<ExtArgs extends runtime.Types.Extensions.Interna
     readingProgress: Prisma.$ReadingProgressPayload<ExtArgs>[]
     bookEmbeddings: Prisma.$BookEmbeddingPayload<ExtArgs>[]
     companionContexts: Prisma.$CompanionContextPayload<ExtArgs>[]
+    translations: Prisma.$TranslationPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2030,6 +2179,7 @@ export interface Prisma__TextSegmentClient<T, Null = never, ExtArgs extends runt
   readingProgress<T extends Prisma.TextSegment$readingProgressArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TextSegment$readingProgressArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReadingProgressPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   bookEmbeddings<T extends Prisma.TextSegment$bookEmbeddingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TextSegment$bookEmbeddingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookEmbeddingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   companionContexts<T extends Prisma.TextSegment$companionContextsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TextSegment$companionContextsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CompanionContextPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  translations<T extends Prisma.TextSegment$translationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.TextSegment$translationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$TranslationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2602,6 +2752,30 @@ export type TextSegment$companionContextsArgs<ExtArgs extends runtime.Types.Exte
   take?: number
   skip?: number
   distinct?: Prisma.CompanionContextScalarFieldEnum | Prisma.CompanionContextScalarFieldEnum[]
+}
+
+/**
+ * TextSegment.translations
+ */
+export type TextSegment$translationsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the Translation
+   */
+  select?: Prisma.TranslationSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the Translation
+   */
+  omit?: Prisma.TranslationOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.TranslationInclude<ExtArgs> | null
+  where?: Prisma.TranslationWhereInput
+  orderBy?: Prisma.TranslationOrderByWithRelationInput | Prisma.TranslationOrderByWithRelationInput[]
+  cursor?: Prisma.TranslationWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.TranslationScalarFieldEnum | Prisma.TranslationScalarFieldEnum[]
 }
 
 /**

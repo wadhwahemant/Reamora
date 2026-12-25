@@ -15,6 +15,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ROUTES } from "@/constants";
 import { cn } from "@/lib/utils";
+import { services } from "@/services";
+import { useAuthStore, useLibraryStore } from "@/stores";
 
 interface UserMenuProps {
   name?: string;
@@ -24,13 +26,28 @@ interface UserMenuProps {
 }
 
 export function UserMenu({
-  name = "Aryan",
-  email = "aryan@reamora.app",
+  name = "Reader",
+  email = "",
   align = "end",
   className,
 }: UserMenuProps) {
   const router = useRouter();
-  const initial = name.trim().charAt(0).toUpperCase() || "A";
+  const clearAuth = useAuthStore((s) => s.clearAuth);
+  const resetLibrary = useLibraryStore((s) => s.resetLibrary);
+  const initial = name.trim().charAt(0).toUpperCase() || "R";
+
+  const handleSignOut = async () => {
+    try {
+      await services.auth.logout();
+      clearAuth();
+      resetLibrary();
+      toast.success("Signed out.");
+      router.replace(ROUTES.HOME_PUBLIC);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Failed to sign out.";
+      toast.error(msg);
+    }
+  };
 
   return (
     <DropdownMenu>
@@ -53,13 +70,15 @@ export function UserMenu({
           <DropdownMenuLabel className="font-normal">
             <div className="flex flex-col space-y-0.5">
               <p className="text-sm font-medium leading-none text-foreground">{name}</p>
-              <p className="text-xs leading-none text-muted-foreground">{email}</p>
+              {email && (
+                <p className="truncate text-xs leading-none text-muted-foreground">{email}</p>
+              )}
             </div>
           </DropdownMenuLabel>
         </DropdownMenuGroup>
         <DropdownMenuSeparator />
         <DropdownMenuItem
-          onClick={() => router.push(ROUTES.SETTINGS)}
+          onClick={() => router.push(ROUTES.PROFILE)}
           className="cursor-pointer"
         >
           <UserIcon className="mr-2 h-4 w-4" />
@@ -73,10 +92,7 @@ export function UserMenu({
           <span>Settings</span>
         </DropdownMenuItem>
         <DropdownMenuSeparator />
-        <DropdownMenuItem
-          onClick={() => toast.success("Signed out (simulated Stage 1 session).")}
-          className="cursor-pointer"
-        >
+        <DropdownMenuItem onClick={() => void handleSignOut()} className="cursor-pointer">
           <LogOut className="mr-2 h-4 w-4" />
           <span>Sign out</span>
         </DropdownMenuItem>

@@ -333,6 +333,7 @@ export type BookWhereInput = {
   conversations?: Prisma.ConversationListRelationFilter
   bookEmbeddings?: Prisma.BookEmbeddingListRelationFilter
   processingJobs?: Prisma.ProcessingJobListRelationFilter
+  aiGenerationLogs?: Prisma.AiGenerationLogListRelationFilter
 }
 
 export type BookOrderByWithRelationInput = {
@@ -363,6 +364,7 @@ export type BookOrderByWithRelationInput = {
   conversations?: Prisma.ConversationOrderByRelationAggregateInput
   bookEmbeddings?: Prisma.BookEmbeddingOrderByRelationAggregateInput
   processingJobs?: Prisma.ProcessingJobOrderByRelationAggregateInput
+  aiGenerationLogs?: Prisma.AiGenerationLogOrderByRelationAggregateInput
 }
 
 export type BookWhereUniqueInput = Prisma.AtLeast<{
@@ -396,6 +398,7 @@ export type BookWhereUniqueInput = Prisma.AtLeast<{
   conversations?: Prisma.ConversationListRelationFilter
   bookEmbeddings?: Prisma.BookEmbeddingListRelationFilter
   processingJobs?: Prisma.ProcessingJobListRelationFilter
+  aiGenerationLogs?: Prisma.AiGenerationLogListRelationFilter
 }, "id">
 
 export type BookOrderByWithAggregationInput = {
@@ -475,6 +478,7 @@ export type BookCreateInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateInput = {
@@ -504,6 +508,7 @@ export type BookUncheckedCreateInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookUpdateInput = {
@@ -533,6 +538,7 @@ export type BookUpdateInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateInput = {
@@ -562,6 +568,7 @@ export type BookUncheckedUpdateInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateManyInput = {
@@ -712,6 +719,11 @@ export type BookSumOrderByAggregateInput = {
 export type BookScalarRelationFilter = {
   is?: Prisma.BookWhereInput
   isNot?: Prisma.BookWhereInput
+}
+
+export type BookNullableScalarRelationFilter = {
+  is?: Prisma.BookWhereInput | null
+  isNot?: Prisma.BookWhereInput | null
 }
 
 export type BookCreateNestedManyWithoutUserInput = {
@@ -882,6 +894,22 @@ export type BookUpdateOneRequiredWithoutProcessingJobsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.BookUpdateToOneWithWhereWithoutProcessingJobsInput, Prisma.BookUpdateWithoutProcessingJobsInput>, Prisma.BookUncheckedUpdateWithoutProcessingJobsInput>
 }
 
+export type BookCreateNestedOneWithoutAiGenerationLogsInput = {
+  create?: Prisma.XOR<Prisma.BookCreateWithoutAiGenerationLogsInput, Prisma.BookUncheckedCreateWithoutAiGenerationLogsInput>
+  connectOrCreate?: Prisma.BookCreateOrConnectWithoutAiGenerationLogsInput
+  connect?: Prisma.BookWhereUniqueInput
+}
+
+export type BookUpdateOneWithoutAiGenerationLogsNestedInput = {
+  create?: Prisma.XOR<Prisma.BookCreateWithoutAiGenerationLogsInput, Prisma.BookUncheckedCreateWithoutAiGenerationLogsInput>
+  connectOrCreate?: Prisma.BookCreateOrConnectWithoutAiGenerationLogsInput
+  upsert?: Prisma.BookUpsertWithoutAiGenerationLogsInput
+  disconnect?: Prisma.BookWhereInput | boolean
+  delete?: Prisma.BookWhereInput | boolean
+  connect?: Prisma.BookWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BookUpdateToOneWithWhereWithoutAiGenerationLogsInput, Prisma.BookUpdateWithoutAiGenerationLogsInput>, Prisma.BookUncheckedUpdateWithoutAiGenerationLogsInput>
+}
+
 export type BookCreateWithoutUserInput = {
   id?: string
   title: string
@@ -908,6 +936,7 @@ export type BookCreateWithoutUserInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutUserInput = {
@@ -936,6 +965,7 @@ export type BookUncheckedCreateWithoutUserInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutUserInput = {
@@ -1014,6 +1044,7 @@ export type BookCreateWithoutChaptersInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutChaptersInput = {
@@ -1042,6 +1073,7 @@ export type BookUncheckedCreateWithoutChaptersInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutChaptersInput = {
@@ -1086,6 +1118,7 @@ export type BookUpdateWithoutChaptersInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutChaptersInput = {
@@ -1114,6 +1147,7 @@ export type BookUncheckedUpdateWithoutChaptersInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutPagesInput = {
@@ -1142,6 +1176,7 @@ export type BookCreateWithoutPagesInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutPagesInput = {
@@ -1170,6 +1205,7 @@ export type BookUncheckedCreateWithoutPagesInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutPagesInput = {
@@ -1214,6 +1250,7 @@ export type BookUpdateWithoutPagesInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutPagesInput = {
@@ -1242,6 +1279,7 @@ export type BookUncheckedUpdateWithoutPagesInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutTextSegmentsInput = {
@@ -1270,6 +1308,7 @@ export type BookCreateWithoutTextSegmentsInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutTextSegmentsInput = {
@@ -1298,6 +1337,7 @@ export type BookUncheckedCreateWithoutTextSegmentsInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutTextSegmentsInput = {
@@ -1342,6 +1382,7 @@ export type BookUpdateWithoutTextSegmentsInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutTextSegmentsInput = {
@@ -1370,6 +1411,7 @@ export type BookUncheckedUpdateWithoutTextSegmentsInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutAudioSegmentsInput = {
@@ -1398,6 +1440,7 @@ export type BookCreateWithoutAudioSegmentsInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutAudioSegmentsInput = {
@@ -1426,6 +1469,7 @@ export type BookUncheckedCreateWithoutAudioSegmentsInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutAudioSegmentsInput = {
@@ -1470,6 +1514,7 @@ export type BookUpdateWithoutAudioSegmentsInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutAudioSegmentsInput = {
@@ -1498,6 +1543,7 @@ export type BookUncheckedUpdateWithoutAudioSegmentsInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutReadingProgressInput = {
@@ -1526,6 +1572,7 @@ export type BookCreateWithoutReadingProgressInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutReadingProgressInput = {
@@ -1554,6 +1601,7 @@ export type BookUncheckedCreateWithoutReadingProgressInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutReadingProgressInput = {
@@ -1598,6 +1646,7 @@ export type BookUpdateWithoutReadingProgressInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutReadingProgressInput = {
@@ -1626,6 +1675,7 @@ export type BookUncheckedUpdateWithoutReadingProgressInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutConversationsInput = {
@@ -1654,6 +1704,7 @@ export type BookCreateWithoutConversationsInput = {
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutConversationsInput = {
@@ -1682,6 +1733,7 @@ export type BookUncheckedCreateWithoutConversationsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutConversationsInput = {
@@ -1726,6 +1778,7 @@ export type BookUpdateWithoutConversationsInput = {
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutConversationsInput = {
@@ -1754,6 +1807,7 @@ export type BookUncheckedUpdateWithoutConversationsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutBookEmbeddingsInput = {
@@ -1782,6 +1836,7 @@ export type BookCreateWithoutBookEmbeddingsInput = {
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutBookInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutBookEmbeddingsInput = {
@@ -1810,6 +1865,7 @@ export type BookUncheckedCreateWithoutBookEmbeddingsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutBookInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutBookInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutBookEmbeddingsInput = {
@@ -1854,6 +1910,7 @@ export type BookUpdateWithoutBookEmbeddingsInput = {
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutBookNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutBookEmbeddingsInput = {
@@ -1882,6 +1939,7 @@ export type BookUncheckedUpdateWithoutBookEmbeddingsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutBookNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutProcessingJobsInput = {
@@ -1910,6 +1968,7 @@ export type BookCreateWithoutProcessingJobsInput = {
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutBookInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutProcessingJobsInput = {
@@ -1938,6 +1997,7 @@ export type BookUncheckedCreateWithoutProcessingJobsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutBookInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutBookInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutProcessingJobsInput = {
@@ -1982,6 +2042,7 @@ export type BookUpdateWithoutProcessingJobsInput = {
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutBookNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutProcessingJobsInput = {
@@ -2010,6 +2071,139 @@ export type BookUncheckedUpdateWithoutProcessingJobsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutBookNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
+}
+
+export type BookCreateWithoutAiGenerationLogsInput = {
+  id?: string
+  title: string
+  author?: string | null
+  description?: string | null
+  isbn?: string | null
+  publisher?: string | null
+  language?: string
+  coverUrl?: string | null
+  originalFileKey: string
+  fileName: string
+  fileSize: bigint | number
+  totalPages?: number | null
+  processingStatus?: $Enums.BookProcessingStatus
+  processingError?: string | null
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutBooksInput
+  chapters?: Prisma.ChapterCreateNestedManyWithoutBookInput
+  pages?: Prisma.PageCreateNestedManyWithoutBookInput
+  textSegments?: Prisma.TextSegmentCreateNestedManyWithoutBookInput
+  audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutBookInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutBookInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutBookInput
+  bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutBookInput
+  processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutBookInput
+}
+
+export type BookUncheckedCreateWithoutAiGenerationLogsInput = {
+  id?: string
+  userId: string
+  title: string
+  author?: string | null
+  description?: string | null
+  isbn?: string | null
+  publisher?: string | null
+  language?: string
+  coverUrl?: string | null
+  originalFileKey: string
+  fileName: string
+  fileSize: bigint | number
+  totalPages?: number | null
+  processingStatus?: $Enums.BookProcessingStatus
+  processingError?: string | null
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  chapters?: Prisma.ChapterUncheckedCreateNestedManyWithoutBookInput
+  pages?: Prisma.PageUncheckedCreateNestedManyWithoutBookInput
+  textSegments?: Prisma.TextSegmentUncheckedCreateNestedManyWithoutBookInput
+  audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutBookInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutBookInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutBookInput
+  bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutBookInput
+  processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutBookInput
+}
+
+export type BookCreateOrConnectWithoutAiGenerationLogsInput = {
+  where: Prisma.BookWhereUniqueInput
+  create: Prisma.XOR<Prisma.BookCreateWithoutAiGenerationLogsInput, Prisma.BookUncheckedCreateWithoutAiGenerationLogsInput>
+}
+
+export type BookUpsertWithoutAiGenerationLogsInput = {
+  update: Prisma.XOR<Prisma.BookUpdateWithoutAiGenerationLogsInput, Prisma.BookUncheckedUpdateWithoutAiGenerationLogsInput>
+  create: Prisma.XOR<Prisma.BookCreateWithoutAiGenerationLogsInput, Prisma.BookUncheckedCreateWithoutAiGenerationLogsInput>
+  where?: Prisma.BookWhereInput
+}
+
+export type BookUpdateToOneWithWhereWithoutAiGenerationLogsInput = {
+  where?: Prisma.BookWhereInput
+  data: Prisma.XOR<Prisma.BookUpdateWithoutAiGenerationLogsInput, Prisma.BookUncheckedUpdateWithoutAiGenerationLogsInput>
+}
+
+export type BookUpdateWithoutAiGenerationLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isbn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publisher?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFileKey?: Prisma.StringFieldUpdateOperationsInput | string
+  fileName?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSize?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  totalPages?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
+  processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutBooksNestedInput
+  chapters?: Prisma.ChapterUpdateManyWithoutBookNestedInput
+  pages?: Prisma.PageUpdateManyWithoutBookNestedInput
+  textSegments?: Prisma.TextSegmentUpdateManyWithoutBookNestedInput
+  audioSegments?: Prisma.AudioSegmentUpdateManyWithoutBookNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutBookNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutBookNestedInput
+  bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutBookNestedInput
+  processingJobs?: Prisma.ProcessingJobUpdateManyWithoutBookNestedInput
+}
+
+export type BookUncheckedUpdateWithoutAiGenerationLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isbn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publisher?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFileKey?: Prisma.StringFieldUpdateOperationsInput | string
+  fileName?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSize?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  totalPages?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
+  processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  chapters?: Prisma.ChapterUncheckedUpdateManyWithoutBookNestedInput
+  pages?: Prisma.PageUncheckedUpdateManyWithoutBookNestedInput
+  textSegments?: Prisma.TextSegmentUncheckedUpdateManyWithoutBookNestedInput
+  audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutBookNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutBookNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutBookNestedInput
+  bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutBookNestedInput
+  processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateManyUserInput = {
@@ -2058,6 +2252,7 @@ export type BookUpdateWithoutUserInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutUserInput = {
@@ -2086,6 +2281,7 @@ export type BookUncheckedUpdateWithoutUserInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutBookNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutBookNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateManyWithoutUserInput = {
@@ -2122,6 +2318,7 @@ export type BookCountOutputType = {
   conversations: number
   bookEmbeddings: number
   processingJobs: number
+  aiGenerationLogs: number
 }
 
 export type BookCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2133,6 +2330,7 @@ export type BookCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   conversations?: boolean | BookCountOutputTypeCountConversationsArgs
   bookEmbeddings?: boolean | BookCountOutputTypeCountBookEmbeddingsArgs
   processingJobs?: boolean | BookCountOutputTypeCountProcessingJobsArgs
+  aiGenerationLogs?: boolean | BookCountOutputTypeCountAiGenerationLogsArgs
 }
 
 /**
@@ -2201,6 +2399,13 @@ export type BookCountOutputTypeCountProcessingJobsArgs<ExtArgs extends runtime.T
   where?: Prisma.ProcessingJobWhereInput
 }
 
+/**
+ * BookCountOutputType without action
+ */
+export type BookCountOutputTypeCountAiGenerationLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AiGenerationLogWhereInput
+}
+
 
 export type BookSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2230,6 +2435,7 @@ export type BookSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   conversations?: boolean | Prisma.Book$conversationsArgs<ExtArgs>
   bookEmbeddings?: boolean | Prisma.Book$bookEmbeddingsArgs<ExtArgs>
   processingJobs?: boolean | Prisma.Book$processingJobsArgs<ExtArgs>
+  aiGenerationLogs?: boolean | Prisma.Book$aiGenerationLogsArgs<ExtArgs>
   _count?: boolean | Prisma.BookCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["book"]>
 
@@ -2309,6 +2515,7 @@ export type BookInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   conversations?: boolean | Prisma.Book$conversationsArgs<ExtArgs>
   bookEmbeddings?: boolean | Prisma.Book$bookEmbeddingsArgs<ExtArgs>
   processingJobs?: boolean | Prisma.Book$processingJobsArgs<ExtArgs>
+  aiGenerationLogs?: boolean | Prisma.Book$aiGenerationLogsArgs<ExtArgs>
   _count?: boolean | Prisma.BookCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type BookIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2330,6 +2537,7 @@ export type $BookPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     conversations: Prisma.$ConversationPayload<ExtArgs>[]
     bookEmbeddings: Prisma.$BookEmbeddingPayload<ExtArgs>[]
     processingJobs: Prisma.$ProcessingJobPayload<ExtArgs>[]
+    aiGenerationLogs: Prisma.$AiGenerationLogPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2753,6 +2961,7 @@ export interface Prisma__BookClient<T, Null = never, ExtArgs extends runtime.Typ
   conversations<T extends Prisma.Book$conversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Book$conversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   bookEmbeddings<T extends Prisma.Book$bookEmbeddingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Book$bookEmbeddingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookEmbeddingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   processingJobs<T extends Prisma.Book$processingJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Book$processingJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProcessingJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  aiGenerationLogs<T extends Prisma.Book$aiGenerationLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Book$aiGenerationLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AiGenerationLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3390,6 +3599,30 @@ export type Book$processingJobsArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   distinct?: Prisma.ProcessingJobScalarFieldEnum | Prisma.ProcessingJobScalarFieldEnum[]
+}
+
+/**
+ * Book.aiGenerationLogs
+ */
+export type Book$aiGenerationLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AiGenerationLog
+   */
+  select?: Prisma.AiGenerationLogSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AiGenerationLog
+   */
+  omit?: Prisma.AiGenerationLogOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AiGenerationLogInclude<ExtArgs> | null
+  where?: Prisma.AiGenerationLogWhereInput
+  orderBy?: Prisma.AiGenerationLogOrderByWithRelationInput | Prisma.AiGenerationLogOrderByWithRelationInput[]
+  cursor?: Prisma.AiGenerationLogWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AiGenerationLogScalarFieldEnum | Prisma.AiGenerationLogScalarFieldEnum[]
 }
 
 /**

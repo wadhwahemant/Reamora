@@ -196,6 +196,7 @@ export type UserWhereInput = {
   conversations?: Prisma.ConversationListRelationFilter
   userNarrators?: Prisma.UserNarratorListRelationFilter
   processingJobs?: Prisma.ProcessingJobListRelationFilter
+  aiGenerationLogs?: Prisma.AiGenerationLogListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -211,6 +212,7 @@ export type UserOrderByWithRelationInput = {
   conversations?: Prisma.ConversationOrderByRelationAggregateInput
   userNarrators?: Prisma.UserNarratorOrderByRelationAggregateInput
   processingJobs?: Prisma.ProcessingJobOrderByRelationAggregateInput
+  aiGenerationLogs?: Prisma.AiGenerationLogOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -229,6 +231,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   conversations?: Prisma.ConversationListRelationFilter
   userNarrators?: Prisma.UserNarratorListRelationFilter
   processingJobs?: Prisma.ProcessingJobListRelationFilter
+  aiGenerationLogs?: Prisma.AiGenerationLogListRelationFilter
 }, "id" | "email">
 
 export type UserOrderByWithAggregationInput = {
@@ -268,6 +271,7 @@ export type UserCreateInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -283,6 +287,7 @@ export type UserUncheckedCreateInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -298,6 +303,7 @@ export type UserUpdateInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -313,6 +319,7 @@ export type UserUncheckedUpdateInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -470,6 +477,20 @@ export type UserUpdateOneRequiredWithoutProcessingJobsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutProcessingJobsInput, Prisma.UserUpdateWithoutProcessingJobsInput>, Prisma.UserUncheckedUpdateWithoutProcessingJobsInput>
 }
 
+export type UserCreateNestedOneWithoutAiGenerationLogsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAiGenerationLogsInput, Prisma.UserUncheckedCreateWithoutAiGenerationLogsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAiGenerationLogsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutAiGenerationLogsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutAiGenerationLogsInput, Prisma.UserUncheckedCreateWithoutAiGenerationLogsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutAiGenerationLogsInput
+  upsert?: Prisma.UserUpsertWithoutAiGenerationLogsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAiGenerationLogsInput, Prisma.UserUpdateWithoutAiGenerationLogsInput>, Prisma.UserUncheckedUpdateWithoutAiGenerationLogsInput>
+}
+
 export type UserCreateWithoutPreferencesInput = {
   id: string
   email: string
@@ -482,6 +503,7 @@ export type UserCreateWithoutPreferencesInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPreferencesInput = {
@@ -496,6 +518,7 @@ export type UserUncheckedCreateWithoutPreferencesInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPreferencesInput = {
@@ -526,6 +549,7 @@ export type UserUpdateWithoutPreferencesInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPreferencesInput = {
@@ -540,6 +564,7 @@ export type UserUncheckedUpdateWithoutPreferencesInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutBooksInput = {
@@ -554,6 +579,7 @@ export type UserCreateWithoutBooksInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutBooksInput = {
@@ -568,6 +594,7 @@ export type UserUncheckedCreateWithoutBooksInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutBooksInput = {
@@ -598,6 +625,7 @@ export type UserUpdateWithoutBooksInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBooksInput = {
@@ -612,6 +640,7 @@ export type UserUncheckedUpdateWithoutBooksInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutUserNarratorsInput = {
@@ -626,6 +655,7 @@ export type UserCreateWithoutUserNarratorsInput = {
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutUserNarratorsInput = {
@@ -640,6 +670,7 @@ export type UserUncheckedCreateWithoutUserNarratorsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutUserNarratorsInput = {
@@ -670,6 +701,7 @@ export type UserUpdateWithoutUserNarratorsInput = {
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUserNarratorsInput = {
@@ -684,6 +716,7 @@ export type UserUncheckedUpdateWithoutUserNarratorsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutReadingProgressInput = {
@@ -698,6 +731,7 @@ export type UserCreateWithoutReadingProgressInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReadingProgressInput = {
@@ -712,6 +746,7 @@ export type UserUncheckedCreateWithoutReadingProgressInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReadingProgressInput = {
@@ -742,6 +777,7 @@ export type UserUpdateWithoutReadingProgressInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReadingProgressInput = {
@@ -756,6 +792,7 @@ export type UserUncheckedUpdateWithoutReadingProgressInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutConversationsInput = {
@@ -770,6 +807,7 @@ export type UserCreateWithoutConversationsInput = {
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutConversationsInput = {
@@ -784,6 +822,7 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutConversationsInput = {
@@ -814,6 +853,7 @@ export type UserUpdateWithoutConversationsInput = {
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationsInput = {
@@ -828,6 +868,7 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutProcessingJobsInput = {
@@ -842,6 +883,7 @@ export type UserCreateWithoutProcessingJobsInput = {
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProcessingJobsInput = {
@@ -856,6 +898,7 @@ export type UserUncheckedCreateWithoutProcessingJobsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutUserInput
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProcessingJobsInput = {
@@ -886,6 +929,7 @@ export type UserUpdateWithoutProcessingJobsInput = {
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProcessingJobsInput = {
@@ -900,6 +944,83 @@ export type UserUncheckedUpdateWithoutProcessingJobsInput = {
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutUserNestedInput
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutAiGenerationLogsInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
+  books?: Prisma.BookCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutAiGenerationLogsInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+  books?: Prisma.BookUncheckedCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutAiGenerationLogsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutAiGenerationLogsInput, Prisma.UserUncheckedCreateWithoutAiGenerationLogsInput>
+}
+
+export type UserUpsertWithoutAiGenerationLogsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutAiGenerationLogsInput, Prisma.UserUncheckedUpdateWithoutAiGenerationLogsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutAiGenerationLogsInput, Prisma.UserUncheckedCreateWithoutAiGenerationLogsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutAiGenerationLogsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutAiGenerationLogsInput, Prisma.UserUncheckedUpdateWithoutAiGenerationLogsInput>
+}
+
+export type UserUpdateWithoutAiGenerationLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutAiGenerationLogsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUncheckedUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -913,6 +1034,7 @@ export type UserCountOutputType = {
   conversations: number
   userNarrators: number
   processingJobs: number
+  aiGenerationLogs: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -921,6 +1043,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   conversations?: boolean | UserCountOutputTypeCountConversationsArgs
   userNarrators?: boolean | UserCountOutputTypeCountUserNarratorsArgs
   processingJobs?: boolean | UserCountOutputTypeCountProcessingJobsArgs
+  aiGenerationLogs?: boolean | UserCountOutputTypeCountAiGenerationLogsArgs
 }
 
 /**
@@ -968,6 +1091,13 @@ export type UserCountOutputTypeCountProcessingJobsArgs<ExtArgs extends runtime.T
   where?: Prisma.ProcessingJobWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountAiGenerationLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.AiGenerationLogWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -982,6 +1112,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   conversations?: boolean | Prisma.User$conversationsArgs<ExtArgs>
   userNarrators?: boolean | Prisma.User$userNarratorsArgs<ExtArgs>
   processingJobs?: boolean | Prisma.User$processingJobsArgs<ExtArgs>
+  aiGenerationLogs?: boolean | Prisma.User$aiGenerationLogsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1020,6 +1151,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   conversations?: boolean | Prisma.User$conversationsArgs<ExtArgs>
   userNarrators?: boolean | Prisma.User$userNarratorsArgs<ExtArgs>
   processingJobs?: boolean | Prisma.User$processingJobsArgs<ExtArgs>
+  aiGenerationLogs?: boolean | Prisma.User$aiGenerationLogsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1034,6 +1166,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     conversations: Prisma.$ConversationPayload<ExtArgs>[]
     userNarrators: Prisma.$UserNarratorPayload<ExtArgs>[]
     processingJobs: Prisma.$ProcessingJobPayload<ExtArgs>[]
+    aiGenerationLogs: Prisma.$AiGenerationLogPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1442,6 +1575,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   conversations<T extends Prisma.User$conversationsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$conversationsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ConversationPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   userNarrators<T extends Prisma.User$userNarratorsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$userNarratorsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserNarratorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   processingJobs<T extends Prisma.User$processingJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$processingJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProcessingJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  aiGenerationLogs<T extends Prisma.User$aiGenerationLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$aiGenerationLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AiGenerationLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2006,6 +2140,30 @@ export type User$processingJobsArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   distinct?: Prisma.ProcessingJobScalarFieldEnum | Prisma.ProcessingJobScalarFieldEnum[]
+}
+
+/**
+ * User.aiGenerationLogs
+ */
+export type User$aiGenerationLogsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the AiGenerationLog
+   */
+  select?: Prisma.AiGenerationLogSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the AiGenerationLog
+   */
+  omit?: Prisma.AiGenerationLogOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.AiGenerationLogInclude<ExtArgs> | null
+  where?: Prisma.AiGenerationLogWhereInput
+  orderBy?: Prisma.AiGenerationLogOrderByWithRelationInput | Prisma.AiGenerationLogOrderByWithRelationInput[]
+  cursor?: Prisma.AiGenerationLogWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.AiGenerationLogScalarFieldEnum | Prisma.AiGenerationLogScalarFieldEnum[]
 }
 
 /**

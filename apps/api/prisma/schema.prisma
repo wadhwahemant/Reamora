@@ -77,12 +77,13 @@ model User {
   createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  preferences     UserPreference?
-  books           Book[]
-  readingProgress ReadingProgress[]
-  conversations   Conversation[]
-  userNarrators   UserNarrator[]
-  processingJobs  ProcessingJob[]
+  preferences      UserPreference?
+  books            Book[]
+  readingProgress  ReadingProgress[]
+  conversations    Conversation[]
+  userNarrators    UserNarrator[]
+  processingJobs   ProcessingJob[]
+  aiGenerationLogs AiGenerationLog[]
 
   @@map("users")
 }
@@ -127,15 +128,16 @@ model Book {
   createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  chapters        Chapter[]
-  pages           Page[]
-  textSegments    TextSegment[]
-  audioSegments   AudioSegment[]
-  readingProgress ReadingProgress[]
-  conversations   Conversation[]
-  bookEmbeddings  BookEmbedding[]
-  processingJobs  ProcessingJob[]
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapters         Chapter[]
+  pages            Page[]
+  textSegments     TextSegment[]
+  audioSegments    AudioSegment[]
+  readingProgress  ReadingProgress[]
+  conversations    Conversation[]
+  bookEmbeddings   BookEmbedding[]
+  processingJobs   ProcessingJob[]
+  aiGenerationLogs AiGenerationLog[]
 
   @@index([userId])
   @@index([processingStatus])
@@ -202,6 +204,7 @@ model TextSegment {
   readingProgress   ReadingProgress[]
   bookEmbeddings    BookEmbedding[]
   companionContexts CompanionContext[]
+  translations      Translation[]
 
   @@unique([bookId, segmentIndex])
   @@index([bookId])
@@ -385,4 +388,44 @@ model ProcessingJob {
   @@index([bookId])
   @@index([status, createdAt])
   @@map("processing_jobs")
+}
+
+model Translation {
+  id             String   @id @default(uuid()) @db.Uuid
+  textSegmentId  String   @map("text_segment_id") @db.Uuid
+  sourceLanguage String   @map("source_language") @db.VarChar(32)
+  targetLanguage String   @map("target_language") @db.VarChar(32)
+  translatedText String   @map("translated_text") @db.Text
+  provider       String   @db.VarChar(64)
+  model          String   @db.VarChar(128)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  textSegment TextSegment @relation(fields: [textSegmentId], references: [id], onDelete: Cascade)
+
+  @@unique([textSegmentId, targetLanguage, provider, model])
+  @@index([textSegmentId, targetLanguage])
+  @@map("translations")
+}
+
+model AiGenerationLog {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  bookId       String?  @map("book_id") @db.Uuid
+  feature      String   @db.VarChar(64)
+  provider     String   @db.VarChar(64)
+  model        String   @db.VarChar(128)
+  status       String   @db.VarChar(32)
+  inputUnits   Int?     @map("input_units")
+  outputUnits  Int?     @map("output_units")
+  latencyMs    Int?     @map("latency_ms")
+  errorMessage String?  @map("error_message") @db.Text
+  metadata     Json?
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book? @relation(fields: [bookId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@index([bookId, feature])
+  @@map("ai_generation_logs")
 }
