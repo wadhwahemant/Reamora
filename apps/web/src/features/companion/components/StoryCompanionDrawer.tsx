@@ -53,9 +53,11 @@ export function StoryCompanionDrawer({
     streamingContent,
     errorMessage,
     lastFailedQuestion,
+    embeddingRecord,
     furthestSegmentIndex,
     sendQuestion,
     retryLast,
+    retryEmbeddings,
     toggleSpoilerProtection,
     clearConversation,
   } = useStoryCompanion({
@@ -120,6 +122,30 @@ export function StoryCompanionDrawer({
             {bookTitle} · {currentSection}
           </p>
 
+          {embeddingRecord && embeddingRecord.status !== "idle" && (
+            <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
+              <span>
+                {embeddingRecord.status === "indexing" &&
+                  `Indexing book (${embeddingRecord.embeddedCount}/${embeddingRecord.totalCount} passages)...`}
+                {embeddingRecord.status === "ready" &&
+                  `Entire book indexed · ${embeddingRecord.embeddedCount}/${embeddingRecord.totalCount} passages indexed`}
+                {embeddingRecord.status === "partial" &&
+                  `Partially indexed · ${embeddingRecord.embeddedCount}/${embeddingRecord.totalCount} passages`}
+                {embeddingRecord.status === "error" &&
+                  `Indexing failed (${embeddingRecord.embeddedCount}/${embeddingRecord.totalCount} passages)`}
+              </span>
+              {(embeddingRecord.status === "partial" || embeddingRecord.status === "error") && (
+                <button
+                  type="button"
+                  onClick={retryEmbeddings}
+                  className="font-medium text-primary hover:underline"
+                >
+                  Retry Index
+                </button>
+              )}
+            </div>
+          )}
+
           {/* Spoiler Protection Control */}
           <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-border bg-background/80 px-3 py-2">
             <div className="flex items-center gap-2 text-xs">
@@ -134,8 +160,8 @@ export function StoryCompanionDrawer({
                 </p>
                 <p className="text-[11px] text-muted-foreground">
                   {spoilerProtectionEnabled
-                    ? `Restricted to Segment ${furthestSegmentIndex + 1} of ${segments.length}`
-                    : "Full book context enabled"}
+                    ? `Available reading range: Segment 1–${furthestSegmentIndex + 1} of ${segments.length}`
+                    : `Full book accessible (Segments 1–${segments.length})`}
                 </p>
               </div>
             </div>

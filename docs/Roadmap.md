@@ -173,6 +173,7 @@ A user can open a book, navigate chapters, play/pause simulated narration, see t
 - [x] Build the Story Companion chat drawer integrated into `/player/[bookId]`.
 - [x] Implement suggested literary questions.
 - [x] Implement streaming Sarvam 105B responses via `POST /api/sarvam/story-companion`.
+- [x] Implement Sarvam Embeddings (`embeddinggemma-2`) + IndexedDB semantic RAG retrieval (`buildSemanticCompanionContext`).
 - [x] Build the conversation history UI (persisted in `localStorage` per book, with New Chat / Clear).
 - [x] Implement spoiler preference controls (enforced at context-retrieval time using `furthestSegmentIndex`).
 

@@ -1,4 +1,6 @@
 import type { BookNarrationSegment } from "./book-parser";
+import { cosineSimilarity, getBookVectors } from "./vector-store";
+import { embedQuery } from "@/services/embeddings.service";
 
 export interface CompanionContextExcerpt {
   index: number;
@@ -13,6 +15,11 @@ export interface BuildCompanionContextParams {
   furthestSegmentIndex: number;
   spoilerProtectionEnabled: boolean;
   question: string;
+}
+
+export interface BuildSemanticCompanionContextParams extends BuildCompanionContextParams {
+  bookId: string;
+  topK?: number;
 }
 
 const MAX_CONTEXT_CHARS = 12000;
@@ -65,10 +72,36 @@ function extractKeywords(text: string): string[] {
     .filter((w) => w.length >= 3 && !STOPWORDS.has(w));
 }
 
+function assembleExcerpts(
+  eligibleSegments: BookNarrationSegment[],
+  selectedIndices: Set<number>
+): CompanionContextExcerpt[] {
+  const ordered = Array.from(selectedIndices)
+    .sort((a, b) => a - b)
+    .map((idx) => eligibleSegments[idx])
+    .filter(Boolean);
+
+  const excerpts: CompanionContextExcerpt[] = [];
+  let totalChars = 0;
+
+  for (const seg of ordered) {
+    if (totalChars + seg.text.length > MAX_CONTEXT_CHARS && excerpts.length > 0) {
+      break;
+    }
+    excerpts.push({
+      index: seg.index,
+      sectionTitle: seg.sectionTitle,
+      pageNumber: seg.pageNumber,
+      text: seg.text,
+    });
+    totalChars += seg.text.length;
+  }
+
+  return excerpts;
+}
+
 /**
- * Retrieves relevant book segments while strictly enforcing spoiler boundaries.
- * When spoilerProtectionEnabled is true, segments beyond max(current, furthest)
- * are excluded before any scoring or context assembly occurs.
+ * Keyword-based fallback retrieval with strict spoiler boundary enforcement.
  */
 export function buildCompanionContext({
   segments,
@@ -80,9 +113,15 @@ export function buildCompanionContext({
   excerpts: CompanionContextExcerpt[];
   allowedMaxIndex: number;
   hasRestrictedFutureContent: boolean;
+  retrievalMode: "semantic" | "keyword";
 } {
   if (segments.length === 0) {
-    return { excerpts: [], allowedMaxIndex: -1, hasRestrictedFutureContent: false };
+    return {
+      excerpts: [],
+      allowedMaxIndex: -1,
+      hasRestrictedFutureContent: false,
+      retrievalMode: "keyword",
+    };
   }
 
   const clampedCurrent = Math.min(Math.max(0, currentSegmentIndex), segments.length - 1);
@@ -98,12 +137,14 @@ export function buildCompanionContext({
 
   const selectedIndices = new Set<number>();
 
-  // 1. Always include current segment and immediate neighbours within eligible range
-  for (let i = Math.max(0, clampedCurrent - 1); i <= Math.min(allowedMaxIndex, clampedCurrent + 1); i++) {
+  for (
+    let i = Math.max(0, clampedCurrent - 1);
+    i <= Math.min(allowedMaxIndex, clampedCurrent + 1);
+    i++
+  ) {
     selectedIndices.add(i);
   }
 
-  // 2. Score remaining eligible segments by keyword overlap with the user's question
   const keywords = extractKeywords(question);
   if (keywords.length > 0) {
     const scored = eligibleSegments
@@ -126,33 +167,116 @@ export function buildCompanionContext({
       if (selectedIndices.size >= 10) break;
     }
   } else {
-    // Broad question (e.g. summary): include earlier segments in order
     for (let i = 0; i <= allowedMaxIndex && selectedIndices.size < 8; i++) {
       selectedIndices.add(i);
     }
   }
 
-  // 3. Assemble excerpts in chronological reading order within MAX_CONTEXT_CHARS
-  const ordered = Array.from(selectedIndices)
-    .sort((a, b) => a - b)
-    .map((idx) => eligibleSegments[idx])
-    .filter(Boolean);
+  return {
+    excerpts: assembleExcerpts(eligibleSegments, selectedIndices),
+    allowedMaxIndex,
+    hasRestrictedFutureContent,
+    retrievalMode: "keyword",
+  };
+}
 
-  const excerpts: CompanionContextExcerpt[] = [];
-  let totalChars = 0;
-
-  for (const seg of ordered) {
-    if (totalChars + seg.text.length > MAX_CONTEXT_CHARS && excerpts.length > 0) {
-      break;
-    }
-    excerpts.push({
-      index: seg.index,
-      sectionTitle: seg.sectionTitle,
-      pageNumber: seg.pageNumber,
-      text: seg.text,
-    });
-    totalChars += seg.text.length;
+/**
+ * Semantic RAG retrieval using stored Sarvam `embeddinggemma-2` vectors in IndexedDB.
+ * Enforces `furthestSegmentIndex` spoiler boundary BEFORE similarity ranking,
+ * and falls back gracefully to keyword retrieval if vectors are unavailable.
+ */
+export async function buildSemanticCompanionContext({
+  bookId,
+  segments,
+  currentSegmentIndex,
+  furthestSegmentIndex,
+  spoilerProtectionEnabled,
+  question,
+  topK = 6,
+}: BuildSemanticCompanionContextParams): Promise<{
+  excerpts: CompanionContextExcerpt[];
+  allowedMaxIndex: number;
+  hasRestrictedFutureContent: boolean;
+  retrievalMode: "semantic" | "keyword";
+}> {
+  if (segments.length === 0) {
+    return {
+      excerpts: [],
+      allowedMaxIndex: -1,
+      hasRestrictedFutureContent: false,
+      retrievalMode: "keyword",
+    };
   }
 
-  return { excerpts, allowedMaxIndex, hasRestrictedFutureContent };
+  const clampedCurrent = Math.min(Math.max(0, currentSegmentIndex), segments.length - 1);
+  const clampedFurthest = Math.min(
+    Math.max(clampedCurrent, furthestSegmentIndex),
+    segments.length - 1
+  );
+
+  // Enforce spoiler boundary BEFORE any vector lookup or similarity ranking
+  const allowedMaxIndex = spoilerProtectionEnabled ? clampedFurthest : segments.length - 1;
+  const eligibleSegments = segments.slice(0, allowedMaxIndex + 1);
+  const hasRestrictedFutureContent =
+    spoilerProtectionEnabled && allowedMaxIndex < segments.length - 1;
+
+  try {
+    const storedVectors = await getBookVectors(bookId);
+    const eligibleVectors = storedVectors.filter((v) => v.segmentIndex <= allowedMaxIndex);
+
+    if (eligibleVectors.length === 0) {
+      return buildCompanionContext({
+        segments,
+        currentSegmentIndex,
+        furthestSegmentIndex,
+        spoilerProtectionEnabled,
+        question,
+      });
+    }
+
+    const queryVector = await embedQuery(question);
+
+    const ranked = eligibleVectors
+      .map((vec) => ({
+        index: vec.segmentIndex,
+        score: cosineSimilarity(queryVector, vec.embedding),
+      }))
+      .sort((a, b) => b.score - a.score);
+
+    const selectedIndices = new Set<number>();
+
+    // Include current reading position & immediate neighbours within allowedMaxIndex
+    for (
+      let i = Math.max(0, clampedCurrent - 1);
+      i <= Math.min(allowedMaxIndex, clampedCurrent + 1);
+      i++
+    ) {
+      selectedIndices.add(i);
+    }
+
+    // Add top-K semantically similar passages (plus +1 neighbour when helpful)
+    for (const item of ranked.slice(0, topK)) {
+      if (item.index <= allowedMaxIndex) {
+        selectedIndices.add(item.index);
+        if (item.index + 1 <= allowedMaxIndex && selectedIndices.size < topK + 4) {
+          selectedIndices.add(item.index + 1);
+        }
+      }
+    }
+
+    return {
+      excerpts: assembleExcerpts(eligibleSegments, selectedIndices),
+      allowedMaxIndex,
+      hasRestrictedFutureContent,
+      retrievalMode: "semantic",
+    };
+  } catch {
+    return buildCompanionContext({
+      segments,
+      currentSegmentIndex,
+      furthestSegmentIndex,
+      spoilerProtectionEnabled,
+      question,
+    });
+  }
 }

@@ -116,7 +116,7 @@ Responsibilities:
 
 Communication:
 
-The frontend communicates with NestJS through REST APIs.
+The frontend communicates with NestJS through REST APIs in the full-stack architecture (Phase 8). During Stage 1 (frontend-first), Next.js server-side API routes (`/api/sarvam/tts`, `/api/sarvam/doc-ai/*`, `/api/sarvam/story-companion`, `/api/sarvam/embeddings`) securely proxy Sarvam AI requests using `SARVAM_API_KEY`, while browser IndexedDB (`reamora-vectors-v1`) stores segment embeddings until PostgreSQL + `pgvector` is introduced in Phase 8.
 
 It does not directly communicate with Sarvam using secret API credentials.
 
@@ -616,7 +616,7 @@ A Redis + BullMQ queue or another compatible worker system can be considered if 
 
 ## 13. API Communication
 
-The frontend communicates with NestJS through REST APIs.
+The frontend communicates with NestJS through REST APIs in the full-stack architecture (Phase 8). During Stage 1 (frontend-first), Next.js server-side API routes (`/api/sarvam/tts`, `/api/sarvam/doc-ai/*`, `/api/sarvam/story-companion`, `/api/sarvam/embeddings`) securely proxy Sarvam AI requests using `SARVAM_API_KEY`, while browser IndexedDB (`reamora-vectors-v1`) stores segment embeddings until PostgreSQL + `pgvector` is introduced in Phase 8.
 
 Python communicates with the main backend through authenticated service-to-service requests or the selected job orchestration mechanism.
 

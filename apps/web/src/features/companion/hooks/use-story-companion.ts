@@ -1,9 +1,11 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import type { BookNarrationSegment } from "@/lib/book-parser";
-import { buildCompanionContext } from "@/lib/companion-context";
+import { buildSemanticCompanionContext } from "@/lib/companion-context";
+import type { BookEmbeddingStatusRecord } from "@/lib/vector-store";
+import { ensureBookEmbeddings } from "@/services/embeddings.service";
 import {
   type StoredCompanionMessage,
   useLibraryStore,
@@ -30,6 +32,7 @@ export function useStoryCompanion({
   const [streamingContent, setStreamingContent] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastFailedQuestion, setLastFailedQuestion] = useState<string | null>(null);
+  const [embeddingRecord, setEmbeddingRecord] = useState<BookEmbeddingStatusRecord | null>(null);
 
   const thread = useLibraryStore((s) => s.companionThreads[bookId]);
   const furthestSegmentIndex = useLibraryStore(
@@ -42,8 +45,35 @@ export function useStoryCompanion({
   const clearCompanionThread = useLibraryStore((s) => s.clearCompanionThread);
   const personality = useSettingsStore((s) => s.companionPersonality);
 
-  const messages = thread?.messages ?? [];
+  const messages = useMemo(() => thread?.messages ?? [], [thread?.messages]);
   const spoilerProtectionEnabled = thread?.spoilerProtectionEnabled ?? true;
+
+  // Index book segments into IndexedDB on load (skips already-embedded unchanged segments)
+  useEffect(() => {
+    let cancelled = false;
+    if (!bookId || segments.length === 0) return;
+
+    void ensureBookEmbeddings({
+      bookId,
+      segments,
+      onStatus: (rec) => {
+        if (!cancelled) setEmbeddingRecord(rec);
+      },
+    });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [bookId, segments]);
+
+  const retryEmbeddings = useCallback(() => {
+    if (!bookId || segments.length === 0) return;
+    void ensureBookEmbeddings({
+      bookId,
+      segments,
+      onStatus: setEmbeddingRecord,
+    });
+  }, [bookId, segments]);
 
   const sendQuestion = useCallback(
     async (rawQuestion: string, appendUserMessage = true) => {
@@ -76,13 +106,15 @@ export function useStoryCompanion({
       }
 
       const effectiveFurthest = Math.max(currentSegmentIndex, furthestSegmentIndex);
-      const { excerpts, hasRestrictedFutureContent } = buildCompanionContext({
-        segments,
-        currentSegmentIndex,
-        furthestSegmentIndex: effectiveFurthest,
-        spoilerProtectionEnabled,
-        question,
-      });
+      const { excerpts, allowedMaxIndex, hasRestrictedFutureContent, retrievalMode } =
+        await buildSemanticCompanionContext({
+          bookId,
+          segments,
+          currentSegmentIndex,
+          furthestSegmentIndex: effectiveFurthest,
+          spoilerProtectionEnabled,
+          question,
+        });
 
       const currentSegment = segments[currentSegmentIndex];
       const historyPayload = baseMessages
@@ -99,8 +131,14 @@ export function useStoryCompanion({
             bookTitle,
             bookAuthor,
             currentSectionTitle: currentSegment?.sectionTitle ?? "",
-            currentSegmentIndex: effectiveFurthest,
+            currentSegmentIndex,
+            furthestSegmentIndex: effectiveFurthest,
+            allowedMaxIndex: Math.max(0, allowedMaxIndex),
+            eligibleSegmentCount: Math.max(0, allowedMaxIndex + 1),
             totalSegments: Math.max(1, segments.length),
+            embeddingStatus: embeddingRecord?.status ?? "idle",
+            indexedSegmentCount: embeddingRecord?.embeddedCount ?? 0,
+            retrievalMode,
             spoilerProtectionEnabled,
             hasRestrictedFutureContent,
             personality,
@@ -192,6 +230,7 @@ export function useStoryCompanion({
       segments,
       currentSegmentIndex,
       furthestSegmentIndex,
+      embeddingRecord,
       spoilerProtectionEnabled,
       personality,
       setCompanionMessages,
@@ -231,9 +270,11 @@ export function useStoryCompanion({
     streamingContent,
     errorMessage,
     lastFailedQuestion,
+    embeddingRecord,
     furthestSegmentIndex: Math.max(currentSegmentIndex, furthestSegmentIndex),
     sendQuestion,
     retryLast,
+    retryEmbeddings,
     toggleSpoilerProtection,
     clearConversation,
   };

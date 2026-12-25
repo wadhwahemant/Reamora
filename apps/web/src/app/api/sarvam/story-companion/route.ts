@@ -22,7 +22,13 @@ const companionRequestSchema = z.object({
   bookAuthor: z.string().optional().default(""),
   currentSectionTitle: z.string().optional().default(""),
   currentSegmentIndex: z.number().int().nonnegative(),
+  furthestSegmentIndex: z.number().int().nonnegative().optional(),
+  allowedMaxIndex: z.number().int().nonnegative().optional(),
+  eligibleSegmentCount: z.number().int().nonnegative().optional(),
   totalSegments: z.number().int().positive(),
+  embeddingStatus: z.enum(["idle", "indexing", "ready", "partial", "error"]).optional().default("idle"),
+  indexedSegmentCount: z.number().int().nonnegative().optional().default(0),
+  retrievalMode: z.enum(["semantic", "keyword"]).optional().default("keyword"),
   spoilerProtectionEnabled: z.boolean().default(true),
   hasRestrictedFutureContent: z.boolean().optional().default(false),
   personality: z.string().optional().default("Friendly & Curious"),
@@ -31,8 +37,29 @@ const companionRequestSchema = z.object({
   message: z.string().trim().min(1, "Please enter a question.").max(2000),
 });
 
+function describeIndexingState(params: z.infer<typeof companionRequestSchema>): string {
+  const { embeddingStatus, indexedSegmentCount, totalSegments } = params;
+  switch (embeddingStatus) {
+    case "ready":
+      return `COMPLETE — The entire book (${totalSegments} of ${totalSegments} segments) has been parsed and semantically indexed.`;
+    case "indexing":
+      return `IN PROGRESS — ${indexedSegmentCount} of ${totalSegments} segments are currently indexed while the rest are still being processed.`;
+    case "partial":
+      return `PARTIAL — ${indexedSegmentCount} of ${totalSegments} segments are indexed; the remaining segments failed or are pending.`;
+    case "error":
+      return `FAILED — Semantic indexing failed (${indexedSegmentCount} of ${totalSegments} segments indexed). Falling back to keyword retrieval over parsed text.`;
+    default:
+      return `PENDING — Parsed text is available (${totalSegments} segments), semantic indexing has not completed yet.`;
+  }
+}
+
 function buildSystemPrompt(params: z.infer<typeof companionRequestSchema>): string {
   const authorPart = params.bookAuthor ? ` by ${params.bookAuthor}` : "";
+  const furthestIdx = params.furthestSegmentIndex ?? params.currentSegmentIndex;
+  const maxPermittedIdx =
+    params.allowedMaxIndex ?? (params.spoilerProtectionEnabled ? furthestIdx : params.totalSegments - 1);
+  const eligibleCount = params.eligibleSegmentCount ?? maxPermittedIdx + 1;
+
   const formattedExcerpts =
     params.excerpts.length > 0
       ? params.excerpts
@@ -43,26 +70,43 @@ function buildSystemPrompt(params: z.infer<typeof companionRequestSchema>): stri
               }]\n${e.text}`
           )
           .join("\n\n")
-      : "No book excerpts were provided.";
+      : "No book excerpts were retrieved for this query.";
 
-  const spoilerInstruction = params.spoilerProtectionEnabled
-    ? `SPOILER PROTECTION IS ON. The reader has only progressed up to Segment ${
+  const indexingSummary = describeIndexingState(params);
+
+  const spoilerRule = params.spoilerProtectionEnabled
+    ? `Spoiler protection is ON. The reader's current position is Segment ${
         params.currentSegmentIndex + 1
-      } of ${params.totalSegments} (${params.currentSectionTitle || "Current Section"}). ${
+      } (${params.currentSectionTitle || "Current Section"}), and their furthest reached position is Segment ${
+        furthestIdx + 1
+      } of ${params.totalSegments}. Eligible reading range is strictly Segments 1–${
+        maxPermittedIdx + 1
+      } (${eligibleCount} segments). ${
         params.hasRestrictedFutureContent
-          ? "Future sections have been withheld from your context."
+          ? "Future segments beyond that boundary were excluded before retrieval."
           : ""
-      } Answer ONLY using the provided book excerpts below. If the reader asks about events, endings, or twists not present in the provided excerpts, politely explain that it hasn't been covered in their reading progress yet and do NOT speculate or reveal later plot details.`
-    : `Spoiler protection is OFF. You may discuss the full provided book excerpts freely.`;
+      } Never reveal or speculate about future plot developments beyond Segment ${
+        maxPermittedIdx + 1
+      }. If asked about events not covered in the retrieved excerpts, politely explain that it hasn't been covered in their reading progress yet.`
+    : `Spoiler protection is OFF. All ${params.totalSegments} segments (Segments 1–${params.totalSegments}) are eligible for retrieval, and you may discuss any part of the book supported by the retrieved excerpts.`;
 
-  return `You are Reamora's AI Story Companion, a thoughtful, literary reading partner with a ${params.personality} tone.
+  return `You are Reamora's AI Story Companion, a thoughtful literary reading partner with a ${params.personality} tone.
 You are discussing "${params.bookTitle}"${authorPart}.
 
-${spoilerInstruction}
+BOOK CONTEXT & SYSTEM STATE (keep these three concepts distinct):
+1. Book Indexing Status: ${indexingSummary}
+2. Reader Progress & Access Boundary: ${spoilerRule}
+3. Retrieved Context for This Question: ${params.excerpts.length} relevant passage(s) were retrieved via ${params.retrievalMode} search from the eligible range and are provided below.
 
-Keep your answers concise, grounded in the actual text below, and helpful for understanding characters, plot, themes, and vocabulary. Do not invent plot points that are not supported by the excerpts.
+TRANSPARENCY RULES:
+- If the user asks whether you have scanned or read the entire book:
+  * If indexing status is COMPLETE, clearly state that the entire book (${params.totalSegments}/${params.totalSegments} segments) has been processed and indexed, and if spoiler protection is ON, explain that your answers are restricted to Segments 1–${maxPermittedIdx + 1} so future events are not spoiled.
+  * If indexing is IN PROGRESS or PARTIAL, honestly explain how many segments are indexed so far (${params.indexedSegmentCount}/${params.totalSegments}).
+  * If indexing FAILED, explain that semantic indexing encountered an error and you are using fallback text retrieval.
+  * Never claim to have read or accessed passages that were not included in the retrieved excerpts below, and never confuse "only top relevant passages were retrieved for this prompt" with "the book has not been indexed".
+- Ground all answers about plot, characters, themes, and vocabulary in the retrieved excerpts below.
 
---- BOOK EXCERPTS ---
+--- RETRIEVED EXCERPTS (${params.excerpts.length} of ${eligibleCount} eligible segments) ---
 ${formattedExcerpts}`;
 }
 

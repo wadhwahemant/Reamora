@@ -26,7 +26,7 @@ The system will use Sarvam's document intelligence, language models, text-to-spe
 | Bulbul (`bulbul:v4-flash`) | AI narration (Narrator voice preview & Book Player) | **Implemented** |
 | Document AI (Parse) | PDF parsing and text extraction | **Implemented (Parse ≤ 20 pages)** |
 | Sarvam 105B | Story Companion (Streaming chat & spoiler shield) | **Implemented** |
-| Token Factory Embeddings | Semantic retrieval | Planned (Phase 8) |
+| Embeddings (`embeddinggemma-2`) | Semantic retrieval (IndexedDB RAG) | **Implemented** |
 | Saaras | Speech-to-text | Planned (Phase 8) |
 | Dictate | Cleaned speech input | Planned (Phase 8) |
 | Mayura / Translate | Translation | Planned (Phase 8) |
@@ -133,8 +133,31 @@ The third live Sarvam AI integration in Reamora is the **AI Story Companion** in
 - Readers can explicitly toggle spoiler protection on/off in `StoryCompanionDrawer`, with the current state always visible.
 
 ### Known Limitations (Stage 1)
-- Uses keyword/lexical retrieval over parsed segments rather than Sarvam Embeddings + `pgvector` (deferred to Phase 8).
+- Uses IndexedDB (`reamora-vectors-v1`) rather than PostgreSQL + `pgvector` (deferred to Phase 8).
 - Conversation threads are persisted per `bookId` in browser `localStorage` (`reamora-library-v1`).
+
+---
+
+## 1.5 Implemented Integration — Sarvam Embeddings & Semantic RAG (`embeddinggemma-2`)
+
+| Property | Value |
+|---|---|
+| **Model** | `embeddinggemma-2` (768-dimensional unit-length float vectors) |
+| **Upstream Endpoint** | `POST https://api.sarvam.ai/v2/embeddings` |
+| **Authentication** | Server-side `api-subscription-key` header (`SARVAM_API_KEY`) |
+| **Next.js Route Handler** | `POST /api/sarvam/embeddings` (`apps/web/src/app/api/sarvam/embeddings/route.ts`) |
+| **Server Service** | `apps/web/src/services/server/sarvam-embeddings.ts` (batch size 16, `429` retry/backoff) |
+| **Browser Vector Store** | `apps/web/src/lib/vector-store.ts` (IndexedDB `reamora-vectors-v1`, FNV-1a `textHash` dedup) |
+| **Semantic Retrieval** | `buildSemanticCompanionContext` in `apps/web/src/lib/companion-context.ts` |
+
+### RAG Pipeline & Spoiler Enforcement
+1. `ensureBookEmbeddings` indexes parsed book segments in batches of 16, skipping unchanged segments whose `textHash` already exists in IndexedDB.
+2. When a user asks a question, `buildSemanticCompanionContext` **first** slices eligible segments up to `max(currentSegmentIndex, furthestSegmentIndex)` when spoiler protection is enabled—future segments are excluded before similarity ranking.
+3. The question is embedded via `POST /api/sarvam/embeddings`, ranked against eligible segment vectors using cosine similarity, and the top-K passages (plus immediate reading neighbours) are sent in chronological order to `POST /api/sarvam/story-companion` (`sarvam-105b`).
+4. If embeddings are unavailable or fail, retrieval falls back gracefully to keyword matching.
+
+### Future `pgvector` Migration (Phase 8)
+- `vector-store.ts` isolates vector persistence behind `getBookVectors`, `upsertBookVectors`, and `getBookEmbeddingStatus` so Phase 8 can swap IndexedDB for PostgreSQL `pgvector` (`book_embeddings` table) without changing Story Companion UI.
 
 ---
 
