@@ -38,7 +38,7 @@ export const NARRATORS_MOCK: NarratorProfile[] = [
     sarvamSpeaker: "simran_en_customer",
     languageCode: "en-IN",
     sampleLine:
-      "Rain tapped softly against the library window as evening settled over the quiet reading room.",
+      "Welcome to Reamora. Turn any book into a living audiobook with warm human voices and a spoiler-free story companion, so you listen to more and remember more.",
   },
   {
     id: "11110000-0000-4000-8000-000000000002",
@@ -51,7 +51,7 @@ export const NARRATORS_MOCK: NarratorProfile[] = [
     sarvamSpeaker: "shubh_enhi_ads",
     languageCode: "en-IN",
     sampleLine:
-      "Every chapter opens a doorway into a world waiting to be heard one voice at a time.",
+      "Welcome to Reamora. Experience every chapter in crisp, natural audio with a spoiler-free story companion built to help you listen to more and remember more.",
   },
   {
     id: "11110000-0000-4000-8000-000000000003",
@@ -64,7 +64,7 @@ export const NARRATORS_MOCK: NarratorProfile[] = [
     sarvamSpeaker: "kavya_hi_conversational",
     languageCode: "hi-IN",
     sampleLine:
-      "कहानी की हर पंक्ति में एक नया संसार छिपा होता है, बस ध्यान से सुनने की देर है।",
+      "रीमोरा में आपका स्वागत है। अपनी हर किताब को जीवंत आवाज़ और बिना स्पॉइलर वाले स्टोरी कम्पैनियन के साथ सुनें, ताकि आप ज़्यादा सुनें और ज़्यादा याद रखें।",
   },
   {
     id: "11110000-0000-4000-8000-000000000004",
@@ -77,7 +77,7 @@ export const NARRATORS_MOCK: NarratorProfile[] = [
     sarvamSpeaker: "shubh_enhi_companion",
     languageCode: "en-IN",
     sampleLine:
-      "Clarity in thought begins when distractions fade and only the essential words remain.",
+      "Welcome to Reamora. Step inside every chapter with grounded narration and a thoughtful, spoiler-free story companion, helping you listen to more and remember more.",
   },
   {
     id: "11110000-0000-4000-8000-000000000005",
@@ -90,7 +90,7 @@ export const NARRATORS_MOCK: NarratorProfile[] = [
     sarvamSpeaker: "shubh_enhi_banking",
     languageCode: "en-IN",
     sampleLine:
-      "Small daily steps build momentum long before the destination comes into view.",
+      "Welcome to Reamora. Transform any PDF or book into clear, engaging narration backed by an instant story companion, designed to help you listen to more and remember more.",
   },
   {
     id: "11110000-0000-4000-8000-000000000006",
@@ -103,7 +103,7 @@ export const NARRATORS_MOCK: NarratorProfile[] = [
     sarvamSpeaker: "ishita_hi_devotional",
     languageCode: "hi-IN",
     sampleLine:
-      "शाम की शांत हवा में शब्द भी संगीत की तरह सुनाई देने लगते हैं।",
+      "रीमोरा में आपका स्वागत है। हर अध्याय को शांत, स्वाभाविक आवाज़ और समझदार स्टोरी कम्पैनियन के साथ महसूस करें, ताकि आप ज़्यादा सुनें और ज़्यादा याद रखें।",
   },
 ];
 

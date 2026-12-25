@@ -12,6 +12,35 @@ interface SarvamTtsResponse {
   audios?: string[];
 }
 
+/**
+ * Prepares prose for natural spoken TTS synthesis by removing markdown syntax,
+ * stray punctuation noise, bullet points, slashes, and non-spoken symbol clusters.
+ */
+export function sanitizeTextForSpeech(raw: string): string {
+  const cleaned = raw
+    .replace(/data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=\s]+/gi, ' ')
+    .replace(/!?\[[^\]]*\]\([^)]*\)/g, ' ')
+    .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/^[#>*•●◦▪▫◆▸►~\-_=]+/gm, ' ')
+    .replace(/[#*_`~|•●◦▪▫◆▸►]/g, ' ')
+    // Replace numeric list markers like "1. Topic" -> "1, Topic" so TTS pauses naturally instead of reading "dot"
+    .replace(/(^|\s)(\d+)\.\s+(?=[\p{L}])/gu, '$1$2, ')
+    // Normalize standalone slashes between words
+    .replace(/\s+\/\s+/g, ', ')
+    // Collapse repeating dots/dashes and isolated punctuation tokens
+    .replace(/\.{2,}/g, '.')
+    .replace(/-{2,}/g, ', ')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!/[\p{L}\p{N}]/u.test(cleaned)) {
+    return '';
+  }
+
+  return cleaned;
+}
+
 export function splitTextForBulbul(text: string, maxChars = BULBUL_MAX_CHARS): string[] {
   const normalized = text.replace(/\s+/g, ' ').trim();
   if (!normalized) {
@@ -64,11 +93,11 @@ export class BulbulService {
   ) {}
 
   async synthesizeSpeech(input: BulbulSynthesizeInput): Promise<BulbulSynthesizeResult> {
-    const text = input.text.trim();
+    const text = sanitizeTextForSpeech(input.text);
     if (!text) {
       throw new BadRequestException({
         code: 'EMPTY_TTS_TEXT',
-        message: 'Text for narration synthesis cannot be empty.',
+        message: 'Text for narration synthesis contains no speakable content.',
       });
     }
 

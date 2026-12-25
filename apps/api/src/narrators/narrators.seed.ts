@@ -23,7 +23,8 @@ export const DEFAULT_NARRATORS: readonly SeedNarratorDefinition[] = [
     providerVoiceId: 'simran_en_customer',
     language: 'en-IN',
     genderLabel: 'Female',
-    previewText: 'Welcome to Reamora. Settle in as your book comes alive in a calm, expressive voice.',
+    previewText:
+      'Welcome to Reamora. Turn any book into a living audiobook with warm human voices and a spoiler-free story companion, so you listen to more and remember more.',
     isDefault: true,
   },
   {
@@ -34,7 +35,8 @@ export const DEFAULT_NARRATORS: readonly SeedNarratorDefinition[] = [
     providerVoiceId: 'shubh_enhi_ads',
     language: 'en-IN',
     genderLabel: 'Male',
-    previewText: 'Hello, I am Rohan. Let us explore thoughtful ideas and compelling chapters together.',
+    previewText:
+      'Welcome to Reamora. Experience every chapter in crisp, natural audio with a spoiler-free story companion built to help you listen to more and remember more.',
   },
   {
     id: '11110000-0000-4000-8000-000000000003',
@@ -44,7 +46,8 @@ export const DEFAULT_NARRATORS: readonly SeedNarratorDefinition[] = [
     providerVoiceId: 'kavya_hi_conversational',
     language: 'hi-IN',
     genderLabel: 'Female',
-    previewText: 'Namaste, main Meera hoon. Aaiye is kahani ke agle adhyay ko saath sunte hain.',
+    previewText:
+      'रीमोरा में आपका स्वागत है। अपनी हर किताब को जीवंत आवाज़ और बिना स्पॉइलर वाले स्टोरी कम्पैनियन के साथ सुनें, ताकि आप ज़्यादा सुनें और ज़्यादा याद रखें।',
   },
   {
     id: '11110000-0000-4000-8000-000000000004',
@@ -54,7 +57,8 @@ export const DEFAULT_NARRATORS: readonly SeedNarratorDefinition[] = [
     providerVoiceId: 'shubh_enhi_companion',
     language: 'en-IN',
     genderLabel: 'Male',
-    previewText: 'Greetings. Every great book rewards unhurried attention to its cadence and craft.',
+    previewText:
+      'Welcome to Reamora. Step inside every chapter with grounded narration and a thoughtful, spoiler-free story companion, helping you listen to more and remember more.',
   },
   {
     id: '11110000-0000-4000-8000-000000000005',
@@ -64,7 +68,8 @@ export const DEFAULT_NARRATORS: readonly SeedNarratorDefinition[] = [
     providerVoiceId: 'shubh_enhi_banking',
     language: 'en-IN',
     genderLabel: 'Male',
-    previewText: 'Hi, I am Arjun. Ready to turn complex chapters into effortless listening.',
+    previewText:
+      'Welcome to Reamora. Transform any PDF or book into clear, engaging narration backed by an instant story companion, designed to help you listen to more and remember more.',
   },
   {
     id: '11110000-0000-4000-8000-000000000006',
@@ -74,7 +79,8 @@ export const DEFAULT_NARRATORS: readonly SeedNarratorDefinition[] = [
     providerVoiceId: 'ishita_hi_devotional',
     language: 'hi-IN',
     genderLabel: 'Female',
-    previewText: 'Namaskar, main Diya hoon. Shant man se aaj ki kahani ka aanand lijiye.',
+    previewText:
+      'रीमोरा में आपका स्वागत है। हर अध्याय को शांत, स्वाभाविक आवाज़ और समझदार स्टोरी कम्पैनियन के साथ महसूस करें, ताकि आप ज़्यादा सुनें और ज़्यादा याद रखें।',
   },
 ] as const;
 

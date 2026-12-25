@@ -65,6 +65,35 @@ export function useBookNarration({ bookId, segments, audioRef }: UseBookNarratio
   const currentNarrator: NarratorProfile = getNarratorProfileById(narratorId);
   const activeSegment = segments[currentSegmentIndex] ?? null;
   const lastRemoteSyncAtRef = useRef<number>(0);
+  const prefetchingRef = useRef<Set<string>>(new Set());
+
+  const prefetchSegmentAt = useCallback(
+    (index: number, targetNarrator: NarratorProfile) => {
+      const seg = segments[index];
+      if (!seg || !UUID_REGEX.test(bookId) || !UUID_REGEX.test(seg.id)) return;
+      const cacheKey = `${seg.id}:${targetNarrator.dbId}`;
+      if (audioCacheRef.current.has(cacheKey) || prefetchingRef.current.has(cacheKey)) {
+        return;
+      }
+      prefetchingRef.current.add(cacheKey);
+      void services.library
+        .generateSegmentNarration(bookId, {
+          textSegmentId: seg.id,
+          narratorId: targetNarrator.dbId,
+          speed: playbackSpeed,
+        })
+        .then((res) => {
+          if (res.audioUrl) {
+            audioCacheRef.current.set(cacheKey, res.audioUrl);
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          prefetchingRef.current.delete(cacheKey);
+        });
+    },
+    [bookId, segments, playbackSpeed]
+  );
 
   const persistPosition = useCallback(
     (segIdx: number, offsetSec: number, nId: string, speed: number, forceRemote = false) => {
@@ -207,6 +236,8 @@ export function useBookNarration({ bookId, segments, audioRef }: UseBookNarratio
       if (autoPlay) {
         try {
           await audio.play();
+          prefetchSegmentAt(index + 1, targetNarrator);
+          prefetchSegmentAt(index + 2, targetNarrator);
         } catch (err) {
           setIsPlaying(false);
           const msg =
@@ -218,7 +249,7 @@ export function useBookNarration({ bookId, segments, audioRef }: UseBookNarratio
         }
       }
     },
-    [bookId, segments, playbackSpeed, isMuted, volume, persistPosition, audioRef]
+    [bookId, segments, playbackSpeed, isMuted, volume, persistPosition, audioRef, prefetchSegmentAt]
   );
 
   const togglePlay = useCallback(async () => {

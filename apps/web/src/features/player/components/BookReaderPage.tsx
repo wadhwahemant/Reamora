@@ -50,7 +50,7 @@ export function BookReaderPage({
       : null;
 
   return (
-    <article className="mx-auto w-full max-w-[74ch] rounded-xl border border-border bg-card px-6 py-8 sm:px-12 sm:py-11">
+    <article className="mx-auto w-full min-w-0 max-w-[74ch] overflow-x-hidden rounded-xl border border-border bg-card px-6 py-8 sm:px-12 sm:py-11">
       {/* Book Title & Metadata Header */}
       <header className="mb-8 border-b border-border/80 pb-6 text-center">
         <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
@@ -88,11 +88,11 @@ export function BookReaderPage({
               )}
             >
               {isHeading ? (
-                <h2 className="font-serif text-2xl font-medium leading-snug text-foreground">
+                <h2 className="font-serif text-2xl font-medium leading-snug text-foreground [overflow-wrap:anywhere]">
                   {segment.text}
                 </h2>
               ) : (
-                <p className="font-serif text-[18.5px] leading-[1.8] text-foreground/95">
+                <p className="font-serif text-[18.5px] leading-[1.8] text-foreground/95 [overflow-wrap:anywhere]">
                   {segment.text}
                 </p>
               )}

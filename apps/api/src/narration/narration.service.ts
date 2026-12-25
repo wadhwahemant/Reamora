@@ -1,5 +1,7 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { CacheService } from '../cache/cache.module.js';
+import { cleanBlockText } from '../doc-ai/markdown-parser.util.js';
 import type { AudioSegment } from '../generated/prisma/client.js';
 import { DEFAULT_NARRATOR_ID } from '../narrators/narrators.seed.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -8,6 +10,7 @@ import {
   SarvamEmbeddingsService,
   toPgVectorLiteral,
 } from '../sarvam/embeddings/sarvam-embeddings.service.js';
+import { SarvamLlmService } from '../sarvam/llm/sarvam-llm.service.js';
 import { SARVAM_PROVIDER } from '../sarvam/sarvam.types.js';
 import { StorageService } from '../storage/storage.service.js';
 import type {
@@ -28,6 +31,8 @@ export class NarrationService {
     private readonly embeddings: SarvamEmbeddingsService,
     private readonly storage: StorageService,
     private readonly configService: ConfigService,
+    @Optional() @Inject(CacheService) private readonly cache?: CacheService,
+    @Optional() @Inject(SarvamLlmService) private readonly llm?: SarvamLlmService,
   ) {}
 
   async generateSegmentNarration(
@@ -80,6 +85,15 @@ export class NarrationService {
     const model =
       input.model ?? this.configService.get<string>('SARVAM_TTS_MODEL') ?? 'bulbul:v4-flash';
 
+    const urlCacheKey = `narration:url:${userId}:${textSegment.id}:${narrator.id}:${model}`;
+    const fastCached = await this.cache?.getJson<NarrationSegmentResult>(urlCacheKey);
+    if (fastCached) {
+      return {
+        ...fastCached,
+        cached: true,
+      };
+    }
+
     const cached = await this.prisma.audioSegment.findUnique({
       where: {
         textSegmentId_narratorId_model: {
@@ -95,11 +109,13 @@ export class NarrationService {
       const signed = await this.storage.createSignedDownloadUrl({
         key: cached.audioStorageKey,
       });
-      return this.toResponse(cached, {
+      const hitResult = this.toResponse(cached, {
         audioUrl: signed.downloadUrl,
         expiresAt: signed.expiresAt,
         cached: true,
       });
+      await this.cache?.setJson(urlCacheKey, hitResult, 720);
+      return hitResult;
     }
 
     const activeRow = await this.prisma.audioSegment.upsert({
@@ -162,11 +178,13 @@ export class NarrationService {
         key: uploaded.storageKey,
       });
 
-      return this.toResponse(completed, {
+      const createdResult = this.toResponse(completed, {
         audioUrl: signed.downloadUrl,
         expiresAt: signed.expiresAt,
         cached: false,
       });
+      await this.cache?.setJson(urlCacheKey, createdResult, 720);
+      return createdResult;
     } catch (error) {
       const errMessage = error instanceof Error ? error.message : 'TTS generation failed';
       await this.prisma.audioSegment
@@ -209,7 +227,7 @@ export class NarrationService {
   async ingestBookSegments(
     userId: string,
     bookId: string,
-    input: IngestBookSegmentsInput,
+    input: IngestBookSegmentsInput & { asyncEmbeddings?: boolean },
   ): Promise<IngestSegmentsResult> {
     this.prisma.ensureConfigured();
 
@@ -225,125 +243,183 @@ export class NarrationService {
       });
     }
 
-    const chapterCache = new Map<number, string>();
-    const pageCache = new Map<number, string>();
-    const savedSegmentIds: Array<{ id: string; chapterId: string | null; text: string }> = [];
-
+    // 1. Batch-create chapters
+    const uniqueChapters = new Map<number, { title: string; startPage: number; endPage: number }>();
     for (const seg of input.segments) {
-      let chapterId: string | null = null;
-      if (seg.chapterNumber) {
-        const cachedChapterId = chapterCache.get(seg.chapterNumber);
-        if (cachedChapterId) {
-          chapterId = cachedChapterId;
-        } else {
-          const ch = await this.prisma.chapter.upsert({
-            where: {
-              bookId_chapterNumber: {
-                bookId: book.id,
-                chapterNumber: seg.chapterNumber,
-              },
-            },
-            create: {
-              bookId: book.id,
-              chapterNumber: seg.chapterNumber,
-              title: seg.chapterTitle ?? `Chapter ${seg.chapterNumber}`,
-              startPage: seg.pageNumber ?? 1,
-              endPage: seg.pageNumber ?? 1,
-            },
-            update: seg.chapterTitle ? { title: seg.chapterTitle } : {},
-            select: { id: true },
-          });
-          chapterCache.set(seg.chapterNumber, ch.id);
-          chapterId = ch.id;
-        }
+      if (!seg.chapterNumber) continue;
+      const existing = uniqueChapters.get(seg.chapterNumber);
+      const pageNum = seg.pageNumber ?? 1;
+      if (!existing) {
+        uniqueChapters.set(seg.chapterNumber, {
+          title: seg.chapterTitle ?? `Chapter ${seg.chapterNumber}`,
+          startPage: pageNum,
+          endPage: pageNum,
+        });
+      } else {
+        existing.startPage = Math.min(existing.startPage, pageNum);
+        existing.endPage = Math.max(existing.endPage, pageNum);
       }
+    }
 
-      let pageId: string | null = null;
-      if (seg.pageNumber) {
-        const cachedPageId = pageCache.get(seg.pageNumber);
-        if (cachedPageId) {
-          pageId = cachedPageId;
-        } else {
-          const pg = await this.prisma.page.upsert({
-            where: {
-              bookId_pageNumber: {
-                bookId: book.id,
-                pageNumber: seg.pageNumber,
-              },
-            },
-            create: {
-              bookId: book.id,
-              pageNumber: seg.pageNumber,
-              extractedText: seg.text,
-            },
-            update: {},
-            select: { id: true },
-          });
-          pageCache.set(seg.pageNumber, pg.id);
-          pageId = pg.id;
-        }
-      }
-
-      const wordCount = seg.text.split(/\s+/).filter(Boolean).length;
-      const savedSeg = await this.prisma.textSegment.upsert({
-        where: {
-          bookId_segmentIndex: {
-            bookId: book.id,
-            segmentIndex: seg.segmentIndex,
-          },
-        },
-        create: {
+    if (uniqueChapters.size > 0 && typeof this.prisma.chapter?.createMany === 'function') {
+      await this.prisma.chapter.createMany({
+        data: Array.from(uniqueChapters.entries()).map(([chapterNumber, meta]) => ({
           bookId: book.id,
-          chapterId,
-          pageId,
+          chapterNumber,
+          title: meta.title,
+          startPage: meta.startPage,
+          endPage: meta.endPage,
+        })),
+        skipDuplicates: true,
+      });
+    }
+
+    const chapterRows =
+      uniqueChapters.size > 0 && typeof this.prisma.chapter?.findMany === 'function'
+        ? await this.prisma.chapter.findMany({
+            where: { bookId: book.id },
+            select: { id: true, chapterNumber: true },
+          })
+        : [];
+    const chapterIdByNumber = new Map(chapterRows.map((c) => [c.chapterNumber, c.id]));
+
+    // 2. Batch-create pages
+    const uniquePages = new Map<number, string>();
+    for (const seg of input.segments) {
+      if (seg.pageNumber && !uniquePages.has(seg.pageNumber)) {
+        uniquePages.set(seg.pageNumber, seg.text);
+      }
+    }
+
+    if (uniquePages.size > 0 && typeof this.prisma.page?.createMany === 'function') {
+      await this.prisma.page.createMany({
+        data: Array.from(uniquePages.entries()).map(([pageNumber, extractedText]) => ({
+          bookId: book.id,
+          pageNumber,
+          extractedText,
+        })),
+        skipDuplicates: true,
+      });
+    }
+
+    const pageRows =
+      uniquePages.size > 0 && typeof this.prisma.page?.findMany === 'function'
+        ? await this.prisma.page.findMany({
+            where: { bookId: book.id },
+            select: { id: true, pageNumber: true },
+          })
+        : [];
+    const pageIdByNumber = new Map(pageRows.map((p) => [p.pageNumber, p.id]));
+
+    // 3. Batch-insert text segments cleanly in one DB roundtrip per chunk
+    if (typeof this.prisma.textSegment.createMany === 'function') {
+      await this.prisma.textSegment.createMany({
+        data: input.segments.map((seg) => ({
+          bookId: book.id,
+          chapterId: seg.chapterNumber ? (chapterIdByNumber.get(seg.chapterNumber) ?? null) : null,
+          pageId: seg.pageNumber ? (pageIdByNumber.get(seg.pageNumber) ?? null) : null,
           segmentIndex: seg.segmentIndex,
           text: seg.text,
-          wordCount,
+          wordCount: seg.text.split(/\s+/).filter(Boolean).length,
           characterCount: seg.text.length,
-        },
-        update: {
-          chapterId,
-          pageId,
-          text: seg.text,
-          wordCount,
-          characterCount: seg.text.length,
-        },
-        select: { id: true, chapterId: true, text: true },
+        })),
+        skipDuplicates: true,
       });
-
-      savedSegmentIds.push(savedSeg);
     }
+
+    const savedRows = await this.prisma.textSegment.findMany({
+      where: {
+        bookId: book.id,
+        segmentIndex: { in: input.segments.map((s) => s.segmentIndex) },
+      },
+      orderBy: { segmentIndex: 'asc' },
+      select: { id: true, chapterId: true, text: true },
+    });
 
     let embeddingsGenerated = 0;
-    if (input.generateEmbeddings) {
-      for (const seg of savedSegmentIds) {
-        const emb = await this.embeddings.generateEmbedding({
-          text: seg.text,
-          title: book.title,
-          isQuery: false,
-          userId,
-          bookId: book.id,
+    if (input.generateEmbeddings && savedRows.length > 0) {
+      if (input.asyncEmbeddings) {
+        void this.indexSegmentsInBackground(userId, book.id, book.title, savedRows).catch((err) => {
+          this.logger.warn(
+            `Background embedding generation failed for book ${book.id}: ${
+              err instanceof Error ? err.message : String(err)
+            }`,
+          );
         });
-        const vectorLiteral = toPgVectorLiteral(emb.embedding);
-        await this.prisma.$executeRaw`
-          INSERT INTO book_embeddings (id, book_id, chapter_id, text_segment_id, embedding, embedding_model)
-          VALUES (gen_random_uuid(), ${book.id}::uuid, ${seg.chapterId}::uuid, ${seg.id}::uuid, ${vectorLiteral}::vector, ${emb.model})
-          ON CONFLICT (text_segment_id, embedding_model)
-          DO UPDATE SET embedding = EXCLUDED.embedding
-        `;
-        embeddingsGenerated += 1;
+      } else {
+        embeddingsGenerated = await this.indexSegmentsInBackground(
+          userId,
+          book.id,
+          book.title,
+          savedRows,
+        );
       }
     }
+
+    await this.cache?.deleteByPrefix(`book:${userId}:`);
 
     return {
       bookId: book.id,
-      segmentsSaved: savedSegmentIds.length,
+      segmentsSaved: savedRows.length,
       embeddingsGenerated,
     };
   }
 
+  async indexSegmentsInBackground(
+    userId: string,
+    bookId: string,
+    bookTitle: string,
+    segments: Array<{ id: string; chapterId: string | null; text: string }>,
+  ): Promise<number> {
+    const batchSize = 16;
+    let totalIndexed = 0;
+
+    for (let i = 0; i < segments.length; i += batchSize) {
+      const slice = segments.slice(i, i + batchSize);
+      const batchRes = await this.embeddings.generateEmbeddingsBatch({
+        texts: slice.map((s) => s.text),
+        title: bookTitle,
+        userId,
+        bookId,
+      });
+
+      await Promise.all(
+        slice.map((seg, idx) => {
+          const vectorLiteral = toPgVectorLiteral(batchRes.embeddings[idx]);
+          return this.prisma.$executeRaw`
+            INSERT INTO book_embeddings (id, book_id, chapter_id, text_segment_id, embedding, embedding_model)
+            VALUES (gen_random_uuid(), ${bookId}::uuid, ${seg.chapterId}::uuid, ${seg.id}::uuid, ${vectorLiteral}::vector, ${batchRes.model})
+            ON CONFLICT (text_segment_id, embedding_model)
+            DO UPDATE SET embedding = EXCLUDED.embedding
+          `;
+        }),
+      );
+
+      totalIndexed += slice.length;
+    }
+
+    return totalIndexed;
+  }
+
   async listBookChapters(userId: string, bookId: string) {
     this.prisma.ensureConfigured();
+
+    const cacheKey = `book:${userId}:chapters:${bookId}`;
+    const cachedChapters = await this.cache?.getJson<
+      Array<{
+        id: string;
+        bookId: string;
+        title: string;
+        chapterNumber: number;
+        startPage: number;
+        endPage: number;
+        startSegmentId: string | null;
+        endSegmentId: string | null;
+      }>
+    >(cacheKey);
+    if (cachedChapters) {
+      return cachedChapters;
+    }
 
     const book = await this.prisma.book.findFirst({
       where: { id: bookId, userId, isDeleted: false },
@@ -362,7 +438,7 @@ export class NarrationService {
       orderBy: { chapterNumber: 'asc' },
     });
 
-    return chapters.map((ch) => ({
+    const formatted = chapters.map((ch) => ({
       id: ch.id,
       bookId: ch.bookId,
       title: ch.title,
@@ -372,10 +448,32 @@ export class NarrationService {
       startSegmentId: ch.startSegmentId,
       endSegmentId: ch.endSegmentId,
     }));
+
+    await this.cache?.setJson(cacheKey, formatted, 300);
+    return formatted;
   }
 
   async listBookSegments(userId: string, bookId: string, chapterId?: string) {
     this.prisma.ensureConfigured();
+
+    const cacheKey = `book:${userId}:segments:${bookId}:${chapterId ?? 'all'}`;
+    const cachedSegments = await this.cache?.getJson<
+      Array<{
+        id: string;
+        bookId: string;
+        chapterId: string | null;
+        chapterTitle: string;
+        chapterNumber: number;
+        pageNumber: number;
+        segmentIndex: number;
+        text: string;
+        wordCount: number;
+        characterCount: number;
+      }>
+    >(cacheKey);
+    if (cachedSegments) {
+      return cachedSegments;
+    }
 
     const book = await this.prisma.book.findFirst({
       where: { id: bookId, userId, isDeleted: false },
@@ -401,18 +499,131 @@ export class NarrationService {
       },
     });
 
-    return rows.map((seg) => ({
-      id: seg.id,
-      bookId: seg.bookId,
-      chapterId: seg.chapterId,
-      chapterTitle: seg.chapter?.title ?? book.title,
-      chapterNumber: seg.chapter?.chapterNumber ?? 1,
-      pageNumber: seg.page?.pageNumber ?? 1,
-      segmentIndex: seg.segmentIndex,
-      text: seg.text,
-      wordCount: seg.wordCount,
-      characterCount: seg.characterCount,
-    }));
+    const cleanedSegments = rows
+      .map((seg) => {
+        const cleanedText = cleanBlockText(seg.text);
+        if (!cleanedText || cleanedText.includes('data:image/')) {
+          return null;
+        }
+        return {
+          id: seg.id,
+          bookId: seg.bookId,
+          chapterId: seg.chapterId,
+          chapterTitle: cleanBlockText(seg.chapter?.title ?? book.title) || book.title,
+          chapterNumber: seg.chapter?.chapterNumber ?? 1,
+          pageNumber: seg.page?.pageNumber ?? 1,
+          segmentIndex: seg.segmentIndex,
+          text: cleanedText,
+          wordCount: seg.wordCount,
+          characterCount: cleanedText.length,
+        };
+      })
+      .filter((item): item is NonNullable<typeof item> => item !== null);
+
+    await this.cache?.setJson(cacheKey, cleanedSegments, 300);
+    return cleanedSegments;
+  }
+
+  async explainSegmentForListening(
+    userId: string,
+    bookId: string,
+    segmentId: string,
+    narratorId?: string,
+  ): Promise<{
+    segmentId: string;
+    explanation: string;
+    audioUrl: string | null;
+    narratorName: string | null;
+  }> {
+    this.prisma.ensureConfigured();
+
+    const book = await this.prisma.book.findFirst({
+      where: { id: bookId, userId, isDeleted: false },
+      select: { id: true, title: true, language: true },
+    });
+
+    if (!book) {
+      throw new NotFoundException({
+        code: 'BOOK_NOT_FOUND',
+        message: 'Book not found.',
+      });
+    }
+
+    const segment = await this.prisma.textSegment.findFirst({
+      where: { id: segmentId, bookId: book.id },
+      select: { id: true, text: true },
+    });
+
+    if (!segment) {
+      throw new NotFoundException({
+        code: 'TEXT_SEGMENT_NOT_FOUND',
+        message: 'Text segment not found.',
+      });
+    }
+
+    if (!this.llm) {
+      throw new NotFoundException({
+        code: 'LLM_UNAVAILABLE',
+        message: 'Sarvam 105B service is not available.',
+      });
+    }
+
+    const completion = await this.llm.generateCompletion({
+      userId,
+      bookId: book.id,
+      temperature: 0.4,
+      maxTokens: 450,
+      messages: [
+        {
+          role: 'system',
+          content:
+            `You are Reamora's AI listening assistant explaining a passage from "${book.title}". ` +
+            'Rewrite and clarify the passage into smooth, warm, easy-to-understand spoken prose (3 to 5 clear sentences). ' +
+            'Do NOT use markdown headers, bullet points, asterisks, URLs, or symbol formatting because this text will be read aloud naturally.',
+        },
+        {
+          role: 'user',
+          content: cleanBlockText(segment.text) || segment.text,
+        },
+      ],
+    });
+
+    const narrator = await this.prisma.narrator.findUnique({
+      where: { id: narratorId ?? DEFAULT_NARRATOR_ID },
+    });
+
+    let audioUrl: string | null = null;
+    if (narrator) {
+      const tts = await this.bulbul.synthesizeSpeech({
+        text: completion.content.slice(0, 2400),
+        speaker: narrator.providerVoiceId,
+        targetLanguageCode: narrator.language || book.language,
+        userId,
+        bookId: book.id,
+      });
+
+      const uploaded = await this.storage.uploadAudioFile({
+        userId,
+        bookId: book.id,
+        audioId: `explain-${segment.id}-${narrator.id}`,
+        body: tts.audioBuffer,
+        contentType: tts.contentType,
+        extension: 'mp3',
+        upsert: true,
+      });
+
+      const signed = await this.storage.createSignedDownloadUrl({
+        key: uploaded.storageKey,
+      });
+      audioUrl = signed.downloadUrl;
+    }
+
+    return {
+      segmentId: segment.id,
+      explanation: completion.content,
+      audioUrl,
+      narratorName: narrator?.name ?? null,
+    };
   }
 
   private toResponse(

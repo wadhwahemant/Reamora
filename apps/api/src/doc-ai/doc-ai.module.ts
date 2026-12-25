@@ -27,7 +27,10 @@ import { SarvamHttpService } from '../sarvam/sarvam-http.service.js';
 import { SarvamModule } from '../sarvam/sarvam.module.js';
 import { StorageModule } from '../storage/storage.module.js';
 import { StorageService } from '../storage/storage.service.js';
-import { parseMarkdownToBookSegments } from './markdown-parser.util.js';
+import {
+  parseMarkdownToBookSegments,
+  sanitizeExtractedMarkdown,
+} from './markdown-parser.util.js';
 import { extractZipEntries } from './zip.util.js';
 
 const docAiBookIdParamSchema = z.uuid({
@@ -291,7 +294,8 @@ export class DocumentAiService {
     }
 
     const extracted = await this.fetchParsedMarkdown(jobId, book.title);
-    const segments = parseMarkdownToBookSegments(extracted.markdown, extracted.title || book.title);
+    const cleanedMarkdown = sanitizeExtractedMarkdown(extracted.markdown);
+    const segments = parseMarkdownToBookSegments(cleanedMarkdown, extracted.title || book.title);
 
     let segmentsSaved = 0;
     let embeddingsGenerated = 0;
@@ -306,6 +310,7 @@ export class DocumentAiService {
           chapterTitle: s.chapterTitle,
         })),
         generateEmbeddings,
+        asyncEmbeddings: true,
       });
       segmentsSaved = ingested.segmentsSaved;
       embeddingsGenerated = ingested.embeddingsGenerated;
@@ -334,7 +339,7 @@ export class DocumentAiService {
       jobId,
       bookId: book.id,
       title: extracted.title || book.title,
-      markdown: extracted.markdown,
+      markdown: cleanedMarkdown,
       pageCount: extracted.pageCount,
       sectionCount: extracted.sectionCount,
       segmentsSaved,

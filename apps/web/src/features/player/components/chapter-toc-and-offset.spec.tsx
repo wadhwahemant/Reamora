@@ -1,9 +1,15 @@
 import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
-import type { BookNarrationSegment } from "@/lib/book-parser";
+import { ParsedBookPreview } from "@/features/dashboard/components/ParsedBookPreview";
+import {
+  type BookNarrationSegment,
+  parseMarkdownToBookSegments,
+  sanitizeExtractedMarkdown,
+} from "@/lib/book-parser";
 import { services } from "@/services";
 import { useLibraryStore } from "@/stores";
+import type { DocumentAiParsedResult } from "@/types";
 import { useBookNarration } from "../hooks/use-book-narration";
 import { ChapterTocSidebar } from "./ChapterTocSidebar";
 
@@ -137,5 +143,49 @@ describe("ChapterTocSidebar & audioOffsetSeconds restore", () => {
 
     expect(mockAudio.currentTime).toBe(18.5);
     expect(result.current.currentTime).toBe(18.5);
+  });
+
+  it("strips base64 images, markdown symbols, and bullets when parsing book segments", () => {
+    const rawMarkdown = [
+      "## The Hidden Architecture of Everyday Systems",
+      "",
+      "![Image]",
+      "(data:image/jpeg;base64,/9j/2wCEAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEYGh0dHx8fExciJCIeJBweHx4BBQUFBwYHDggIDh4UERQeHh4eHh4eHh4eHh4e)",
+      "",
+      "- **First**, read [this guide](https://example.com/guide) calmly.",
+      "",
+      "---",
+      "",
+      "...",
+    ].join("\n");
+
+    const sanitized = sanitizeExtractedMarkdown(rawMarkdown);
+    expect(sanitized).not.toContain("data:image/jpeg");
+    expect(sanitized).not.toContain("/9j/2wCE");
+
+    const parsed = parseMarkdownToBookSegments(rawMarkdown, "Field Notes");
+    expect(parsed.map((s) => s.text)).toEqual([
+      "The Hidden Architecture of Everyday Systems",
+      "First, read this guide calmly.",
+    ]);
+  });
+
+  it("renders ParsedBookPreview without overflowing raw base64 image payloads", () => {
+    const result: DocumentAiParsedResult = {
+      jobId: "job-clean-1",
+      status: "completed",
+      title: "Field Notes",
+      pageCount: 4,
+      sectionCount: 1,
+      markdown: [
+        "## Chapter One",
+        "![Image](data:image/jpeg;base64,/9j/2wCEAAUDBAQEAwUEBAQFBQUGBwwIBwcHBw8LCwkMEQ8SEhEPERETFhwXExQaFRERGCEY)",
+        "Readable prose paragraph.",
+      ].join("\n\n"),
+    };
+
+    render(<ParsedBookPreview result={result} />);
+    expect(screen.getByText(/Readable prose paragraph\./)).toBeInTheDocument();
+    expect(screen.queryByText(/data:image\/jpeg/i)).not.toBeInTheDocument();
   });
 });

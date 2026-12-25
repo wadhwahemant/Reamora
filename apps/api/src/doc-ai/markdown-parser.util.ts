@@ -9,6 +9,71 @@ export interface ParsedSegmentCandidate {
 
 const MAX_TTS_SEGMENT_CHARS = 2200;
 
+/**
+ * Strips embedded base64 images, markdown image/link syntax, decorative dividers,
+ * HTML tags, and non-spoken markdown markers from Document AI markdown output.
+ */
+export function sanitizeExtractedMarkdown(raw: string): string {
+  return (
+    raw
+      .replace(/\r\n/g, '\n')
+      // Strip multiline or inline data-URI images and markdown image blocks
+      .replace(/!?\[[^\]]*\]\s*\(\s*data:image\/[\s\S]*?\)/gi, '\n')
+      .replace(/!?\[Image\]\s*\([^)]*\)/gi, '\n')
+      .replace(/!\[[^\]]*\]\((?:https?:\/\/|data:)[^)]*\)/gi, '\n')
+      .replace(/<img[^>]*>/gi, '\n')
+      .replace(/data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=\s]+/gi, '\n')
+      // Strip huge unbroken base64 strings that lack word boundaries
+      .replace(/\b[A-Za-z0-9+/]{80,}={0,2}\b/g, '')
+      .replace(/\n{3,}/g, '\n\n')
+      .trim()
+  );
+}
+
+/**
+ * Cleans an individual block for clean reader typography and natural spoken narration,
+ * removing markdown noise (`##`, `**`, backticks, bullet dots, bare URLs) and
+ * skipping punctuation-only or non-verbal artifacts.
+ */
+export function cleanBlockText(rawBlock: string): string {
+  let text = rawBlock.trim();
+  if (!text) return '';
+
+  // Remove HTML table tags cleanly
+  if (text.includes('<table') || text.includes('<tr') || text.includes('<td')) {
+    text = text
+      .replace(/<\/?(?:table|thead|tbody|tr)[^>]*>/gi, '\n')
+      .replace(/<\/?(?:th|td)[^>]*>/gi, ', ')
+      .replace(/<[^>]+>/g, '')
+      .replace(/,\s*\n/g, '. ');
+  }
+
+  text = text
+    // Strip inline heading hashes anywhere inside blocks
+    .replace(/^#{1,6}\s+/gm, '')
+    // Strip blockquote markers and decorative bullet symbols
+    .replace(/^\s*>\s?/gm, '')
+    .replace(/^\s*[•●◦▪▫◆▸►*-]\s+/gm, '')
+    // Convert markdown links [label](url) -> label and strip bare URLs
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, '$1')
+    .replace(/https?:\/\/\S+/gi, '')
+    // Strip bold/italic/code markers and stray markdown symbols
+    .replace(/(\*\*|__|\*|_|`|~)/g, '')
+    // Strip standalone horizontal rules or repeating punctuation lines
+    .replace(/^[-*_=.·•\s]{3,}$/gm, '')
+    // Collapse excess whitespace while preserving readable sentence breaks
+    .replace(/[ \t]+/g, ' ')
+    .replace(/\n+/g, ' ')
+    .trim();
+
+  // Require at least some spoken alphabetic or numeric characters
+  if (!/[\p{L}\p{N}]/u.test(text)) {
+    return '';
+  }
+
+  return text;
+}
+
 function splitLongParagraph(paragraph: string): string[] {
   if (paragraph.length <= MAX_TTS_SEGMENT_CHARS) {
     return [paragraph];
@@ -54,10 +119,10 @@ export function parseMarkdownToBookSegments(
   markdown: string,
   fallbackTitle = 'Document',
 ): ParsedSegmentCandidate[] {
-  const normalized = markdown.replace(/\r\n/g, '\n').trim();
-  if (!normalized) return [];
+  const sanitized = sanitizeExtractedMarkdown(markdown);
+  if (!sanitized) return [];
 
-  const rawBlocks = normalized
+  const rawBlocks = sanitized
     .split(/\n{2,}/)
     .map((b) => b.trim())
     .filter(Boolean);
@@ -79,7 +144,7 @@ export function parseMarkdownToBookSegments(
 
     const headingMatch = block.match(/^#{1,6}\s+(.+)$/);
     if (headingMatch?.[1]) {
-      const headingText = headingMatch[1].trim();
+      const headingText = cleanBlockText(headingMatch[1]);
       if (headingText) {
         if (segments.length > 0) {
           chapterNumber += 1;
@@ -97,15 +162,7 @@ export function parseMarkdownToBookSegments(
       continue;
     }
 
-    const cleanText = block.includes('<table')
-      ? block
-          .replace(/<\/?(?:table|thead|tbody|tr)[^>]*>/gi, '\n')
-          .replace(/<\/?(?:th|td)[^>]*>/gi, ' ')
-          .replace(/<[^>]+>/g, '')
-          .replace(/[ \t]+/g, ' ')
-          .trim()
-      : block;
-
+    const cleanText = cleanBlockText(block);
     if (!cleanText) continue;
 
     for (const chunk of splitLongParagraph(cleanText)) {

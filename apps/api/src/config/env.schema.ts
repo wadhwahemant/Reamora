@@ -8,6 +8,7 @@ const envSchema = z.object({
   // PostgreSQL (Supabase)
   DATABASE_URL: z.string().trim().optional(),
   DIRECT_URL: z.string().trim().optional(),
+  REDIS_URL: z.string().trim().optional(),
 
   // Supabase Auth & Storage (backend-only service role key)
   SUPABASE_URL: z.string().trim().optional(),

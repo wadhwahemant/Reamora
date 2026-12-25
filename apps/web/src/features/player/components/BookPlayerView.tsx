@@ -7,9 +7,13 @@ import {
   ArrowLeft,
   ListTree,
   Loader2,
+  MessageSquareQuote,
+  Pause,
   RotateCcw,
   Sparkles,
   Trash2,
+  Volume2,
+  X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -52,11 +56,20 @@ function HydratedBookPlayer({
 }: HydratedBookPlayerProps) {
   const router = useRouter();
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const explainAudioRef = useRef<HTMLAudioElement | null>(null);
   const removeBook = useLibraryStore((s) => s.removeBook);
   const [companionOpen, setCompanionOpen] = useState(false);
   const [tocDesktopOpen, setTocDesktopOpen] = useState(true);
   const [tocMobileOpen, setTocMobileOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [isExplaining, setIsExplaining] = useState(false);
+  const [explainPlaying, setExplainPlaying] = useState(false);
+  const [explanationCard, setExplanationCard] = useState<{
+    segmentId: string;
+    explanation: string;
+    audioUrl: string | null;
+    narratorName: string | null;
+  } | null>(null);
 
   const {
     currentSegmentIndex,
@@ -100,6 +113,32 @@ function HydratedBookPlayer({
       toast.error(err instanceof Error ? err.message : "Could not delete book.");
     } finally {
       setIsDeleting(false);
+    }
+  };
+
+  const handleExplainPassage = async () => {
+    const activeSeg = segments[currentSegmentIndex];
+    if (!activeSeg || isExplaining) return;
+
+    setIsExplaining(true);
+    try {
+      const res = await services.library.explainSegment(bookId, activeSeg.id, narratorId);
+      setExplanationCard(res);
+      if (res.audioUrl) {
+        if (explainAudioRef.current) {
+          explainAudioRef.current.pause();
+        }
+        const explainAudio = new Audio(res.audioUrl);
+        explainAudioRef.current = explainAudio;
+        explainAudio.onended = () => setExplainPlaying(false);
+        explainAudio.onpause = () => setExplainPlaying(false);
+        explainAudio.onplaying = () => setExplainPlaying(true);
+        void explainAudio.play().catch(() => setExplainPlaying(false));
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not explain passage with 105B.");
+    } finally {
+      setIsExplaining(false);
     }
   };
 
@@ -153,6 +192,26 @@ function HydratedBookPlayer({
               <span className="font-medium tabular-nums text-foreground">{progressPct}%</span> read
             </span>
 
+            {segments.length > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                disabled={isExplaining}
+                onClick={() => void handleExplainPassage()}
+                className="rounded-full border-border bg-card text-xs font-medium text-foreground hover:bg-secondary/60"
+              >
+                {isExplaining ? (
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin text-primary" />
+                ) : (
+                  <MessageSquareQuote className="mr-1.5 h-3.5 w-3.5 text-primary" />
+                )}
+                <span className="hidden sm:inline">
+                  {isExplaining ? "Clarifying..." : "Clarify Aloud"}
+                </span>
+              </Button>
+            )}
+
             <Button
               type="button"
               variant="outline"
@@ -198,6 +257,58 @@ function HydratedBookPlayer({
         )}
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-8 sm:py-8">
+          {explanationCard && (
+            <div className="mx-auto mb-5 max-w-[74ch] rounded-xl border border-primary/30 bg-card p-4">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-medium text-primary">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>Clarified by Sarvam 105B</span>
+                </span>
+                <div className="flex items-center gap-2">
+                  {explanationCard.audioUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const aud = explainAudioRef.current;
+                        if (!aud) return;
+                        if (explainPlaying) aud.pause();
+                        else void aud.play().catch(() => undefined);
+                      }}
+                      className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-0.5 text-[11px] font-medium hover:bg-muted"
+                    >
+                      {explainPlaying ? (
+                        <>
+                          <Pause className="h-3 w-3 text-primary" />
+                          <span>Pause Voice</span>
+                        </>
+                      ) : (
+                        <>
+                          <Volume2 className="h-3 w-3 text-primary" />
+                          <span>Play Explanation</span>
+                        </>
+                      )}
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    aria-label="Close explanation"
+                    onClick={() => {
+                      explainAudioRef.current?.pause();
+                      setExplainPlaying(false);
+                      setExplanationCard(null);
+                    }}
+                    className="rounded-full p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+              <p className="text-sm leading-relaxed text-foreground">
+                {explanationCard.explanation}
+              </p>
+            </div>
+          )}
+
           {errorMessage && (
             <div
               role="alert"
@@ -406,11 +517,11 @@ function BookPlayerLoader({ bookId }: BookPlayerViewProps) {
     };
   }, [bookId, hasSegments, existingBook, addUploadedBook, saveParsedBook, saveReadingPosition]);
 
-  if (isLoadingRemote && !existingBook && !existingParsed) {
+  if (isLoadingRemote && !hasSegments) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
         <Loader2 className="h-5 w-5 animate-spin text-primary" />
-        <p className="text-sm">Loading book and reading progress...</p>
+        <p className="text-sm">Loading chapters and reading position...</p>
       </div>
     );
   }

@@ -1,13 +1,16 @@
 import { Readable } from 'node:stream';
 import type { ReadableStream as NodeReadableStream } from 'node:stream/web';
 import {
+  Inject,
   Injectable,
   Logger,
   NotFoundException,
   OnApplicationBootstrap,
+  Optional,
   StreamableFile,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { CacheService } from '../cache/cache.module.js';
 import type { Narrator } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { BulbulService } from '../sarvam/bulbul/bulbul.service.js';
@@ -32,7 +35,8 @@ function toNarratorResponse(row: Narrator, isFavourite: boolean): NarratorRespon
     isActive: row.isActive,
     isDefault: row.id === DEFAULT_NARRATOR_ID,
     isFavourite,
-    createdAt: row.createdAt.toISOString(),
+    createdAt:
+      typeof row.createdAt === 'string' ? row.createdAt : row.createdAt.toISOString(),
   };
 }
 
@@ -45,6 +49,7 @@ export class NarratorsService implements OnApplicationBootstrap {
     private readonly bulbul: BulbulService,
     private readonly storage: StorageService,
     private readonly configService: ConfigService,
+    @Optional() @Inject(CacheService) private readonly cache?: CacheService,
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
@@ -101,16 +106,19 @@ export class NarratorsService implements OnApplicationBootstrap {
   async listNarrators(userId: string): Promise<NarratorResponse[]> {
     this.prisma.ensureConfigured();
 
-    const [narrators, userFavourites] = await Promise.all([
-      this.prisma.narrator.findMany({
+    let narrators = await this.cache?.getJson<Narrator[]>('narrators:active');
+    if (!narrators) {
+      narrators = await this.prisma.narrator.findMany({
         where: { isActive: true },
         orderBy: { createdAt: 'asc' },
-      }),
-      this.prisma.userNarrator.findMany({
-        where: { userId, isFavourite: true },
-        select: { narratorId: true },
-      }),
-    ]);
+      });
+      await this.cache?.setJson('narrators:active', narrators, 300);
+    }
+
+    const userFavourites = await this.prisma.userNarrator.findMany({
+      where: { userId, isFavourite: true },
+      select: { narratorId: true },
+    });
 
     const favouriteIds = new Set(userFavourites.map((item) => item.narratorId));
     return narrators.map((n) => toNarratorResponse(n, favouriteIds.has(n.id)));
@@ -194,21 +202,28 @@ export class NarratorsService implements OnApplicationBootstrap {
     }
 
     const model = this.configService.get<string>('SARVAM_TTS_MODEL') ?? 'bulbul:v4-flash';
-    const isCustomPreview = Boolean(input.text);
     const seedDef = DEFAULT_NARRATORS.find(
       (n) => n.id === narrator.id || n.providerVoiceId === narrator.providerVoiceId,
     );
-    const languageCode = input.languageCode ?? narrator.language;
-    const sampleText =
-      input.text ??
+    const canonicalText =
       seedDef?.previewText ??
-      `Hello, I am ${narrator.name}, ready to narrate your reading journey on Reamora.`;
+      `Welcome to Reamora. Turn any book into a living audiobook, so you listen to more and remember more.`;
+    const isCustomPreview = Boolean(input.text && input.text.trim() !== canonicalText.trim());
+    const languageCode = input.languageCode ?? narrator.language;
+    const sampleText = isCustomPreview ? input.text!.trim() : canonicalText;
+    const canonicalStorageKey = `system/narrators/${narrator.id}/preview-reamora-v1.mp3`;
 
-    if (!isCustomPreview && narrator.previewAudioKey) {
+    if (!isCustomPreview && narrator.previewAudioKey === canonicalStorageKey) {
+      const cacheKey = `narrators:preview:v1:${narrator.id}:${languageCode}`;
+      const cachedPreview = await this.cache?.getJson<NarratorPreviewResponse>(cacheKey);
+      if (cachedPreview) {
+        return cachedPreview;
+      }
+
       const signed = await this.storage.createSignedDownloadUrl({
-        key: narrator.previewAudioKey,
+        key: canonicalStorageKey,
       });
-      return {
+      const response: NarratorPreviewResponse = {
         narratorId: narrator.id,
         provider: narrator.provider,
         providerVoiceId: narrator.providerVoiceId,
@@ -216,9 +231,11 @@ export class NarratorsService implements OnApplicationBootstrap {
         languageCode,
         audioUrl: signed.downloadUrl,
         streamUrl: `/api/v1/narrators/${narrator.id}/preview/stream`,
-        storageKey: narrator.previewAudioKey,
+        storageKey: canonicalStorageKey,
         cached: true,
       };
+      await this.cache?.setJson(cacheKey, response, 450);
+      return response;
     }
 
     const tts = await this.bulbul.synthesizeSpeech({
@@ -231,7 +248,7 @@ export class NarratorsService implements OnApplicationBootstrap {
 
     const storageKey = isCustomPreview
       ? `private/users/${userId}/previews/${narrator.id}.mp3`
-      : `system/narrators/${narrator.id}/preview.mp3`;
+      : canonicalStorageKey;
 
     await this.storage.uploadObject({
       key: storageKey,
@@ -245,13 +262,14 @@ export class NarratorsService implements OnApplicationBootstrap {
         where: { id: narrator.id },
         data: { previewAudioKey: storageKey },
       });
+      await this.cache?.delete('narrators:active');
     }
 
     const signed = await this.storage.createSignedDownloadUrl({
       key: storageKey,
     });
 
-    return {
+    const response: NarratorPreviewResponse = {
       narratorId: narrator.id,
       provider: narrator.provider,
       providerVoiceId: narrator.providerVoiceId,
@@ -262,6 +280,12 @@ export class NarratorsService implements OnApplicationBootstrap {
       storageKey,
       cached: false,
     };
+
+    if (!isCustomPreview) {
+      await this.cache?.setJson(`narrators:preview:v1:${narrator.id}:${languageCode}`, response, 450);
+    }
+
+    return response;
   }
 
   async streamPreview(narratorId: string): Promise<StreamableFile> {
