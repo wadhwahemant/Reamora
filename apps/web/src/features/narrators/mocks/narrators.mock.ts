@@ -1,11 +1,18 @@
 export interface NarratorProfile {
   id: string;
+  dbId: string;
   name: string;
   description: string;
   portraitUrl: string;
   tags: string[];
   category: "Calm" | "Energetic" | "Dramatic" | "Warm" | "Professional";
-  sarvamSpeaker: "simran_en_customer" | "shubh_enhi_ads" | "kavya_hi_conversational" | "ishita_hi_devotional";
+  sarvamSpeaker:
+    | "simran_en_customer"
+    | "shubh_enhi_ads"
+    | "kavya_hi_conversational"
+    | "shubh_enhi_companion"
+    | "shubh_enhi_banking"
+    | "ishita_hi_devotional";
   languageCode: "en-IN" | "hi-IN";
   sampleLine: string;
 }
@@ -21,9 +28,10 @@ export const NARRATOR_FILTER_OPTIONS = [
 
 export const NARRATORS_MOCK: NarratorProfile[] = [
   {
-    id: "narrator-aarohi",
+    id: "11110000-0000-4000-8000-000000000001",
+    dbId: "11110000-0000-4000-8000-000000000001",
     name: "Aarohi Sharma",
-    description: "A warm and soothing voice, perfect for evening reading sessions.",
+    description: "Warm, expressive storyteller for fiction, memoirs, and reflective essays.",
     portraitUrl: "/images/narrators/aarohi.svg",
     tags: ["Warm", "Calm"],
     category: "Warm",
@@ -33,9 +41,10 @@ export const NARRATORS_MOCK: NarratorProfile[] = [
       "Rain tapped softly against the library window as evening settled over the quiet reading room.",
   },
   {
-    id: "narrator-rohan",
+    id: "11110000-0000-4000-8000-000000000002",
+    dbId: "11110000-0000-4000-8000-000000000002",
     name: "Rohan Mehta",
-    description: "A versatile voice for all kinds of stories and essays.",
+    description: "Crisp, balanced narrator ideal for non-fiction, history, and biographies.",
     portraitUrl: "/images/narrators/rohan.svg",
     tags: ["Neutral", "Engaging"],
     category: "Calm",
@@ -45,9 +54,10 @@ export const NARRATORS_MOCK: NarratorProfile[] = [
       "Every chapter opens a doorway into a world waiting to be heard one voice at a time.",
   },
   {
-    id: "narrator-meera",
+    id: "11110000-0000-4000-8000-000000000003",
+    dbId: "11110000-0000-4000-8000-000000000003",
     name: "Meera Iyer",
-    description: "A graceful Hindi conversational voice with a cinematic touch.",
+    description: "Gentle, conversational Hindi-English voice suited for literary fiction and poetry.",
     portraitUrl: "/images/narrators/meera.svg",
     tags: ["Dramatic", "Expressive"],
     category: "Dramatic",
@@ -57,33 +67,36 @@ export const NARRATORS_MOCK: NarratorProfile[] = [
       "कहानी की हर पंक्ति में एक नया संसार छिपा होता है, बस ध्यान से सुनने की देर है।",
   },
   {
-    id: "narrator-devendra",
+    id: "11110000-0000-4000-8000-000000000004",
+    dbId: "11110000-0000-4000-8000-000000000004",
     name: "Devendra Joshi",
-    description: "A clear and authoritative voice suited for non-fiction.",
+    description: "Deep, grounded baritone for classic literature, philosophy, and long-form essays.",
     portraitUrl: "/images/narrators/devendra.svg",
     tags: ["Deep", "Professional"],
     category: "Professional",
-    sarvamSpeaker: "shubh_enhi_ads",
+    sarvamSpeaker: "shubh_enhi_companion",
     languageCode: "en-IN",
     sampleLine:
       "Clarity in thought begins when distractions fade and only the essential words remain.",
   },
   {
-    id: "narrator-arjun",
+    id: "11110000-0000-4000-8000-000000000005",
+    dbId: "11110000-0000-4000-8000-000000000005",
     name: "Arjun Khanna",
-    description: "A modern, energetic voice for curious minds.",
+    description: "Clear, upbeat cadence crafted for modern business, science, and study notes.",
     portraitUrl: "/images/narrators/arjun.svg",
     tags: ["Energetic", "Modern"],
     category: "Energetic",
-    sarvamSpeaker: "shubh_enhi_ads",
+    sarvamSpeaker: "shubh_enhi_banking",
     languageCode: "en-IN",
     sampleLine:
       "Small daily steps build momentum long before the destination comes into view.",
   },
   {
-    id: "narrator-diya",
+    id: "11110000-0000-4000-8000-000000000006",
+    dbId: "11110000-0000-4000-8000-000000000006",
     name: "Diya Kapoor",
-    description: "A soft, melodic Hindi voice for heartfelt narratives.",
+    description: "Serene, soothing Hindi voice for spiritual classics, folklore, and evening reading.",
     portraitUrl: "/images/narrators/diya.svg",
     tags: ["Soft", "Calm"],
     category: "Calm",
@@ -93,3 +106,25 @@ export const NARRATORS_MOCK: NarratorProfile[] = [
       "शाम की शांत हवा में शब्द भी संगीत की तरह सुनाई देने लगते हैं।",
   },
 ];
+
+const LEGACY_NARRATOR_MAP: Record<string, string> = {
+  "narrator-aarohi": "11110000-0000-4000-8000-000000000001",
+  "narrator-rohan": "11110000-0000-4000-8000-000000000002",
+  "narrator-meera": "11110000-0000-4000-8000-000000000003",
+  "narrator-devendra": "11110000-0000-4000-8000-000000000004",
+  "narrator-arjun": "11110000-0000-4000-8000-000000000005",
+  "narrator-diya": "11110000-0000-4000-8000-000000000006",
+};
+
+export function resolveNarratorUuid(id: string | null | undefined): string {
+  if (!id) return NARRATORS_MOCK[0].id;
+  return LEGACY_NARRATOR_MAP[id] ?? id;
+}
+
+export function getNarratorProfileById(id: string | null | undefined): NarratorProfile {
+  const normalized = resolveNarratorUuid(id);
+  return (
+    NARRATORS_MOCK.find((n) => n.id === normalized || n.sarvamSpeaker === id) ??
+    NARRATORS_MOCK[0]
+  );
+}

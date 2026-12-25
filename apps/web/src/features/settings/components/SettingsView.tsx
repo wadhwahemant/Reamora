@@ -30,16 +30,17 @@ import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
 import { NARRATORS_MOCK } from "@/features/narrators";
 import { cn } from "@/lib/utils";
-import { usePlayerStore, useSettingsStore } from "@/stores";
+import { services } from "@/services";
+import { useAuthStore, usePlayerStore, useSettingsStore } from "@/stores";
 import type { ThemeMode } from "@/types";
 import { SettingsCard } from "./SettingsCard";
 import { VoiceSelector } from "./VoiceSelector";
 
 const LANGUAGE_OPTIONS = [
-  { value: "English", label: "English" },
-  { value: "Hindi", label: "Hindi" },
-  { value: "Spanish", label: "Spanish" },
-  { value: "French", label: "French" },
+  { value: "en-IN", label: "English (India)" },
+  { value: "hi-IN", label: "Hindi" },
+  { value: "ta-IN", label: "Tamil" },
+  { value: "te-IN", label: "Telugu" },
 ];
 
 const PERSONALITY_OPTIONS = [
@@ -79,13 +80,26 @@ export function SettingsView() {
 
   const [draftName, setDraftName] = useState(displayName);
   const { volume, setVolume, setPlaybackSpeed } = usePlayerStore();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const setUser = useAuthStore((s) => s.setUser);
+  const currentUser = useAuthStore((s) => s.user);
+
+  const persistRemotePreference = (patch: Parameters<typeof services.settings.updatePreferences>[0]) => {
+    if (!isAuthenticated) return;
+    void services.settings.updatePreferences(patch).catch(() => {
+      // Settings remain persisted in local storage via zustand persist
+    });
+  };
 
   const volumePercent = Math.round(volume * 100);
-  const initial = displayName.trim().charAt(0).toUpperCase() || "A";
+  const resolvedEmail = currentUser?.email || email;
+  const resolvedName = currentUser?.displayName || displayName;
+  const initial = resolvedName.trim().charAt(0).toUpperCase() || "R";
 
   const handleSpeedChange = (speed: number) => {
     setNarrationSpeed(speed);
     setPlaybackSpeed(speed);
+    persistRemotePreference({ narrationSpeed: speed });
   };
 
   return (
@@ -125,8 +139,8 @@ export function SettingsView() {
                   </AvatarFallback>
                 </Avatar>
                 <div className="text-left">
-                  <p className="text-[13px] font-medium text-foreground">{displayName}</p>
-                  <p className="text-[11.5px] text-muted-foreground">{email}</p>
+                  <p className="text-[13px] font-medium text-foreground">{resolvedName}</p>
+                  <p className="text-[11.5px] text-muted-foreground">{resolvedEmail}</p>
                 </div>
                 <ChevronRight className="h-4 w-4 text-muted-foreground" />
               </div>
@@ -143,6 +157,7 @@ export function SettingsView() {
                 options={LANGUAGE_OPTIONS}
                 onChange={(val) => {
                   setLanguage(val);
+                  persistRemotePreference({ language: val });
                   toast.success(`Language updated to ${val}.`);
                 }}
               />
@@ -166,6 +181,7 @@ export function SettingsView() {
                 options={NARRATOR_OPTIONS}
                 onChange={(val) => {
                   setDefaultNarratorId(val);
+                  persistRemotePreference({ narratorId: val });
                   const found = NARRATORS_MOCK.find((n) => n.id === val);
                   toast.success(`Narrator voice set to ${found?.name ?? "selected voice"}.`);
                 }}
@@ -183,6 +199,7 @@ export function SettingsView() {
                 options={PERSONALITY_OPTIONS}
                 onChange={(val) => {
                   setCompanionPersonality(val);
+                  persistRemotePreference({ companionPersonality: val });
                   toast.success(`Companion personality set to ${val}.`);
                 }}
               />
@@ -220,13 +237,15 @@ export function SettingsView() {
               <div className="flex flex-1 max-w-[230px] items-center gap-3">
                 <Slider
                   aria-label="Narration Speed"
-                  value={[narrationSpeed]}
+                  value={[Number.isFinite(narrationSpeed) ? narrationSpeed : 1.0]}
                   min={0.75}
                   max={2.0}
                   step={0.25}
                   onValueChange={(val) => {
                     const next = Array.isArray(val) ? val[0] : val;
-                    handleSpeedChange(next ?? 1.0);
+                    if (typeof next === "number" && Number.isFinite(next)) {
+                      handleSpeedChange(next);
+                    }
                   }}
                 />
                 <span className="w-10 text-right text-[12px] font-medium tabular-nums text-muted-foreground">
@@ -244,7 +263,10 @@ export function SettingsView() {
                 id="settings-default-narrator"
                 value={defaultNarratorId}
                 options={NARRATOR_OPTIONS}
-                onChange={setDefaultNarratorId}
+                onChange={(val) => {
+                  setDefaultNarratorId(val);
+                  persistRemotePreference({ narratorId: val });
+                }}
               />
             </div>
 
@@ -311,7 +333,10 @@ export function SettingsView() {
                       <button
                         key={mode}
                         type="button"
-                        onClick={() => setTheme(mode)}
+                        onClick={() => {
+                          setTheme(mode);
+                          persistRemotePreference({ theme: mode });
+                        }}
                         className={cn(
                           "rounded-full border px-3.5 py-1 text-[12px] font-medium capitalize transition-colors",
                           active
@@ -334,13 +359,15 @@ export function SettingsView() {
                 <div className="flex flex-1 max-w-[230px] items-center gap-3">
                   <Slider
                     aria-label="Master Volume"
-                    value={[volumePercent]}
+                    value={[Number.isFinite(volumePercent) ? volumePercent : 100]}
                     min={0}
                     max={100}
                     step={5}
                     onValueChange={(val) => {
                       const next = Array.isArray(val) ? val[0] : val;
-                      setVolume((next ?? 70) / 100);
+                      if (typeof next === "number" && Number.isFinite(next)) {
+                        setVolume(next / 100);
+                      }
                     }}
                   />
                   <span className="w-10 text-right text-[12px] font-medium tabular-nums text-muted-foreground">
@@ -407,9 +434,16 @@ export function SettingsView() {
             </Button>
             <Button
               type="button"
-              onClick={() => {
-                if (draftName.trim()) {
-                  setDisplayName(draftName.trim());
+              onClick={async () => {
+                const clean = draftName.trim();
+                if (clean) {
+                  setDisplayName(clean);
+                  if (isAuthenticated) {
+                    const updated = await services.auth
+                      .updateProfile({ displayName: clean })
+                      .catch(() => null);
+                    if (updated) setUser(updated);
+                  }
                   toast.success("Profile updated.");
                 }
                 setProfileOpen(false);

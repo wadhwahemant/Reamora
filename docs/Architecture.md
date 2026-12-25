@@ -13,7 +13,7 @@ The architecture consists of:
 3. Document processing service — Python + FastAPI.
 4. AI integration layer — Sarvam ecosystem.
 5. Database — PostgreSQL + pgvector.
-6. Object storage — Cloudflare R2.
+6. Object storage — Supabase Storage (private bucket `reamora-storage`, abstracted behind `StorageProvider` for future Cloudflare R2 migration).
 7. Background processing — Trigger.dev or a compatible job orchestration system.
 
 ### High-level architecture
@@ -40,7 +40,7 @@ flowchart TB
     end
 
     DB[("PostgreSQL + pgvector")]
-    STORAGE[("Cloudflare R2")]
+    STORAGE[("Supabase Storage (reamora-storage)")]
     JOBS["Background Job Orchestrator"]
 
     USER --> WEB
@@ -238,7 +238,7 @@ sequenceDiagram
     actor User
     participant Web as Next.js
     participant API as NestJS
-    participant R2 as Cloudflare R2
+    participant Storage as Supabase Storage
     participant Job as Job Orchestrator
     participant Py as Python Processor
     participant Doc as Sarvam Document AI
@@ -248,11 +248,11 @@ sequenceDiagram
     Web->>API: Request upload
     API->>DB: Create book and upload records
     API-->>Web: Upload permission
-    Web->>R2: Upload PDF
+    Web->>Storage: Upload PDF
     Web->>API: Confirm upload
     API->>Job: Create processing job
     Job->>Py: Start document processing
-    Py->>R2: Retrieve PDF
+    Py->>Storage: Retrieve PDF
     Py->>Py: Validate and split PDF
     Py->>Doc: Submit PDF batches
     Doc-->>Py: Extracted content
@@ -269,7 +269,7 @@ sequenceDiagram
 
 - User selects a PDF.
 - Backend creates an upload record.
-- File is uploaded to private Cloudflare R2 storage.
+- File is uploaded to private Supabase Storage (`reamora-storage` under `private/users/<userId>/...`).
 - Backend marks the upload as completed.
 
 **Stage 2 — Validation**
@@ -333,17 +333,17 @@ sequenceDiagram
     participant API as NestJS
     participant DB as PostgreSQL
     participant TTS as Sarvam Bulbul
-    participant R2 as Cloudflare R2
+    participant Storage as Supabase Storage
 
     User->>Web: Start listening
     Web->>API: Request narration segment
     API->>DB: Retrieve segment and narrator
     API->>TTS: Generate speech
     TTS-->>API: Generated audio
-    API->>R2: Store audio
+    API->>Storage: Store audio
     API->>DB: Save audio metadata
     API-->>Web: Return audio location
-    Web->>R2: Retrieve audio
+    Web->>Storage: Retrieve or stream audio
     Web->>Web: Play narration
     Web->>API: Update listening progress
     API->>DB: Persist progress
@@ -354,7 +354,7 @@ sequenceDiagram
 - Divide book content into manageable text segments.
 - Generate audio for each segment.
 - Associate audio with the original text.
-- Store audio in Cloudflare R2.
+- Store audio in private Supabase Storage (`reamora-storage`).
 - Maintain a consistent segment order.
 - Cache generated audio for reuse.
 - Avoid regenerating unchanged segments unnecessarily.
@@ -561,20 +561,23 @@ Stores:
 - Processing metadata.
 - Vector embeddings.
 
-### Cloudflare R2
+### Supabase Storage (`reamora-storage`)
+
+Primary object storage via the backend `StorageProvider` interface (kept modular so Cloudflare R2 can be plugged in later without changing callers).
 
 Stores:
-- Original PDFs.
+- Original PDFs (`private/users/<userId>/books/<bookId>/...`).
 - Book covers.
-- Generated narration.
+- Generated narration (`private/users/<userId>/audio/<bookId>/...`).
 - Companion audio.
 - Other media assets.
 
 ### Storage security
 
-- Private buckets.
-- Signed access URLs.
-- User ownership checks.
+- Private bucket (`reamora-storage`).
+- Backend-only `SUPABASE_SERVICE_ROLE_KEY` (never exposed to the frontend).
+- Signed upload/download URLs and authenticated backend streaming.
+- User ownership checks (`userId` scoped paths and database queries).
 - No publicly exposed uploaded books.
 - No API secrets in frontend code.
 
@@ -697,16 +700,16 @@ flowchart TB
     subgraph SUPABASE["Supabase"]
         DB[("PostgreSQL + pgvector")]
         AUTH["Supabase Auth"]
+        STORAGE[("Supabase Storage (reamora-storage)")]
     end
 
-    R2[("Cloudflare R2")]
     SARVAM["Sarvam AI APIs"]
 
     USER --> WEB
     WEB --> API
     WEB --> AUTH
     API --> DB
-    API --> R2
+    API --> STORAGE
     API --> WORKER
     WORKER --> PY
     PY --> SARVAM
@@ -720,8 +723,7 @@ flowchart TB
 | Vercel | Next.js frontend |
 | Railway / Render | NestJS backend |
 | Railway / Render | Python processor and workers |
-| Supabase | PostgreSQL and authentication |
-| Cloudflare R2 | PDFs and audio |
+| Supabase | PostgreSQL, authentication, and private Storage (`reamora-storage`) |
 | Sarvam | AI APIs |
 
 Final backend and worker hosting choices will be based on cost, performance and deployment testing.
@@ -775,7 +777,7 @@ Reamora will scale incrementally.
 - Modular NestJS backend.
 - One Python processing service.
 - PostgreSQL.
-- Cloudflare R2.
+- Supabase Storage (`reamora-storage`, behind a modular `StorageProvider`).
 - Sarvam integrations.
 - Background jobs.
 - Basic caching.
@@ -815,7 +817,7 @@ We will not introduce microservices prematurely.
 | Embeddings | Token Factory | Semantic retrieval |
 | Database | PostgreSQL | Relational data |
 | Vector search | pgvector | Book-context retrieval |
-| Storage | Cloudflare R2 | Large media files |
+| Storage | Supabase Storage (`reamora-storage`) | Private media storage (modular `StorageProvider` for future R2 migration) |
 | Authentication | Supabase Auth | Managed authentication |
 | Background jobs | Trigger.dev candidate | Asynchronous workflows |
 | Architecture | Modular monolith | Simpler initial development |
@@ -860,6 +862,6 @@ We will not introduce microservices prematurely.
 
 Reamora will use Next.js and TypeScript for the user-facing application, NestJS for application logic, and Python for document processing.
 
-Sarvam will power the AI layer, while PostgreSQL and pgvector manage application data and contextual book retrieval. Cloudflare R2 will store uploaded books and generated audio.
+Sarvam will power the AI layer, while PostgreSQL and pgvector manage application data and contextual book retrieval. Supabase Storage (`reamora-storage`) stores uploaded books and generated audio behind a modular `StorageProvider` abstraction.
 
 The architecture prioritises a reliable listening experience, original content preservation, spoiler-aware AI interactions, secure storage and incremental scalability.

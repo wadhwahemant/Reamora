@@ -1,2 +1,4 @@
-// Auth feature module (Phase 2: Login, Signup, Forgot Password)
-export {};
+export * from "./components/AuthCardShell";
+export * from "./components/ForgotPasswordView";
+export * from "./components/LoginView";
+export * from "./components/SignupView";

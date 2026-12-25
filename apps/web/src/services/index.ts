@@ -1,36 +1,36 @@
-import type { IAuthService } from "./interfaces/auth.service";
-import type { ICompanionService } from "./interfaces/companion.service";
-import type { ILibraryService } from "./interfaces/library.service";
-import type { INarratorService } from "./interfaces/narrator.service";
-import type { IProgressService } from "./interfaces/progress.service";
-import type { ISettingsService } from "./interfaces/settings.service";
-import { MockAuthService } from "./mock/auth.mock";
-import { MockCompanionService } from "./mock/companion.mock";
-import { MockLibraryService } from "./mock/library.mock";
-import { MockNarratorService } from "./mock/narrator.mock";
-import { MockProgressService } from "./mock/progress.mock";
-import { MockSettingsService } from "./mock/settings.mock";
+import { AuthRestService } from "./rest/auth.rest";
+import { CompanionRestService } from "./rest/companion.rest";
+import { LibraryRestService } from "./rest/library.rest";
+import { NarratorRestService } from "./rest/narrator.rest";
+import { ProgressRestService } from "./rest/progress.rest";
+import { SettingsRestService } from "./rest/settings.rest";
+
+export const authRestService = new AuthRestService();
+export const libraryRestService = new LibraryRestService();
+export const narratorRestService = new NarratorRestService();
+export const progressRestService = new ProgressRestService();
+export const companionRestService = new CompanionRestService();
+export const settingsRestService = new SettingsRestService();
 
 export interface ServiceRegistry {
-  auth: IAuthService;
-  library: ILibraryService;
-  narrators: INarratorService;
-  progress: IProgressService;
-  companion: ICompanionService;
-  settings: ISettingsService;
+  auth: AuthRestService;
+  library: LibraryRestService;
+  narrators: NarratorRestService;
+  progress: ProgressRestService;
+  companion: CompanionRestService;
+  settings: SettingsRestService;
 }
 
 /**
- * Central service registry.
- * Stage 1 uses mock implementations; Phase 8 will swap these for REST API clients.
+ * Central service registry backed by Supabase Auth & NestJS REST API (`apps/api`).
  */
 export const services: ServiceRegistry = {
-  auth: new MockAuthService(),
-  library: new MockLibraryService(),
-  narrators: new MockNarratorService(),
-  progress: new MockProgressService(),
-  companion: new MockCompanionService(),
-  settings: new MockSettingsService(),
+  auth: authRestService,
+  library: libraryRestService,
+  narrators: narratorRestService,
+  progress: progressRestService,
+  companion: companionRestService,
+  settings: settingsRestService,
 };
 
 export * from "./interfaces/auth.service";

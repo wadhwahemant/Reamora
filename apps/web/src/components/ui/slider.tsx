@@ -1,29 +1,65 @@
 import { Slider as SliderPrimitive } from "@base-ui/react/slider"
 import { cn } from "cn"
 
+function sanitizeSliderValue(
+  val: number | readonly number[] | undefined,
+  min: number,
+  max: number
+): number | readonly number[] | undefined {
+  if (val === undefined) return undefined
+  if (typeof val === "number") {
+    return Number.isFinite(val) ? Math.min(max, Math.max(min, val)) : min
+  }
+  return val.map((item) => (Number.isFinite(item) ? Math.min(max, Math.max(min, item)) : min))
+}
+
+function isFiniteSliderValue(val: number | readonly number[]): boolean {
+  if (typeof val === "number") return Number.isFinite(val)
+  return val.length > 0 && val.every((item) => Number.isFinite(item))
+}
+
 function Slider({
   className,
   defaultValue,
   value,
   min = 0,
   max = 100,
+  onValueChange,
+  onValueCommitted,
   ...props
 }: SliderPrimitive.Root.Props) {
-  const _values = Array.isArray(value)
-    ? value
-    : Array.isArray(defaultValue)
-      ? defaultValue
-      : [min, max]
+  const safeMin = Number.isFinite(min) ? min : 0
+  const safeMax = Number.isFinite(max) && max > safeMin ? max : safeMin + 1
+  const safeValue = sanitizeSliderValue(value, safeMin, safeMax)
+  const safeDefaultValue = sanitizeSliderValue(defaultValue, safeMin, safeMax)
+
+  const _values = Array.isArray(safeValue)
+    ? safeValue
+    : Array.isArray(safeDefaultValue)
+      ? safeDefaultValue
+      : typeof safeValue === "number"
+        ? [safeValue]
+        : typeof safeDefaultValue === "number"
+          ? [safeDefaultValue]
+          : [safeMin]
 
   return (
     <SliderPrimitive.Root
       className={cn("data-horizontal:w-full data-vertical:h-full", className)}
       data-slot="slider"
-      defaultValue={defaultValue}
-      value={value}
-      min={min}
-      max={max}
+      defaultValue={safeDefaultValue}
+      value={safeValue}
+      min={safeMin}
+      max={safeMax}
       thumbAlignment="edge"
+      onValueChange={(nextValue, eventDetails) => {
+        if (!isFiniteSliderValue(nextValue)) return
+        onValueChange?.(nextValue, eventDetails)
+      }}
+      onValueCommitted={(nextValue, eventDetails) => {
+        if (!isFiniteSliderValue(nextValue)) return
+        onValueCommitted?.(nextValue, eventDetails)
+      }}
       {...props}
     >
       <SliderPrimitive.Control className="relative flex w-full touch-none items-center select-none data-disabled:opacity-50 data-vertical:h-full data-vertical:min-h-40 data-vertical:w-auto data-vertical:flex-col">

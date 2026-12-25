@@ -1,11 +1,20 @@
 "use client";
 
-import { Heart, MoreHorizontal, Pause, Play, Plus } from "lucide-react";
+import { Heart, MoreHorizontal, Pause, Play, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout";
 import { ProgressBar } from "@/components/shared/ProgressBar";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -17,6 +26,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ROUTES } from "@/constants";
+import { services } from "@/services";
 import { useLibraryStore, usePlayerStore, type AppBook, type Playlist } from "@/stores";
 import { PlaylistCard } from "./PlaylistCard";
 import { PlaylistDialog } from "./PlaylistDialog";
@@ -25,6 +35,8 @@ export function LibraryView() {
   const [searchQuery, setSearchQuery] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPlaylist, setEditingPlaylist] = useState<Playlist | null>(null);
+  const [bookPendingDelete, setBookPendingDelete] = useState<AppBook | null>(null);
+  const [isDeletingBook, setIsDeletingBook] = useState(false);
 
   const {
     books,
@@ -36,6 +48,7 @@ export function LibraryView() {
     renamePlaylist,
     deletePlaylist,
     addBookToPlaylist,
+    removeBook,
   } = useLibraryStore();
 
   const { activeBookId, isPlaying, setActiveBook, togglePlay, setIsPlaying } = usePlayerStore();
@@ -140,6 +153,14 @@ export function LibraryView() {
                       </DropdownMenuItem>
                     ))}
                   </DropdownMenuGroup>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setBookPendingDelete(book)}
+                    className="cursor-pointer text-destructive focus:text-destructive"
+                  >
+                    <Trash2 className="mr-2 h-3.5 w-3.5" />
+                    <span>Delete Book</span>
+                  </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
@@ -318,6 +339,54 @@ export function LibraryView() {
           }
         }}
       />
+
+      <Dialog
+        open={Boolean(bookPendingDelete)}
+        onOpenChange={(open) => {
+          if (!open && !isDeletingBook) setBookPendingDelete(null);
+        }}
+      >
+        <DialogContent className="border-border bg-card sm:max-w-[420px]">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-2xl font-medium">Delete Book</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Remove &ldquo;{bookPendingDelete?.title}&rdquo; and its cached audio files from your
+              Reamora library? This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isDeletingBook}
+              onClick={() => setBookPendingDelete(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={isDeletingBook}
+              onClick={async () => {
+                if (!bookPendingDelete) return;
+                setIsDeletingBook(true);
+                try {
+                  await services.library.deleteBook(bookPendingDelete.id);
+                  removeBook(bookPendingDelete.id);
+                  toast.success(`Deleted "${bookPendingDelete.title}".`);
+                  setBookPendingDelete(null);
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "Failed to delete book.");
+                } finally {
+                  setIsDeletingBook(false);
+                }
+              }}
+            >
+              {isDeletingBook ? "Deleting..." : "Delete Book"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </AppShell>
   );
 }

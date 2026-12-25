@@ -1,8 +1,6 @@
 import { create } from "zustand";
-import { persist } from "zustand/middleware";
 import type { BookNarrationSegment } from "@/lib/book-parser";
-import { mockTextSegments } from "@/mocks";
-import type { DocumentAiJobStatus, DocumentAiLanguage } from "@/types";
+import type { Book, DocumentAiJobStatus, DocumentAiLanguage, PlaybackProgress } from "@/types";
 
 export interface AppBook {
   id: string;
@@ -14,6 +12,7 @@ export interface AppBook {
   chapterLabel: string;
   durationSeconds: number;
   isUploaded?: boolean;
+  processingStatus?: string;
 }
 
 export interface StoredParsedBook {
@@ -31,6 +30,10 @@ export interface StoredParsedBook {
 
 export interface StoredReadingPosition {
   bookId: string;
+  chapterId?: string | null;
+  textSegmentId?: string | null;
+  pageNumber?: number;
+  progressPercentage?: number;
   segmentIndex: number;
   furthestSegmentIndex?: number;
   audioOffsetSeconds: number;
@@ -43,10 +46,12 @@ export interface StoredCompanionMessage {
   id: string;
   role: "user" | "assistant";
   content: string;
+  audioUrl?: string | null;
   createdAt: string;
 }
 
 export interface StoredCompanionThread {
+  conversationId?: string;
   bookId: string;
   spoilerProtectionEnabled: boolean;
   messages: StoredCompanionMessage[];
@@ -63,152 +68,23 @@ export interface Playlist {
   isFavourite: boolean;
 }
 
-export const INITIAL_BOOKS: AppBook[] = [
+const DEFAULT_PLAYLISTS: Playlist[] = [
   {
-    id: "book-little-prince",
-    title: "The Little Prince",
-    author: "Antoine de Saint-Exupéry",
-    genre: "Fiction",
-    coverUrl: "/images/covers/little-prince.jpg",
-    progressPercentage: 68,
-    chapterLabel: "Chapter 3",
-    durationSeconds: 7200,
-  },
-  {
-    id: "book-atomic-habits",
-    title: "Atomic Habits",
-    author: "James Clear",
-    genre: "Self-Help",
-    coverUrl: "/images/covers/atomic-habits.svg",
-    progressPercentage: 72,
-    chapterLabel: "Chapter 11",
-    durationSeconds: 19800,
-    isUploaded: true,
-  },
-  {
-    id: "book-1984",
-    title: "1984",
-    author: "George Orwell",
-    genre: "Fiction",
-    coverUrl: "/images/covers/1984.svg",
-    progressPercentage: 34,
-    chapterLabel: "Part One, Ch. 6",
-    durationSeconds: 28800,
-    isUploaded: true,
-  },
-  {
-    id: "book-dune",
-    title: "Dune",
-    author: "Frank Herbert",
-    genre: "Fantasy",
-    coverUrl: "/images/covers/dune.svg",
-    progressPercentage: 18,
-    chapterLabel: "Book I, Ch. 4",
-    durationSeconds: 43200,
-    isUploaded: true,
-  },
-  {
-    id: "book-harry-potter",
-    title: "Harry Potter",
-    author: "J.K. Rowling",
-    genre: "Fantasy",
-    coverUrl: "/images/covers/harry-potter.svg",
-    progressPercentage: 91,
-    chapterLabel: "Chapter 16",
-    durationSeconds: 31200,
-    isUploaded: true,
-  },
-  {
-    id: "book-alchemist",
-    title: "The Alchemist",
-    author: "Paulo Coelho",
-    genre: "Fiction",
-    coverUrl: "/images/covers/alchemist.svg",
-    progressPercentage: 63,
-    chapterLabel: "Part Two, Ch. 5",
-    durationSeconds: 14400,
-    isUploaded: true,
-  },
-];
-
-export const INITIAL_PLAYLISTS: Playlist[] = [
-  {
-    id: "pl-fiction",
-    name: "My Fiction Collection",
-    description: "Atmospheric novels and timeless literary stories for evening listening.",
-    coverUrl: "/images/covers/harry-potter.svg",
-    bookIds: ["book-little-prince", "book-1984", "book-harry-potter"],
-    totalDurationLabel: "8h 24m",
-    isFavourite: true,
-  },
-  {
-    id: "pl-self-improvement",
-    name: "Self Improvement",
-    description: "Focused habits, deep work, and thoughtful non-fiction.",
+    id: "pl-currently-reading",
+    name: "Currently Reading",
+    description: "Active audiobooks in your personal listening rotation.",
     coverUrl: "/images/welcome-artwork.jpg",
-    bookIds: ["book-atomic-habits"],
-    totalDurationLabel: "5h 12m",
-    isFavourite: false,
-  },
-  {
-    id: "pl-scifi",
-    name: "Sci-Fi & Space",
-    description: "Expansive worlds, desert planets, and speculative futures.",
-    coverUrl: "/images/covers/dune.svg",
-    bookIds: ["book-dune", "book-1984"],
-    totalDurationLabel: "7h 50m",
+    bookIds: [],
+    totalDurationLabel: "Queue",
     isFavourite: true,
-  },
-  {
-    id: "pl-thrillers",
-    name: "Thrillers",
-    description: "Gripping mysteries and dystopian suspense.",
-    coverUrl: "/images/covers/1984.svg",
-    bookIds: ["book-1984"],
-    totalDurationLabel: "5h 20m",
-    isFavourite: false,
-  },
-  {
-    id: "pl-classics",
-    name: "Classics",
-    description: "Enduring works that reward slow, attentive listening.",
-    coverUrl: "/images/covers/little-prince.jpg",
-    bookIds: ["book-little-prince", "book-1984"],
-    totalDurationLabel: "10h 32m",
-    isFavourite: false,
-  },
-  {
-    id: "pl-weekend",
-    name: "Weekend Listening",
-    description: "Unrushed stories suited for quiet Saturday mornings.",
-    coverUrl: "/images/covers/atomic-habits.svg",
-    bookIds: ["book-little-prince", "book-atomic-habits"],
-    totalDurationLabel: "4h 18m",
-    isFavourite: false,
-  },
-  {
-    id: "pl-favourites",
-    name: "Favourite Stories",
-    description: "Personal highlights and chapters worth revisiting.",
-    coverUrl: "/images/covers/dune.svg",
-    bookIds: ["book-harry-potter", "book-little-prince"],
-    totalDurationLabel: "6h 44m",
-    isFavourite: true,
-  },
-  {
-    id: "pl-to-finish",
-    name: "To Finish",
-    description: "Books currently in progress across your queue.",
-    coverUrl: "/images/welcome-artwork.jpg",
-    bookIds: ["book-dune", "book-1984"],
-    totalDurationLabel: "3h 12m",
-    isFavourite: false,
   },
 ];
 
 interface LibraryStoreState {
   hasHydrated: boolean;
+  isSyncing: boolean;
   setHasHydrated: (hydrated: boolean) => void;
+  setIsSyncing: (syncing: boolean) => void;
   books: AppBook[];
   parsedBooks: Record<string, StoredParsedBook>;
   readingPositions: Record<string, StoredReadingPosition>;
@@ -217,9 +93,13 @@ interface LibraryStoreState {
   favouriteBookIds: string[];
   uploadDialogOpen: boolean;
   setUploadDialogOpen: (open: boolean) => void;
+  syncFromServer: (books: Book[], recentProgress: PlaybackProgress[]) => void;
+  resetLibrary: () => void;
   addUploadedBook: (book: AppBook) => void;
+  removeBook: (bookId: string) => void;
   saveParsedBook: (parsed: StoredParsedBook) => void;
   saveReadingPosition: (pos: StoredReadingPosition) => void;
+  setCompanionConversationId: (bookId: string, conversationId: string) => void;
   setCompanionMessages: (bookId: string, messages: StoredCompanionMessage[]) => void;
   setCompanionSpoilerProtection: (bookId: string, enabled: boolean) => void;
   clearCompanionThread: (bookId: string) => void;
@@ -232,174 +112,270 @@ interface LibraryStoreState {
   removeBookFromPlaylist: (playlistId: string, bookId: string) => void;
 }
 
-export const useLibraryStore = create<LibraryStoreState>()(
-  persist(
-    (set) => ({
-      hasHydrated: false,
-      setHasHydrated: (hasHydrated) => set({ hasHydrated }),
-      books: INITIAL_BOOKS,
+export function mapApiBookToAppBook(
+  book: Book,
+  progress?: PlaybackProgress
+): AppBook {
+  return {
+    id: book.id,
+    title: book.title,
+    author: book.author || "Unknown Author",
+    genre: book.categories?.[0] || "Library",
+    coverUrl: book.coverUrl || "/images/covers/atomic-habits.svg",
+    progressPercentage: Math.round(progress?.progressPercentage ?? 0),
+    chapterLabel: progress?.pageNumber ? `Page ${progress.pageNumber}` : "Chapter 1",
+    durationSeconds: book.estimatedDurationSeconds || 3600,
+    isUploaded: true,
+    processingStatus: book.processingStatus,
+  };
+}
+
+export const useLibraryStore = create<LibraryStoreState>((set) => ({
+  hasHydrated: true,
+  isSyncing: false,
+  setHasHydrated: (hasHydrated) => set({ hasHydrated }),
+  setIsSyncing: (isSyncing) => set({ isSyncing }),
+  books: [],
+  parsedBooks: {},
+  readingPositions: {},
+  companionThreads: {},
+  playlists: DEFAULT_PLAYLISTS,
+  favouriteBookIds: [],
+  uploadDialogOpen: false,
+  setUploadDialogOpen: (uploadDialogOpen) => set({ uploadDialogOpen }),
+  syncFromServer: (apiBooks, recentProgress) =>
+    set((state) => {
+      const progressByBook = new Map(recentProgress.map((p) => [p.bookId, p]));
+      const nextBooks = apiBooks.map((b) => mapApiBookToAppBook(b, progressByBook.get(b.id)));
+      const nextPositions: Record<string, StoredReadingPosition> = {
+        ...state.readingPositions,
+      };
+
+      for (const prog of recentProgress) {
+        const existing = nextPositions[prog.bookId];
+        nextPositions[prog.bookId] = {
+          bookId: prog.bookId,
+          chapterId: prog.chapterId,
+          textSegmentId: prog.textSegmentId,
+          pageNumber: prog.pageNumber,
+          progressPercentage: prog.progressPercentage,
+          segmentIndex: existing?.segmentIndex ?? 0,
+          furthestSegmentIndex: existing?.furthestSegmentIndex ?? 0,
+          audioOffsetSeconds: prog.audioOffsetSeconds,
+          narratorId: existing?.narratorId ?? "",
+          playbackSpeed: existing?.playbackSpeed ?? 1.0,
+          updatedAt: prog.lastListenedAt,
+        };
+      }
+
+      return {
+        books: nextBooks,
+        readingPositions: nextPositions,
+        hasHydrated: true,
+        isSyncing: false,
+      };
+    }),
+  resetLibrary: () =>
+    set({
+      books: [],
       parsedBooks: {},
       readingPositions: {},
       companionThreads: {},
-      playlists: INITIAL_PLAYLISTS,
-      favouriteBookIds: ["book-little-prince", "book-harry-potter"],
-      uploadDialogOpen: false,
-      setUploadDialogOpen: (uploadDialogOpen) => set({ uploadDialogOpen }),
-      addUploadedBook: (book) =>
-        set((state) => ({
-          books: [{ ...book, isUploaded: true }, ...state.books],
-        })),
-      saveParsedBook: (parsed) =>
-        set((state) => ({
-          parsedBooks: {
-            ...state.parsedBooks,
-            [parsed.bookId]: parsed,
-          },
-        })),
-      saveReadingPosition: (pos) =>
-        set((state) => {
-          const parsed = state.parsedBooks[pos.bookId];
-          const totalSegments = parsed?.segments.length ?? 0;
-          const prevFurthest = state.readingPositions[pos.bookId]?.furthestSegmentIndex ?? 0;
-          const nextFurthest = Math.max(prevFurthest, pos.segmentIndex, pos.furthestSegmentIndex ?? 0);
-          const pct =
-            totalSegments > 0
-              ? Math.min(100, Math.round(((pos.segmentIndex + 1) / totalSegments) * 100))
-              : undefined;
-
-          return {
-            readingPositions: {
-              ...state.readingPositions,
-              [pos.bookId]: {
-                ...pos,
-                furthestSegmentIndex: nextFurthest,
-              },
-            },
-            books:
-              pct !== undefined
-                ? state.books.map((b) =>
-                    b.id === pos.bookId ? { ...b, progressPercentage: pct } : b
-                  )
-                : state.books,
-          };
-        }),
-      setCompanionMessages: (bookId, messages) =>
-        set((state) => {
-          const existing = state.companionThreads[bookId];
-          return {
-            companionThreads: {
-              ...state.companionThreads,
-              [bookId]: {
-                bookId,
-                spoilerProtectionEnabled: existing?.spoilerProtectionEnabled ?? true,
-                messages,
-                updatedAt: new Date().toISOString(),
-              },
-            },
-          };
-        }),
-      setCompanionSpoilerProtection: (bookId, enabled) =>
-        set((state) => {
-          const existing = state.companionThreads[bookId];
-          return {
-            companionThreads: {
-              ...state.companionThreads,
-              [bookId]: {
-                bookId,
-                spoilerProtectionEnabled: enabled,
-                messages: existing?.messages ?? [],
-                updatedAt: new Date().toISOString(),
-              },
-            },
-          };
-        }),
-      clearCompanionThread: (bookId) =>
-        set((state) => {
-          const existing = state.companionThreads[bookId];
-          return {
-            companionThreads: {
-              ...state.companionThreads,
-              [bookId]: {
-                bookId,
-                spoilerProtectionEnabled: existing?.spoilerProtectionEnabled ?? true,
-                messages: [],
-                updatedAt: new Date().toISOString(),
-              },
-            },
-          };
-        }),
-      toggleFavouriteBook: (bookId) =>
-        set((state) => ({
-          favouriteBookIds: state.favouriteBookIds.includes(bookId)
-            ? state.favouriteBookIds.filter((id) => id !== bookId)
-            : [...state.favouriteBookIds, bookId],
-        })),
-      toggleFavouritePlaylist: (playlistId) =>
-        set((state) => ({
-          playlists: state.playlists.map((pl) =>
-            pl.id === playlistId ? { ...pl, isFavourite: !pl.isFavourite } : pl
-          ),
-        })),
-      createPlaylist: (name, description = "Custom listening collection.") => {
-        const created: Playlist = {
-          id: `pl-${Date.now()}`,
-          name: name.trim(),
-          description,
-          coverUrl: "/images/welcome-artwork.jpg",
-          bookIds: [],
-          totalDurationLabel: "0h 00m",
-          isFavourite: false,
-        };
-        set((state) => ({ playlists: [created, ...state.playlists] }));
-        return created;
-      },
-      renamePlaylist: (playlistId, name) =>
-        set((state) => ({
-          playlists: state.playlists.map((pl) =>
-            pl.id === playlistId ? { ...pl, name: name.trim() || pl.name } : pl
-          ),
-        })),
-      deletePlaylist: (playlistId) =>
-        set((state) => ({
-          playlists: state.playlists.filter((pl) => pl.id !== playlistId),
-        })),
-      addBookToPlaylist: (playlistId, bookId) =>
-        set((state) => ({
-          playlists: state.playlists.map((pl) =>
-            pl.id === playlistId && !pl.bookIds.includes(bookId)
-              ? { ...pl, bookIds: [...pl.bookIds, bookId] }
-              : pl
-          ),
-        })),
-      removeBookFromPlaylist: (playlistId, bookId) =>
-        set((state) => ({
-          playlists: state.playlists.map((pl) =>
-            pl.id === playlistId
-              ? { ...pl, bookIds: pl.bookIds.filter((id) => id !== bookId) }
-              : pl
-          ),
-        })),
+      favouriteBookIds: [],
+      hasHydrated: true,
+      isSyncing: false,
     }),
-    {
-      name: "reamora-library-v1",
-      onRehydrateStorage: () => (state) => {
-        state?.setHasHydrated(true);
-      },
-      partialize: (state) => ({
-        books: state.books,
-        parsedBooks: state.parsedBooks,
-        readingPositions: state.readingPositions,
-        companionThreads: state.companionThreads,
-        playlists: state.playlists,
-        favouriteBookIds: state.favouriteBookIds,
-      }),
-    }
-  )
-);
+  addUploadedBook: (book) =>
+    set((state) => ({
+      books: [book, ...state.books.filter((b) => b.id !== book.id)],
+    })),
+  removeBook: (bookId) =>
+    set((state) => {
+      const restParsed = { ...state.parsedBooks };
+      delete restParsed[bookId];
+      const restPositions = { ...state.readingPositions };
+      delete restPositions[bookId];
+      const restThreads = { ...state.companionThreads };
+      delete restThreads[bookId];
 
-/**
- * Helper to resolve readable segments for a book (either Sarvam-parsed PDF or sample mock).
- */
+      return {
+        books: state.books.filter((b) => b.id !== bookId),
+        parsedBooks: restParsed,
+        readingPositions: restPositions,
+        companionThreads: restThreads,
+        favouriteBookIds: state.favouriteBookIds.filter((id) => id !== bookId),
+        playlists: state.playlists.map((pl) => ({
+          ...pl,
+          bookIds: pl.bookIds.filter((id) => id !== bookId),
+        })),
+      };
+    }),
+  saveParsedBook: (parsed) =>
+    set((state) => ({
+      parsedBooks: {
+        ...state.parsedBooks,
+        [parsed.bookId]: parsed,
+      },
+    })),
+  saveReadingPosition: (pos) =>
+    set((state) => {
+      const parsed = state.parsedBooks[pos.bookId];
+      const totalSegments = parsed?.segments.length ?? 0;
+      const prevFurthest = state.readingPositions[pos.bookId]?.furthestSegmentIndex ?? 0;
+      const nextFurthest = Math.max(
+        prevFurthest,
+        pos.segmentIndex,
+        pos.furthestSegmentIndex ?? 0
+      );
+      const computedPct =
+        pos.progressPercentage !== undefined
+          ? Math.round(pos.progressPercentage)
+          : totalSegments > 0
+            ? Math.min(100, Math.round(((pos.segmentIndex + 1) / totalSegments) * 100))
+            : undefined;
+
+      const segmentTitle = parsed?.segments[pos.segmentIndex]?.sectionTitle;
+
+      return {
+        readingPositions: {
+          ...state.readingPositions,
+          [pos.bookId]: {
+            ...pos,
+            furthestSegmentIndex: nextFurthest,
+            ...(computedPct !== undefined ? { progressPercentage: computedPct } : {}),
+          },
+        },
+        books:
+          computedPct !== undefined
+            ? state.books.map((b) =>
+                b.id === pos.bookId
+                  ? {
+                      ...b,
+                      progressPercentage: computedPct,
+                      ...(segmentTitle ? { chapterLabel: segmentTitle } : {}),
+                    }
+                  : b
+              )
+            : state.books,
+      };
+    }),
+  setCompanionConversationId: (bookId, conversationId) =>
+    set((state) => {
+      const existing = state.companionThreads[bookId];
+      return {
+        companionThreads: {
+          ...state.companionThreads,
+          [bookId]: {
+            bookId,
+            conversationId,
+            spoilerProtectionEnabled: existing?.spoilerProtectionEnabled ?? true,
+            messages: existing?.messages ?? [],
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      };
+    }),
+  setCompanionMessages: (bookId, messages) =>
+    set((state) => {
+      const existing = state.companionThreads[bookId];
+      return {
+        companionThreads: {
+          ...state.companionThreads,
+          [bookId]: {
+            bookId,
+            conversationId: existing?.conversationId,
+            spoilerProtectionEnabled: existing?.spoilerProtectionEnabled ?? true,
+            messages,
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      };
+    }),
+  setCompanionSpoilerProtection: (bookId, enabled) =>
+    set((state) => {
+      const existing = state.companionThreads[bookId];
+      return {
+        companionThreads: {
+          ...state.companionThreads,
+          [bookId]: {
+            bookId,
+            conversationId: existing?.conversationId,
+            spoilerProtectionEnabled: enabled,
+            messages: existing?.messages ?? [],
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      };
+    }),
+  clearCompanionThread: (bookId) =>
+    set((state) => {
+      const existing = state.companionThreads[bookId];
+      return {
+        companionThreads: {
+          ...state.companionThreads,
+          [bookId]: {
+            bookId,
+            conversationId: undefined,
+            spoilerProtectionEnabled: existing?.spoilerProtectionEnabled ?? true,
+            messages: [],
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      };
+    }),
+  toggleFavouriteBook: (bookId) =>
+    set((state) => ({
+      favouriteBookIds: state.favouriteBookIds.includes(bookId)
+        ? state.favouriteBookIds.filter((id) => id !== bookId)
+        : [...state.favouriteBookIds, bookId],
+    })),
+  toggleFavouritePlaylist: (playlistId) =>
+    set((state) => ({
+      playlists: state.playlists.map((pl) =>
+        pl.id === playlistId ? { ...pl, isFavourite: !pl.isFavourite } : pl
+      ),
+    })),
+  createPlaylist: (name, description = "Custom listening collection.") => {
+    const created: Playlist = {
+      id: `pl-${Date.now()}`,
+      name: name.trim(),
+      description,
+      coverUrl: "/images/welcome-artwork.jpg",
+      bookIds: [],
+      totalDurationLabel: "Queue",
+      isFavourite: false,
+    };
+    set((state) => ({ playlists: [created, ...state.playlists] }));
+    return created;
+  },
+  renamePlaylist: (playlistId, name) =>
+    set((state) => ({
+      playlists: state.playlists.map((pl) =>
+        pl.id === playlistId ? { ...pl, name: name.trim() || pl.name } : pl
+      ),
+    })),
+  deletePlaylist: (playlistId) =>
+    set((state) => ({
+      playlists: state.playlists.filter((pl) => pl.id !== playlistId),
+    })),
+  addBookToPlaylist: (playlistId, bookId) =>
+    set((state) => ({
+      playlists: state.playlists.map((pl) =>
+        pl.id === playlistId && !pl.bookIds.includes(bookId)
+          ? { ...pl, bookIds: [...pl.bookIds, bookId] }
+          : pl
+      ),
+    })),
+  removeBookFromPlaylist: (playlistId, bookId) =>
+    set((state) => ({
+      playlists: state.playlists.map((pl) =>
+        pl.id === playlistId
+          ? { ...pl, bookIds: pl.bookIds.filter((id) => id !== bookId) }
+          : pl
+      ),
+    })),
+}));
+
 export function getReadableSegmentsForBook(
   bookId: string,
   parsedBooks: Record<string, StoredParsedBook>,
@@ -412,15 +388,5 @@ export function getReadableSegmentsForBook(
 
   const book = books.find((b) => b.id === bookId);
   if (!book) return [];
-
-  // Fallback sample segments for pre-seeded mock library books
-  return mockTextSegments.slice(0, 4).map((seg, idx) => ({
-    id: `${bookId}-sample-${idx}`,
-    index: idx,
-    sectionIndex: 1,
-    sectionTitle: book.chapterLabel || "Chapter 1",
-    pageNumber: idx + 1,
-    type: "paragraph" as const,
-    text: seg.text,
-  }));
+  return [];
 }

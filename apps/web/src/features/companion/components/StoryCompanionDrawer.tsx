@@ -3,12 +3,14 @@
 import {
   AlertCircle,
   Loader2,
+  Pause,
   RotateCcw,
   Send,
   Shield,
   ShieldOff,
   Sparkles,
   Trash2,
+  Volume2,
 } from "lucide-react";
 import { useState, type FormEvent, type KeyboardEvent } from "react";
 import { Button } from "@/components/ui/button";
@@ -49,15 +51,18 @@ export function StoryCompanionDrawer({
   const {
     messages,
     spoilerProtectionEnabled,
+    spoilerMeta,
     isStreaming,
     streamingContent,
     errorMessage,
     lastFailedQuestion,
-    embeddingRecord,
     furthestSegmentIndex,
+    companionVoiceName,
+    playingMessageId,
+    loadingAudioMessageId,
     sendQuestion,
+    speakMessage,
     retryLast,
-    retryEmbeddings,
     toggleSpoilerProtection,
     clearConversation,
   } = useStoryCompanion({
@@ -119,31 +124,15 @@ export function StoryCompanionDrawer({
           </div>
 
           <p className="mt-1 truncate text-xs text-muted-foreground">
-            {bookTitle} · {currentSection}
+            {bookTitle} · {currentSection} · Voice: {companionVoiceName}
           </p>
 
-          {embeddingRecord && embeddingRecord.status !== "idle" && (
-            <div className="mt-1.5 flex items-center justify-between text-[11px] text-muted-foreground">
-              <span>
-                {embeddingRecord.status === "indexing" &&
-                  `Indexing book (${embeddingRecord.embeddedCount}/${embeddingRecord.totalCount} passages)...`}
-                {embeddingRecord.status === "ready" &&
-                  `Entire book indexed · ${embeddingRecord.embeddedCount}/${embeddingRecord.totalCount} passages indexed`}
-                {embeddingRecord.status === "partial" &&
-                  `Partially indexed · ${embeddingRecord.embeddedCount}/${embeddingRecord.totalCount} passages`}
-                {embeddingRecord.status === "error" &&
-                  `Indexing failed (${embeddingRecord.embeddedCount}/${embeddingRecord.totalCount} passages)`}
-              </span>
-              {(embeddingRecord.status === "partial" || embeddingRecord.status === "error") && (
-                <button
-                  type="button"
-                  onClick={retryEmbeddings}
-                  className="font-medium text-primary hover:underline"
-                >
-                  Retry Index
-                </button>
-              )}
-            </div>
+          {spoilerMeta && (
+            <p className="mt-1 text-[11px] text-muted-foreground">
+              Retrieval: {spoilerMeta.retrievalMode} · Eligible up to Segment{" "}
+              {Math.max(1, spoilerMeta.permittedMaxSegmentIndex + 1)} of{" "}
+              {Math.max(1, spoilerMeta.totalSegments)}
+            </p>
           )}
 
           {/* Spoiler Protection Control */}
@@ -160,7 +149,7 @@ export function StoryCompanionDrawer({
                 </p>
                 <p className="text-[11px] text-muted-foreground">
                   {spoilerProtectionEnabled
-                    ? `Available reading range: Segment 1–${furthestSegmentIndex + 1} of ${segments.length}`
+                    ? `Server-enforced limit: Segment 1–${furthestSegmentIndex + 1} of ${segments.length}`
                     : `Full book accessible (Segments 1–${segments.length})`}
                 </p>
               </div>
@@ -193,8 +182,8 @@ export function StoryCompanionDrawer({
                   Ask anything about what you&apos;re reading
                 </p>
                 <p className="text-xs leading-relaxed text-muted-foreground">
-                  Powered by Sarvam 105B with context grounded in your uploaded book and reading
-                  progress.
+                  Powered by Sarvam 105B with PostgreSQL pgvector RAG scoped to your reading
+                  progress and Bulbul companion voice ({companionVoiceName}).
                 </p>
               </div>
 
@@ -213,26 +202,60 @@ export function StoryCompanionDrawer({
             </div>
           ) : (
             <div className="space-y-3.5">
-              {messages.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={cn(
-                    "flex flex-col",
-                    msg.role === "user" ? "items-end" : "items-start"
-                  )}
-                >
+              {messages.map((msg) => {
+                const isMsgPlaying = playingMessageId === msg.id;
+                const isMsgLoadingAudio = loadingAudioMessageId === msg.id;
+
+                return (
                   <div
+                    key={msg.id}
                     className={cn(
-                      "max-w-[88%] rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap",
-                      msg.role === "user"
-                        ? "bg-secondary text-foreground"
-                        : "border border-border bg-card text-foreground"
+                      "flex flex-col gap-1",
+                      msg.role === "user" ? "items-end" : "items-start"
                     )}
                   >
-                    {msg.content}
+                    <div
+                      className={cn(
+                        "max-w-[88%] rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap",
+                        msg.role === "user"
+                          ? "bg-secondary text-foreground"
+                          : "border border-border bg-card text-foreground"
+                      )}
+                    >
+                      {msg.content}
+                    </div>
+
+                    {msg.role === "assistant" && (
+                      <button
+                        type="button"
+                        onClick={() => void speakMessage(msg)}
+                        disabled={isMsgLoadingAudio}
+                        aria-label={
+                          isMsgPlaying
+                            ? "Stop companion voice playback"
+                            : `Listen with ${companionVoiceName}`
+                        }
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                      >
+                        {isMsgLoadingAudio ? (
+                          <Loader2 className="h-3 w-3 animate-spin text-primary" />
+                        ) : isMsgPlaying ? (
+                          <Pause className="h-3 w-3 text-primary" />
+                        ) : (
+                          <Volume2 className="h-3 w-3 text-primary" />
+                        )}
+                        <span>
+                          {isMsgLoadingAudio
+                            ? "Generating voice..."
+                            : isMsgPlaying
+                              ? "Stop Voice"
+                              : `Listen (${companionVoiceName})`}
+                        </span>
+                      </button>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
 
               {isStreaming && (
                 <div className="flex flex-col items-start">
@@ -277,10 +300,7 @@ export function StoryCompanionDrawer({
         </ScrollArea>
 
         {/* Input Form */}
-        <form
-          onSubmit={handleSubmit}
-          className="border-t border-border bg-card px-4 py-3"
-        >
+        <form onSubmit={handleSubmit} className="border-t border-border bg-card px-4 py-3">
           <div className="flex items-end gap-2">
             <textarea
               rows={2}

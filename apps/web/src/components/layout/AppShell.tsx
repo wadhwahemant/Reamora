@@ -1,8 +1,9 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
+import { AuthGuard } from "@/components/shared/auth-session-provider";
 import { UploadDialog } from "@/features/dashboard/components/UploadDialog";
-import { useLibraryStore, useSettingsStore } from "@/stores";
+import { useAuthStore, useLibraryStore, useSettingsStore } from "@/stores";
 import { AudioPlayer } from "./AudioPlayer";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
@@ -23,8 +24,12 @@ export function AppShell({
   const [localSearch, setLocalSearch] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
+  const user = useAuthStore((s) => s.user);
   const { uploadDialogOpen, setUploadDialogOpen, addUploadedBook } = useLibraryStore();
   const { displayName, email, theme, setTheme } = useSettingsStore();
+
+  const resolvedName = user?.displayName || displayName;
+  const resolvedEmail = user?.email || email;
 
   const effectiveSearch = onSearchChange ? searchQuery : localSearch;
   const handleSearch = onSearchChange ?? setLocalSearch;
@@ -36,47 +41,49 @@ export function AppShell({
   };
 
   return (
-    <div className="flex min-h-screen bg-background text-foreground">
-      <Sidebar userName={displayName} userEmail={email} />
+    <AuthGuard>
+      <div className="flex min-h-screen bg-background text-foreground">
+        <Sidebar userName={resolvedName} userEmail={resolvedEmail} />
 
-      <div className="relative flex min-w-0 flex-1 flex-col">
-        <Topbar
-          searchQuery={effectiveSearch}
-          onSearchChange={handleSearch}
-          isDark={isDark}
-          onToggleTheme={handleToggleTheme}
-          activeItemId=""
-          onSelectNav={() => setMobileMenuOpen(false)}
-          mobileMenuOpen={mobileMenuOpen}
-          onMobileMenuOpenChange={setMobileMenuOpen}
-          userName={displayName}
-          userEmail={email}
-        />
+        <div className="relative flex min-w-0 flex-1 flex-col">
+          <Topbar
+            searchQuery={effectiveSearch}
+            onSearchChange={handleSearch}
+            isDark={isDark}
+            onToggleTheme={handleToggleTheme}
+            activeItemId=""
+            onSelectNav={() => setMobileMenuOpen(false)}
+            mobileMenuOpen={mobileMenuOpen}
+            onMobileMenuOpenChange={setMobileMenuOpen}
+            userName={resolvedName}
+            userEmail={resolvedEmail}
+          />
 
-        <main className="mx-auto w-full max-w-[var(--reamora-layout-max-width)] flex-1 px-5 pb-10 pt-2 sm:px-8 lg:px-12">
-          {children}
-        </main>
+          <main className="mx-auto w-full max-w-[var(--reamora-layout-max-width)] flex-1 px-5 pb-10 pt-2 sm:px-8 lg:px-12">
+            {children}
+          </main>
 
-        {showAudioPlayer && <AudioPlayer onOpenUpload={() => setUploadDialogOpen(true)} />}
+          {showAudioPlayer && <AudioPlayer onOpenUpload={() => setUploadDialogOpen(true)} />}
 
-        <UploadDialog
-          open={uploadDialogOpen}
-          onOpenChange={setUploadDialogOpen}
-          onBookUploaded={(item) =>
-            addUploadedBook({
-              id: item.id,
-              title: item.title,
-              author: item.author,
-              genre: "Uploaded",
-              coverUrl: item.coverUrl,
-              progressPercentage: item.progressPercentage,
-              chapterLabel: item.chapterLabel,
-              durationSeconds: 3600,
-              isUploaded: true,
-            })
-          }
-        />
+          <UploadDialog
+            open={uploadDialogOpen}
+            onOpenChange={setUploadDialogOpen}
+            onBookUploaded={(item) =>
+              addUploadedBook({
+                id: item.id,
+                title: item.title,
+                author: item.author,
+                genre: "Uploaded",
+                coverUrl: item.coverUrl,
+                progressPercentage: item.progressPercentage,
+                chapterLabel: item.chapterLabel,
+                durationSeconds: 3600,
+                isUploaded: true,
+              })
+            }
+          />
+        </div>
       </div>
-    </div>
+    </AuthGuard>
   );
 }

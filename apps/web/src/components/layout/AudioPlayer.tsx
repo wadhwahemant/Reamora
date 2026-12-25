@@ -15,9 +15,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Slider } from "@/components/ui/slider";
 import { PLAYBACK_SPEED_OPTIONS, ROUTES } from "@/constants";
-import { NARRATORS_MOCK } from "@/features/narrators";
-import { base64ToAudioObjectUrl } from "@/lib/audio";
+import { getNarratorProfileById } from "@/features/narrators";
 import { formatDuration } from "@/lib/formatters";
+import { services } from "@/services";
 import {
   getReadableSegmentsForBook,
   useLibraryStore,
@@ -58,28 +58,45 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
 
   const currentBook = books.find((b) => b.id === activeBookId) ?? books[0];
   const chapterLabel = activeChapterId || currentBook?.chapterLabel || "Chapter 1";
-  const currentNarrator =
-    NARRATORS_MOCK.find((n) => n.id === defaultNarratorId) ?? NARRATORS_MOCK[0];
+  const currentNarrator = getNarratorProfileById(defaultNarratorId);
 
   // Sync audio playbackRate and volume
   useEffect(() => {
     if (audioRef.current) {
-      audioRef.current.playbackRate = playbackSpeed;
+      audioRef.current.playbackRate = Number.isFinite(playbackSpeed) ? playbackSpeed : 1.0;
     }
   }, [playbackSpeed]);
 
   useEffect(() => {
     if (audioRef.current) {
-      audioRef.current.volume = isMuted ? 0 : volume;
+      const safeVol = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
+      audioRef.current.volume = isMuted ? 0 : safeVol;
     }
   }, [volume, isMuted]);
 
   const playBookFirstSegment = useCallback(
     async (bookId: string) => {
-      const segments = getReadableSegmentsForBook(bookId, parsedBooks, books);
+      let segments = getReadableSegmentsForBook(bookId, parsedBooks, books);
+      if (segments.length === 0) {
+        try {
+          const remoteSegs = await services.library.getBookSegments(bookId);
+          segments = remoteSegs.map((seg, idx) => ({
+            id: seg.id,
+            index: seg.segmentIndex ?? idx,
+            sectionIndex: 1,
+            sectionTitle: currentBook?.chapterLabel || "Chapter 1",
+            pageNumber: seg.pageNumber ?? 1,
+            type: "paragraph" as const,
+            text: seg.text,
+          }));
+        } catch {
+          // Handled cleanly below
+        }
+      }
+
       const firstSeg = segments[0];
       if (!firstSeg) {
-        toast.error("No readable text found for this book.");
+        toast.error("Open the Book Player or upload a parsed PDF to start listening.");
         setIsPlaying(false);
         return;
       }
@@ -88,33 +105,38 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
       const controller = new AbortController();
       abortRef.current = controller;
 
-      const cacheKey = `${bookId}:${firstSeg.id}:${currentNarrator.id}`;
-      let objectUrl = cacheRef.current.get(cacheKey);
+      const cacheKey = `${bookId}:${firstSeg.id}:${currentNarrator.dbId}`;
+      let audioUrl = cacheRef.current.get(cacheKey);
 
-      if (!objectUrl) {
+      if (!audioUrl) {
         setIsGenerating(true);
         try {
-          const response = await fetch("/api/sarvam/tts", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              text: firstSeg.text,
-              language_code: currentNarrator.languageCode,
-              speaker: currentNarrator.sarvamSpeaker,
-            }),
-            signal: controller.signal,
-          });
+          const isUuid = (val: string) =>
+            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
 
-          if (!response.ok) {
-            const err = (await response.json().catch(() => ({}))) as {
-              error?: { message?: string };
-            };
-            throw new Error(err.error?.message || `Narration failed (${response.status}).`);
+          if (isUuid(bookId) && isUuid(firstSeg.id)) {
+            const generated = await services.library.generateSegmentNarration(
+              bookId,
+              {
+                textSegmentId: firstSeg.id,
+                narratorId: currentNarrator.dbId,
+                speed: playbackSpeed,
+              },
+              controller.signal
+            );
+            audioUrl = generated.audioUrl ?? undefined;
+          } else {
+            const preview = await services.narrators.generatePreview(currentNarrator.dbId, {
+              text: firstSeg.text.slice(0, 595),
+              languageCode: currentNarrator.languageCode,
+            });
+            audioUrl = preview.audioUrl;
           }
 
-          const data = (await response.json()) as { audioBase64: string; mimeType: string };
-          objectUrl = base64ToAudioObjectUrl(data.audioBase64, data.mimeType || "audio/mpeg");
-          cacheRef.current.set(cacheKey, objectUrl);
+          if (!audioUrl) {
+            throw new Error("Server narration did not return an audio playback URL.");
+          }
+          cacheRef.current.set(cacheKey, audioUrl);
         } catch (err) {
           if (err instanceof DOMException && err.name === "AbortError") return;
           setIsPlaying(false);
@@ -131,7 +153,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
       if (controller.signal.aborted || !audioRef.current) return;
       const audio = audioRef.current;
       audio.pause();
-      audio.src = objectUrl;
+      audio.src = audioUrl;
       audio.load();
       audio.playbackRate = playbackSpeed;
       audio.volume = isMuted ? 0 : volume;
@@ -144,7 +166,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
         toast.error(err instanceof Error ? err.message : "Audio playback failed.");
       }
     },
-    [parsedBooks, books, currentNarrator, playbackSpeed, isMuted, volume, setIsPlaying]
+    [parsedBooks, books, currentBook?.chapterLabel, currentNarrator, playbackSpeed, isMuted, volume, setIsPlaying]
   );
 
   // Trigger real Sarvam playback when store's isPlaying is set externally (e.g. clicking Play on a book card)
@@ -305,14 +327,14 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
           <div className="flex flex-1 items-center gap-2.5">
             <Slider
               aria-label="Playback position"
-              value={[Math.min(currentTime, safeDuration)]}
+              value={[Math.min(Number.isFinite(currentTime) ? currentTime : 0, safeDuration)]}
               min={0}
               max={safeDuration}
               step={0.5}
               disabled={duration <= 0}
               onValueChange={(val) => {
                 const next = Array.isArray(val) ? val[0] : val;
-                if (audioRef.current && typeof next === "number") {
+                if (audioRef.current && typeof next === "number" && Number.isFinite(next)) {
                   audioRef.current.currentTime = next;
                   setCurrentTime(next);
                 }
@@ -351,13 +373,15 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
             </button>
             <Slider
               aria-label="Volume"
-              value={[isMuted ? 0 : Math.round(volume * 100)]}
+              value={[isMuted || !Number.isFinite(volume) ? 0 : Math.round(volume * 100)]}
               min={0}
               max={100}
               step={5}
               onValueChange={(val) => {
                 const next = Array.isArray(val) ? val[0] : val;
-                setVolume((next ?? 70) / 100);
+                if (typeof next === "number" && Number.isFinite(next)) {
+                  setVolume(next / 100);
+                }
               }}
               className="w-16"
             />

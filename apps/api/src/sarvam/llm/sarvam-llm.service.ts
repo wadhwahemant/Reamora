@@ -1,0 +1,173 @@
+import { BadGatewayException, Injectable } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import { SarvamHttpService } from '../sarvam-http.service.js';
+import type {
+  SarvamLlmCompletionInput,
+  SarvamLlmCompletionResult,
+} from '../sarvam.types.js';
+
+interface ChatCompletionsResponse {
+  model?: string;
+  choices?: Array<{
+    message?: {
+      role?: string;
+      content?: string | null;
+    };
+    delta?: {
+      content?: string | null;
+    };
+  }>;
+  usage?: {
+    prompt_tokens?: number;
+    completion_tokens?: number;
+    total_tokens?: number;
+  };
+}
+
+export interface StreamCompletionHandle {
+  model: string;
+  stream: AsyncIterable<string>;
+}
+
+@Injectable()
+export class SarvamLlmService {
+  constructor(
+    private readonly sarvamHttp: SarvamHttpService,
+    private readonly configService: ConfigService,
+  ) {}
+
+  getDefaultModel(): string {
+    return this.configService.get<string>('SARVAM_LLM_MODEL') ?? 'sarvam-105b';
+  }
+
+  async generateCompletion(
+    input: SarvamLlmCompletionInput,
+  ): Promise<SarvamLlmCompletionResult> {
+    const model = input.model ?? this.getDefaultModel();
+    const startedAt = Date.now();
+
+    try {
+      const response = await this.sarvamHttp.postJson<ChatCompletionsResponse>(
+        '/v2/chat/completions',
+        {
+          model,
+          messages: input.messages,
+          temperature: input.temperature ?? 0.5,
+          ...(input.maxTokens ? { max_tokens: input.maxTokens } : {}),
+          stream: false,
+        },
+      );
+
+      const content = response.choices?.[0]?.message?.content?.trim();
+      if (!content) {
+        throw new BadGatewayException({
+          code: 'SARVAM_EMPTY_COMPLETION',
+          message: 'Sarvam LLM returned an empty completion.',
+        });
+      }
+
+      const latencyMs = Date.now() - startedAt;
+      await this.sarvamHttp.recordAiLog({
+        userId: input.userId,
+        bookId: input.bookId,
+        feature: 'COMPANION_CHAT',
+        model: response.model ?? model,
+        status: 'SUCCESS',
+        inputUnits: response.usage?.prompt_tokens ?? undefined,
+        outputUnits: response.usage?.completion_tokens ?? undefined,
+        latencyMs,
+        metadata: {
+          totalTokens: response.usage?.total_tokens ?? null,
+        },
+      });
+
+      return {
+        content,
+        model: response.model ?? model,
+        promptTokens: response.usage?.prompt_tokens ?? null,
+        completionTokens: response.usage?.completion_tokens ?? null,
+        totalTokens: response.usage?.total_tokens ?? null,
+        latencyMs,
+      };
+    } catch (error) {
+      await this.sarvamHttp.recordAiLog({
+        userId: input.userId,
+        bookId: input.bookId,
+        feature: 'COMPANION_CHAT',
+        model,
+        status: 'FAILED',
+        latencyMs: Date.now() - startedAt,
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+  }
+
+  async streamCompletion(input: SarvamLlmCompletionInput): Promise<StreamCompletionHandle> {
+    const model = input.model ?? this.getDefaultModel();
+    const response = await this.sarvamHttp.postJsonStream('/v2/chat/completions', {
+      model,
+      messages: input.messages,
+      temperature: input.temperature ?? 0.5,
+      ...(input.maxTokens ? { max_tokens: input.maxTokens } : {}),
+      stream: true,
+    });
+
+    const streamBody = response.body;
+    if (!streamBody) {
+      throw new BadGatewayException({
+        code: 'SARVAM_STREAM_UNAVAILABLE',
+        message: 'Sarvam LLM did not return a readable stream.',
+      });
+    }
+
+    async function* iterateTokens(
+      readable: NonNullable<typeof streamBody>,
+    ): AsyncGenerator<string> {
+      const reader = readable.getReader();
+      const decoder = new TextDecoder();
+      let buffer = '';
+
+      try {
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) {
+            break;
+          }
+
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split(/\r?\n/);
+          buffer = lines.pop() ?? '';
+
+          for (const rawLine of lines) {
+            const line = rawLine.trim();
+            if (!line || !line.startsWith('data:')) {
+              continue;
+            }
+            const data = line.slice(5).trim();
+            if (data === '[DONE]') {
+              return;
+            }
+            try {
+              const parsed = JSON.parse(data) as ChatCompletionsResponse;
+              const delta =
+                parsed.choices?.[0]?.delta?.content ?? parsed.choices?.[0]?.message?.content;
+              if (typeof delta === 'string' && delta.length > 0) {
+                yield delta;
+              }
+            } catch {
+              // Ignore malformed heartbeat/comment chunks from upstream SSE
+            }
+          }
+        }
+      } finally {
+        reader.releaseLock();
+      }
+    }
+
+    return {
+      model,
+      stream: iterateTokens(streamBody),
+    };
+  }
+}
