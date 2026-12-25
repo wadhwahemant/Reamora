@@ -3,8 +3,8 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -14,7 +14,9 @@ import { Input } from "@/components/ui/input";
 import { ROUTES } from "@/constants";
 import { getSupabaseAccessToken } from "@/lib/supabase/client";
 import { services } from "@/services";
+import { useAuthStore } from "@/stores";
 import { AuthCardShell } from "./AuthCardShell";
+import { GoogleAuthButton } from "./GoogleAuthButton";
 
 const signupSchema = z.object({
   displayName: z.string().trim().min(2, "Display name must be at least 2 characters.").max(100),
@@ -24,10 +26,26 @@ const signupSchema = z.object({
 
 type SignupFormValues = z.infer<typeof signupSchema>;
 
+function sanitizeNextPath(nextParam: string | null): string {
+  return nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+    ? nextParam
+    : ROUTES.APP_HOME;
+}
+
 export function SignupView() {
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const { isAuthenticated, hasCheckedSession } = useAuthStore();
   const [serverError, setServerError] = useState<string | null>(null);
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
+
+  const safeNext = sanitizeNextPath(searchParams.get("next"));
+
+  useEffect(() => {
+    if (hasCheckedSession && isAuthenticated) {
+      router.replace(safeNext);
+    }
+  }, [hasCheckedSession, isAuthenticated, router, safeNext]);
 
   const {
     register,
@@ -94,7 +112,7 @@ export function SignupView() {
           </Link>
         </div>
       ) : (
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <div className="space-y-4">
           {serverError && (
             <div
               role="alert"
@@ -104,6 +122,18 @@ export function SignupView() {
               <span>{serverError}</span>
             </div>
           )}
+
+          <GoogleAuthButton nextPath={safeNext} disabled={isSubmitting} />
+
+          <div className="relative flex items-center py-1">
+            <div className="flex-grow border-t border-border" />
+            <span className="mx-3 shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+              or sign up with email
+            </span>
+            <div className="flex-grow border-t border-border" />
+          </div>
+
+          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
 
           <div className="space-y-1.5">
             <label htmlFor="signup-name" className="text-xs font-medium text-foreground">
@@ -167,7 +197,8 @@ export function SignupView() {
               <span>Create account</span>
             )}
           </Button>
-        </form>
+          </form>
+        </div>
       )}
     </AuthCardShell>
   );

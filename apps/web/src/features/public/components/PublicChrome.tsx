@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Logo } from "@/components/shared/Logo";
+import { ReamoraFooter } from "@/components/shared/ReamoraFooter";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { ROUTES } from "@/constants";
 import { useAuthStore } from "@/stores";
 
@@ -29,7 +31,9 @@ export function PublicHeader() {
           </Link>
         </nav>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2.5 sm:gap-3">
+          <ThemeToggle />
+
           {hasCheckedSession && isAuthenticated ? (
             <Link
               href={ROUTES.APP_HOME}
@@ -61,31 +65,5 @@ export function PublicHeader() {
 }
 
 export function PublicFooter() {
-  return (
-    <footer className="border-t border-border bg-card/60">
-      <div className="mx-auto flex max-w-[1160px] flex-col items-start justify-between gap-4 px-5 py-8 sm:flex-row sm:items-center sm:px-8">
-        <div className="space-y-1">
-          <Logo compact />
-          <p className="font-serif text-sm italic text-muted-foreground">
-            Listen to more. Remember more.
-          </p>
-        </div>
-
-        <div className="flex flex-wrap items-center gap-6 text-xs text-muted-foreground">
-          <Link href={ROUTES.FEATURES} className="hover:text-foreground">
-            Features
-          </Link>
-          <Link href={ROUTES.ABOUT} className="hover:text-foreground">
-            About Reamora
-          </Link>
-          <Link href={ROUTES.LOGIN} className="hover:text-foreground">
-            Sign In
-          </Link>
-          <Link href={ROUTES.SIGNUP} className="hover:text-foreground">
-            Create Account
-          </Link>
-        </div>
-      </div>
-    </footer>
-  );
+  return <ReamoraFooter />;
 }

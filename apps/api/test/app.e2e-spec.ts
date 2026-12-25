@@ -169,6 +169,13 @@ describe('Reamora API (e2e)', () => {
         displayName: 'Aryan',
         avatarUrl: null,
       }),
+      findFirst: vi.fn().mockResolvedValue({
+        id: userId,
+        email: 'aryan@reamora.app',
+        displayName: 'Aryan',
+        avatarUrl: null,
+        googleId: null,
+      }),
     },
     userPreference: {
       upsert: vi.fn().mockResolvedValue(mockPrefsRow),
@@ -221,12 +228,12 @@ describe('Reamora API (e2e)', () => {
     message: {
       create: vi
         .fn()
-        .mockImplementation(async ({ data }: { data: { role: 'USER' | 'ASSISTANT'; content: string } }) => ({
+        .mockImplementation(async ({ data }: { data: { role: 'USER' | 'ASSISTANT'; content: string; inputType?: 'TEXT' | 'VOICE' } }) => ({
           id: data.role === 'USER' ? userMessageId : assistantMessageId,
           conversationId,
           role: data.role,
           content: data.content,
-          inputType: 'TEXT',
+          inputType: data.inputType ?? 'TEXT',
           audioStorageKey: null,
           modelProvider: data.role === 'ASSISTANT' ? 'SARVAM' : null,
           modelName: data.role === 'ASSISTANT' ? 'sarvam-105b' : null,
@@ -277,6 +284,43 @@ describe('Reamora API (e2e)', () => {
     readingProgress: {
       findUnique: vi.fn().mockResolvedValue(null),
       upsert: vi.fn().mockResolvedValue(mockProgressRow),
+    },
+    voiceConversationAccess: {
+      findFirst: vi.fn().mockResolvedValue({
+        id: 'a1110000-0000-4000-8000-000000000001',
+        email: 'aryan@reamora.app',
+        userId,
+        accessRole: 'DEVELOPER',
+        planCode: 'DEV_TEAM',
+        status: 'ACTIVE',
+        expiresAt: null,
+      }),
+      update: vi.fn().mockResolvedValue({}),
+      upsert: vi.fn().mockResolvedValue({}),
+    },
+    voiceConversationSession: {
+      create: vi.fn().mockResolvedValue({
+        id: '77777777-7777-4777-8777-777777777777',
+        userId,
+        bookId,
+        openingSummary: 'Started live session around Chapter 1.',
+        languageCode: 'en-IN',
+        spoilerPermission: false,
+        turnCount: 0,
+        createdAt: now,
+      }),
+      findFirst: vi.fn().mockResolvedValue({
+        id: '77777777-7777-4777-8777-777777777777',
+        userId,
+        bookId,
+        openingSummary: 'Started live session around Chapter 1.',
+        spoilerPermission: false,
+        book: { id: bookId, title: mockBookRow.title, author: mockBookRow.author, language: 'en-IN' },
+      }),
+      update: vi.fn().mockResolvedValue({
+        id: '77777777-7777-4777-8777-777777777777',
+        turnCount: 1,
+      }),
     },
     $transaction: vi.fn(async (input: unknown) => {
       if (Array.isArray(input)) {
@@ -342,6 +386,9 @@ describe('Reamora API (e2e)', () => {
   beforeAll(async () => {
     process.env.SUPABASE_JWT_SECRET = jwtSecret;
     process.env.SUPABASE_URL = '';
+    process.env.GOOGLE_CLIENT_ID = 'e2e-google-client-id.apps.googleusercontent.com';
+    process.env.GOOGLE_CLIENT_SECRET = 'e2e-google-client-secret';
+    process.env.GOOGLE_CALLBACK_URL = 'http://localhost:5000/api/v1/auth/google/callback';
 
     authToken = await new SignJWT({
       email: 'aryan@reamora.app',
@@ -419,6 +466,7 @@ describe('Reamora API (e2e)', () => {
         transcribeAudio: vi.fn().mockResolvedValue({
           transcript: 'Who drew the elephant inside the boa constrictor?',
           languageCode: 'en-IN',
+          languageProbability: 0.99,
           mode: 'transcribe',
           model: 'saaras:v4',
           requestId: 'req-stt-1',
@@ -508,6 +556,60 @@ describe('Reamora API (e2e)', () => {
           displayName: 'Aryan',
           avatarUrl: null,
         });
+      });
+  });
+
+  it('supports Google OAuth initiation, CSRF callback protection, HTTP-only cookie auth, and logout', async () => {
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/providers')
+      .expect(200)
+      .expect((res) => {
+        expect(res.body.success).toBe(true);
+        expect(res.body.data).toEqual({
+          email: true,
+          google: true,
+        });
+      });
+
+    const initRes = await request(app.getHttpServer())
+      .get('/api/v1/auth/google?next=/library')
+      .expect(302);
+
+    const location = initRes.headers['location'];
+    expect(typeof location).toBe('string');
+    expect(location).toContain('https://accounts.google.com/o/oauth2/v2/auth');
+    expect(location).toContain('client_id=e2e-google-client-id.apps.googleusercontent.com');
+
+    const setCookies = initRes.headers['set-cookie'] as unknown as string[];
+    const stateCookie = setCookies.find((c) => c.startsWith('reamora_oauth_state='));
+    expect(stateCookie).toBeTruthy();
+    expect(stateCookie).toContain('HttpOnly');
+
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/google/callback?code=fake&state=wrong-state')
+      .set('Cookie', [stateCookie!])
+      .expect(302)
+      .expect((res) => {
+        expect(res.headers['location']).toContain('/login?error=');
+      });
+
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', [`reamora_access_token=${authToken}`])
+      .expect(200)
+      .expect((res) => {
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.id).toBe(userId);
+      });
+
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .expect(200)
+      .expect((res) => {
+        expect(res.body.success).toBe(true);
+        expect(res.body.data).toEqual({ signedOut: true });
+        const cleared = res.headers['set-cookie'] as unknown as string[];
+        expect(cleared.some((c) => c.startsWith('reamora_access_token=;'))).toBe(true);
       });
   });
 
@@ -773,6 +875,76 @@ describe('Reamora API (e2e)', () => {
 
   it('Extended Sarvam AI endpoints: Saaras STT, Dictate, Mayura Translate, Prism, and Voice Agents', async () => {
     await request(app.getHttpServer())
+      .post('/api/v1/speech/transcribe')
+      .attach('file', Buffer.from('RIFF-MOCK-WAV'), {
+        filename: 'query.wav',
+        contentType: 'audio/wav',
+      })
+      .expect(401);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/speech/transcribe')
+      .set('Authorization', `Bearer ${authToken}`)
+      .attach('file', Buffer.alloc(0), {
+        filename: 'empty.wav',
+        contentType: 'audio/wav',
+      })
+      .expect(400)
+      .expect((res) => {
+        expect(res.body.success).toBe(false);
+        expect(res.body.error.code).toBe('EMPTY_AUDIO_FILE');
+      });
+
+    await request(app.getHttpServer())
+      .post('/api/v1/speech/transcribe')
+      .set('Authorization', `Bearer ${authToken}`)
+      .attach('file', Buffer.from('not audio content'), {
+        filename: 'notes.txt',
+        contentType: 'text/plain',
+      })
+      .expect(415)
+      .expect((res) => {
+        expect(res.body.success).toBe(false);
+        expect(res.body.error.code).toBe('UNSUPPORTED_AUDIO_FORMAT');
+      });
+
+    let transcribedText = '';
+    await request(app.getHttpServer())
+      .post('/api/v1/speech/transcribe')
+      .set('Authorization', `Bearer ${authToken}`)
+      .attach('file', Buffer.from('RIFF-MOCK-WAV'), {
+        filename: 'query.wav',
+        contentType: 'audio/wav',
+      })
+      .field('mode', 'transcribe')
+      .expect(200)
+      .expect((res) => {
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.transcript).toBe(
+          'Who drew the elephant inside the boa constrictor?',
+        );
+        expect(res.body.data.language_code).toBe('en-IN');
+        expect(res.body.data.model).toBe('saaras:v4');
+        transcribedText = res.body.data.transcript as string;
+      });
+
+    // Feed transcribed speech directly into the existing Story Companion endpoint
+    await request(app.getHttpServer())
+      .post(`/api/v1/conversations/${conversationId}/messages`)
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({
+        content: transcribedText,
+        inputType: 'VOICE',
+        responseMode: 'TEXT',
+      })
+      .expect(200)
+      .expect((res) => {
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.userMessage.inputType).toBe('VOICE');
+        expect(res.body.data.assistantMessage.content).toContain('boa constrictor');
+      });
+
+    await request(app.getHttpServer())
       .post('/api/v1/voice/transcribe')
       .set('Authorization', `Bearer ${authToken}`)
       .attach('file', Buffer.from('RIFF-MOCK-WAV'), {
@@ -853,6 +1025,58 @@ describe('Reamora API (e2e)', () => {
       .expect((res) => {
         expect(res.body.success).toBe(true);
         expect(res.body.data.spoilerShield.active).toBe(true);
+      });
+
+    await request(app.getHttpServer())
+      .get('/api/v1/speech/conversation/access')
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(200)
+      .expect((res) => {
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.hasAccess).toBe(true);
+        expect(res.body.data.plans.map((p: { priceInr: number }) => p.priceInr)).toEqual([
+          200, 500, 2000,
+        ]);
+      });
+
+    await request(app.getHttpServer())
+      .post('/api/v1/speech/conversation/start')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ bookId, spoilerPermission: false })
+      .expect(200)
+      .expect((res) => {
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.sessionId).toBe('77777777-7777-4777-8777-777777777777');
+      });
+
+    await request(app.getHttpServer())
+      .post('/api/v1/speech/conversation/turn')
+      .set('Authorization', `Bearer ${authToken}`)
+      .attach('file', Buffer.from('RIFF-MOCK-WAV'), {
+        filename: 'live.wav',
+        contentType: 'audio/wav',
+      })
+      .field('sessionId', '77777777-7777-4777-8777-777777777777')
+      .field('bookId', bookId)
+      .expect(200)
+      .expect((res) => {
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.transcript).toBe(
+          'Who drew the elephant inside the boa constrictor?',
+        );
+        expect(res.body.data.replyText).toContain('boa constrictor');
+        expect(res.body.data.audioBase64.length).toBeGreaterThan(0);
+      });
+
+    mockPrisma.voiceConversationAccess.findFirst.mockResolvedValueOnce(null);
+    await request(app.getHttpServer())
+      .post('/api/v1/speech/conversation/start')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ bookId, spoilerPermission: false })
+      .expect(403)
+      .expect((res) => {
+        expect(res.body.success).toBe(false);
+        expect(res.body.error.code).toBe('VOICE_CONVERSATION_PAYMENT_REQUIRED');
       });
   });
 });

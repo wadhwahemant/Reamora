@@ -69,6 +69,7 @@ interface SidebarContentProps {
   onSelectNav?: (item: SidebarNavItem) => void;
   userName?: string;
   userEmail?: string;
+  userAvatarUrl?: string | null;
 }
 
 export function SidebarContent({
@@ -76,6 +77,7 @@ export function SidebarContent({
   onSelectNav,
   userName,
   userEmail,
+  userAvatarUrl,
 }: SidebarContentProps) {
   const pathname = usePathname();
 
@@ -144,7 +146,12 @@ export function SidebarContent({
         </nav>
 
         <div className="px-2 pt-2">
-          <UserMenu name={userName} email={userEmail} align="start" />
+          <UserMenu
+            name={userName}
+            email={userEmail}
+            avatarUrl={userAvatarUrl}
+            align="start"
+          />
         </div>
       </div>
     </div>

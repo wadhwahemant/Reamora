@@ -5,7 +5,10 @@ import { toast } from "sonner";
 import { getNarratorProfileById } from "@/features/narrators";
 import type { BookNarrationSegment } from "@/lib/book-parser";
 import { services } from "@/services";
-import type { ApiSpoilerShieldInfo } from "@/services/rest/companion.rest";
+import type {
+  ApiSpoilerShieldInfo,
+  CompanionContextScope,
+} from "@/services/rest/companion.rest";
 import {
   type StoredCompanionMessage,
   useLibraryStore,
@@ -35,6 +38,7 @@ export function useStoryCompanion({
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastFailedQuestion, setLastFailedQuestion] = useState<string | null>(null);
   const [spoilerMeta, setSpoilerMeta] = useState<ApiSpoilerShieldInfo | null>(null);
+  const [contextScope, setContextScope] = useState<CompanionContextScope>("AUTO");
   const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
   const [loadingAudioMessageId, setLoadingAudioMessageId] = useState<string | null>(null);
 
@@ -177,7 +181,12 @@ export function useStoryCompanion({
   );
 
   const sendQuestion = useCallback(
-    async (rawQuestion: string, appendUserMessage = true) => {
+    async (
+      rawQuestion: string,
+      appendUserMessage = true,
+      scopeOverride?: CompanionContextScope,
+      forceConversationId?: string
+    ) => {
       const question = rawQuestion.trim();
       if (!question || isStreaming) return;
 
@@ -207,11 +216,13 @@ export function useStoryCompanion({
       }
 
       try {
-        let convId = conversationId;
+        const effectiveScope = scopeOverride ?? contextScope;
+        let convId = forceConversationId ?? conversationId;
         if (!convId) {
           const createdConv = await services.companion.createConversation(bookId, {
             title: "Story Companion",
-            spoilerPermission: !spoilerProtectionEnabled,
+            spoilerPermission:
+              effectiveScope === "FULL_BOOK" ? true : !spoilerProtectionEnabled,
           });
           convId = createdConv.id;
           setCompanionConversationId(bookId, convId);
@@ -227,6 +238,7 @@ export function useStoryCompanion({
           content: question,
           inputType: "TEXT",
           responseMode: companionVoiceEnabled ? "VOICE" : "TEXT",
+          contextScope: effectiveScope,
           narratorId: companionVoiceProfile.dbId,
           currentSegmentId: currentSegUuid,
           signal: controller.signal,
@@ -272,6 +284,7 @@ export function useStoryCompanion({
       bookId,
       conversationId,
       spoilerProtectionEnabled,
+      contextScope,
       segments,
       currentSegmentIndex,
       companionVoiceEnabled,
@@ -288,24 +301,88 @@ export function useStoryCompanion({
     }
   }, [lastFailedQuestion, sendQuestion]);
 
+  const setSpoilerProtection = useCallback(
+    async (enableProtection: boolean) => {
+      setCompanionSpoilerProtection(bookId, enableProtection);
+      if (enableProtection && contextScope === "FULL_BOOK") {
+        setContextScope("AUTO");
+      }
+      try {
+        if (conversationId && UUID_REGEX.test(conversationId)) {
+          await services.companion.updateSpoilerPermission(
+            conversationId,
+            !enableProtection
+          );
+        } else {
+          const freshConv = await services.companion.createConversation(bookId, {
+            title: "Story Companion",
+            spoilerPermission: !enableProtection,
+          });
+          setCompanionConversationId(bookId, freshConv.id);
+        }
+      } catch {
+        // Non-blocking if backend thread isn't started yet
+      }
+      toast.message(
+        enableProtection
+          ? "Spoiler protection enabled (server-enforced reading boundary)."
+          : "Spoiler protection disabled (full processed book unlocked)."
+      );
+    },
+    [
+      bookId,
+      conversationId,
+      contextScope,
+      setCompanionSpoilerProtection,
+      setCompanionConversationId,
+    ]
+  );
+
   const toggleSpoilerProtection = useCallback(async () => {
-    const next = !spoilerProtectionEnabled;
-    setCompanionSpoilerProtection(bookId, next);
+    await setSpoilerProtection(!spoilerProtectionEnabled);
+  }, [setSpoilerProtection, spoilerProtectionEnabled]);
+
+  const selectContextScope = useCallback(
+    async (nextScope: CompanionContextScope) => {
+      setContextScope(nextScope);
+      if (nextScope === "FULL_BOOK" && spoilerProtectionEnabled) {
+        await setSpoilerProtection(false);
+      }
+    },
+    [setSpoilerProtection, spoilerProtectionEnabled]
+  );
+
+  const askWithFullBookUnlocked = useCallback(async () => {
+    setContextScope("FULL_BOOK");
+    let convId = conversationId;
+    setCompanionSpoilerProtection(bookId, false);
     try {
-      const freshConv = await services.companion.createConversation(bookId, {
-        title: next ? "Story Companion (Spoiler-Safe)" : "Story Companion (Open)",
-        spoilerPermission: !next,
-      });
-      setCompanionConversationId(bookId, freshConv.id);
+      if (convId && UUID_REGEX.test(convId)) {
+        await services.companion.updateSpoilerPermission(convId, true);
+      } else {
+        const freshConv = await services.companion.createConversation(bookId, {
+          title: "Story Companion",
+          spoilerPermission: true,
+        });
+        convId = freshConv.id;
+        setCompanionConversationId(bookId, convId);
+      }
     } catch {
-      // Non-blocking if backend thread isn't started yet
+      // Proceed cleanly
     }
-    toast.message(
-      next
-        ? "Spoiler protection enabled (server-enforced reading boundary)."
-        : "Spoiler protection disabled (full book access allowed)."
-    );
-  }, [bookId, spoilerProtectionEnabled, setCompanionSpoilerProtection, setCompanionConversationId]);
+
+    const lastUserMessage = [...messages].reverse().find((m) => m.role === "user");
+    if (lastUserMessage) {
+      await sendQuestion(lastUserMessage.content, true, "FULL_BOOK", convId);
+    }
+  }, [
+    bookId,
+    conversationId,
+    messages,
+    sendQuestion,
+    setCompanionConversationId,
+    setCompanionSpoilerProtection,
+  ]);
 
   const clearConversation = useCallback(() => {
     abortRef.current?.abort();
@@ -332,6 +409,7 @@ export function useStoryCompanion({
     messages,
     spoilerProtectionEnabled,
     spoilerMeta,
+    contextScope,
     isStreaming,
     streamingContent,
     errorMessage,
@@ -343,6 +421,8 @@ export function useStoryCompanion({
     sendQuestion,
     speakMessage,
     retryLast,
+    selectContextScope: (scope: CompanionContextScope) => void selectContextScope(scope),
+    askWithFullBookUnlocked: () => void askWithFullBookUnlocked(),
     toggleSpoilerProtection: () => void toggleSpoilerProtection(),
     clearConversation,
   };

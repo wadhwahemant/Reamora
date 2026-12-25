@@ -16,12 +16,14 @@ import { type SarvamChatMessage, SARVAM_PROVIDER } from '../sarvam/sarvam.types.
 import { StorageService } from '../storage/storage.service.js';
 import type {
   CompanionContextCitation,
+  CompanionContextScope,
   CompanionMessageResponse,
   CompanionReplyResponse,
   ConversationResponse,
   CreateConversationInput,
   RetrievedPassage,
   SendCompanionMessageInput,
+  UpdateConversationInput,
 } from './companion.schemas.js';
 
 interface PgVectorSearchRow {
@@ -102,6 +104,27 @@ export class CompanionService {
   ): Promise<ConversationResponse> {
     const conv = await this.findOwnedConversation(userId, conversationId);
     return this.toConversationResponse(conv);
+  }
+
+  async updateConversation(
+    userId: string,
+    conversationId: string,
+    input: UpdateConversationInput,
+  ): Promise<ConversationResponse> {
+    const conv = await this.findOwnedConversation(userId, conversationId);
+
+    const updated = await this.prisma.conversation.update({
+      where: { id: conv.id },
+      data: {
+        ...(input.title !== undefined ? { title: input.title } : {}),
+        ...(input.companionMode !== undefined ? { companionMode: input.companionMode } : {}),
+        ...(input.spoilerPermission !== undefined
+          ? { spoilerPermission: input.spoilerPermission }
+          : {}),
+      },
+    });
+
+    return this.toConversationResponse(updated);
   }
 
   async deleteConversation(
@@ -189,6 +212,7 @@ export class CompanionService {
       messages: prepared.promptMessages,
       temperature: this.temperatureForMode(prepared.companionMode),
       maxTokens: this.maxTokensForMode(prepared.companionMode),
+      reasoningEffort: 'none',
       userId,
       bookId: prepared.book.id,
     });
@@ -214,8 +238,15 @@ export class CompanionService {
       spoilerShield: {
         active: !prepared.boundary.allowSpoilers,
         permittedMaxSegmentIndex: prepared.boundary.permittedMaxSegmentIndex,
+        eligibleSegmentCount: prepared.eligibleSegmentCount,
+        currentSegmentOrdinal: prepared.currentSegmentOrdinal,
         totalSegments: prepared.boundary.totalSegments,
         restrictedFutureContent: prepared.boundary.restrictedFutureContent,
+        requiresSpoilerUnlock:
+          prepared.effectiveScope === 'FULL_BOOK' &&
+          !prepared.boundary.allowSpoilers &&
+          prepared.boundary.restrictedFutureContent,
+        effectiveScope: prepared.effectiveScope,
         retrievalMode: prepared.retrievalMode,
       },
     };
@@ -245,8 +276,15 @@ export class CompanionService {
       spoilerShield: {
         active: !prepared.boundary.allowSpoilers,
         permittedMaxSegmentIndex: prepared.boundary.permittedMaxSegmentIndex,
+        eligibleSegmentCount: prepared.eligibleSegmentCount,
+        currentSegmentOrdinal: prepared.currentSegmentOrdinal,
         totalSegments: prepared.boundary.totalSegments,
         restrictedFutureContent: prepared.boundary.restrictedFutureContent,
+        requiresSpoilerUnlock:
+          prepared.effectiveScope === 'FULL_BOOK' &&
+          !prepared.boundary.allowSpoilers &&
+          prepared.boundary.restrictedFutureContent,
+        effectiveScope: prepared.effectiveScope,
         retrievalMode: prepared.retrievalMode,
       },
       contexts: prepared.passages.map((p) => ({
@@ -263,6 +301,7 @@ export class CompanionService {
         messages: prepared.promptMessages,
         temperature: this.temperatureForMode(prepared.companionMode),
         maxTokens: this.maxTokensForMode(prepared.companionMode),
+        reasoningEffort: 'none',
         userId,
         bookId: prepared.book.id,
       });
@@ -272,8 +311,22 @@ export class CompanionService {
         writeEvent('token', { delta });
       }
 
+      if (!accumulated.trim()) {
+        const nonStreamFallback = await this.llm.generateCompletion({
+          messages: prepared.promptMessages,
+          temperature: this.temperatureForMode(prepared.companionMode),
+          maxTokens: this.maxTokensForMode(prepared.companionMode),
+          reasoningEffort: 'none',
+          userId,
+          bookId: prepared.book.id,
+        });
+        accumulated = nonStreamFallback.content;
+        writeEvent('token', { delta: accumulated });
+      }
+
       const finalText =
-        accumulated.trim() || 'I could not formulate a grounded response from your current reading progress.';
+        accumulated.trim() ||
+        'I could not generate an explanation for that section yet. Try selecting the passage again or switching to Full Book mode.';
 
       const assistantMsg = await this.persistAssistantOutcome({
         userId,
@@ -425,9 +478,174 @@ export class CompanionService {
     };
   }
 
+  detectIntentScope(
+    query: string,
+    requestedScope: CompanionContextScope = 'AUTO',
+  ): CompanionContextScope {
+    if (requestedScope !== 'AUTO') {
+      return requestedScope;
+    }
+
+    const q = query.toLowerCase();
+    if (
+      /\b(full context|full book|entire book|whole book|whole story|spoiler|unspoiler|beyond my reading|ahead of me|later in the book|rest of the book|end of the book|what happens later)\b/.test(
+        q,
+      )
+    ) {
+      return 'FULL_BOOK';
+    }
+    if (
+      /\b(summarize|summary|summarise|recap|so far|till here|till now|up to here|up to now|read portion|everything till|explain everything|overview|what have i read|what happened so far)\b/.test(
+        q,
+      )
+    ) {
+      return 'READ_SUMMARY';
+    }
+    if (
+      /\b(this paragraph|this passage|this line|this sentence|this part|this section|this page|explain this|above passage|currently reading)\b/.test(
+        q,
+      )
+    ) {
+      return 'CURRENT_PASSAGE';
+    }
+    return 'AUTO';
+  }
+
+  private async loadAnchoredNeighborhood(params: {
+    bookId: string;
+    currentSegmentIndex: number;
+    maxIndex: number;
+    allowAll: boolean;
+  }): Promise<RetrievedPassage[]> {
+    if (
+      params.currentSegmentIndex < 0 ||
+      typeof this.prisma.textSegment?.findMany !== 'function'
+    ) {
+      return [];
+    }
+
+    const upperBound = params.allowAll ? undefined : params.maxIndex;
+    const [beforeRows, atOrAfterRows] = await Promise.all([
+      this.prisma.textSegment.findMany({
+        where: {
+          bookId: params.bookId,
+          segmentIndex: { lt: params.currentSegmentIndex },
+        },
+        orderBy: { segmentIndex: 'desc' },
+        take: 2,
+        include: {
+          chapter: { select: { title: true } },
+          page: { select: { pageNumber: true } },
+        },
+      }),
+      this.prisma.textSegment.findMany({
+        where: {
+          bookId: params.bookId,
+          segmentIndex:
+            upperBound !== undefined
+              ? { gte: params.currentSegmentIndex, lte: upperBound }
+              : { gte: params.currentSegmentIndex },
+        },
+        orderBy: { segmentIndex: 'asc' },
+        take: 3,
+        include: {
+          chapter: { select: { title: true } },
+          page: { select: { pageNumber: true } },
+        },
+      }),
+    ]);
+
+    const combined = [...beforeRows.reverse(), ...atOrAfterRows];
+    return combined.map((seg) => ({
+      textSegmentId: seg.id,
+      segmentIndex: seg.segmentIndex,
+      pageNumber: seg.page?.pageNumber ?? null,
+      chapterTitle: seg.chapter?.title ?? null,
+      text: seg.text,
+      relevanceScore: seg.segmentIndex === params.currentSegmentIndex ? 1 : 0.92,
+      retrievalMode: 'keyword',
+    }));
+  }
+
+  private async loadChronologicalCoverage(params: {
+    bookId: string;
+    maxIndex: number;
+    allowAll: boolean;
+    currentSegmentIndex: number;
+  }): Promise<RetrievedPassage[]> {
+    if (typeof this.prisma.textSegment?.findMany !== 'function') {
+      return [];
+    }
+
+    const rows = await this.prisma.textSegment.findMany({
+      where: {
+        bookId: params.bookId,
+        ...(!params.allowAll ? { segmentIndex: { lte: params.maxIndex } } : {}),
+      },
+      orderBy: { segmentIndex: 'asc' },
+      include: {
+        chapter: { select: { title: true } },
+        page: { select: { pageNumber: true } },
+      },
+    });
+
+    if (rows.length === 0) {
+      return [];
+    }
+
+    const maxChars = 12000;
+    let totalChars = 0;
+    for (const r of rows) {
+      totalChars += r.text.length + 40;
+    }
+
+    let selected = rows;
+    if (totalChars > maxChars && rows.length > 18) {
+      const pickedIndices = new Set<number>();
+      for (let i = 0; i < Math.min(3, rows.length); i += 1) pickedIndices.add(i);
+      for (let i = Math.max(0, rows.length - 4); i < rows.length; i += 1) pickedIndices.add(i);
+      const currentPos = rows.findIndex((r) => r.segmentIndex === params.currentSegmentIndex);
+      if (currentPos >= 0) {
+        for (let i = Math.max(0, currentPos - 1); i <= Math.min(rows.length - 1, currentPos + 1); i += 1) {
+          pickedIndices.add(i);
+        }
+      }
+
+      const targetSlots = 24;
+      const step = Math.max(1, Math.floor(rows.length / targetSlots));
+      for (let i = 0; i < rows.length; i += step) {
+        pickedIndices.add(i);
+      }
+
+      const sortedPositions = Array.from(pickedIndices).sort((a, b) => a - b);
+      const budgeted: typeof rows = [];
+      let usedChars = 0;
+      for (const pos of sortedPositions) {
+        const candidate = rows[pos];
+        if (!candidate) continue;
+        if (usedChars + candidate.text.length > maxChars && budgeted.length >= 6) {
+          continue;
+        }
+        budgeted.push(candidate);
+        usedChars += candidate.text.length + 40;
+      }
+      selected = budgeted;
+    }
+
+    return selected.map((seg, idx) => ({
+      textSegmentId: seg.id,
+      segmentIndex: seg.segmentIndex,
+      pageNumber: seg.page?.pageNumber ?? null,
+      chapterTitle: seg.chapter?.title ?? null,
+      text: seg.text,
+      relevanceScore: Number(Math.max(0.75, 0.99 - idx * 0.005).toFixed(4)),
+      retrievalMode: 'keyword',
+    }));
+  }
+
   /**
-   * Executes pgvector cosine RAG filtered strictly within permitted reading boundary BEFORE LIMIT,
-   * falling back gracefully to permitted keyword search if embeddings are unavailable.
+   * Executes intent-aware passage retrieval (active paragraph, chronological summary, or
+   * pgvector cosine RAG) filtered strictly within permitted reading boundary BEFORE LIMIT.
    */
   async retrievePassages(params: {
     userId: string;
@@ -435,13 +653,57 @@ export class CompanionService {
     query: string;
     boundary: ReadingBoundaryState;
     topK: number;
-  }): Promise<{ passages: RetrievedPassage[]; retrievalMode: 'semantic' | 'keyword' }> {
+    contextScope?: CompanionContextScope;
+  }): Promise<{
+    passages: RetrievedPassage[];
+    retrievalMode: 'semantic' | 'keyword';
+    effectiveScope: CompanionContextScope;
+  }> {
+    const effectiveScope = this.detectIntentScope(params.query, params.contextScope ?? 'AUTO');
+
     if (params.boundary.totalSegments === 0 || params.boundary.permittedMaxSegmentIndex < 0) {
-      return { passages: [], retrievalMode: 'keyword' };
+      return { passages: [], retrievalMode: 'keyword', effectiveScope };
     }
 
     const maxIndex = params.boundary.permittedMaxSegmentIndex;
     const allowAll = params.boundary.allowSpoilers;
+
+    if (effectiveScope === 'READ_SUMMARY' || effectiveScope === 'FULL_BOOK') {
+      const chronological = await this.loadChronologicalCoverage({
+        bookId: params.bookId,
+        maxIndex,
+        allowAll,
+        currentSegmentIndex: params.boundary.currentSegmentIndex,
+      });
+      if (chronological.length > 0) {
+        return {
+          passages: chronological,
+          retrievalMode: 'keyword',
+          effectiveScope,
+        };
+      }
+    }
+
+    const anchoredPassages = await this.loadAnchoredNeighborhood({
+      bookId: params.bookId,
+      currentSegmentIndex: params.boundary.currentSegmentIndex,
+      maxIndex,
+      allowAll,
+    });
+
+    const mergeUnique = (
+      primary: RetrievedPassage[],
+      secondary: RetrievedPassage[],
+    ): RetrievedPassage[] => {
+      const seen = new Set<string>();
+      const out: RetrievedPassage[] = [];
+      for (const item of [...primary, ...secondary]) {
+        if (seen.has(item.textSegmentId)) continue;
+        seen.add(item.textSegmentId);
+        out.push(item);
+      }
+      return out;
+    };
 
     const embeddingCount = await this.prisma.bookEmbedding.count({
       where: { bookId: params.bookId },
@@ -491,17 +753,23 @@ export class CompanionService {
             `;
 
         if (rows.length > 0) {
+          const semanticPassages: RetrievedPassage[] = rows.map((row) => ({
+            textSegmentId: row.text_segment_id,
+            segmentIndex: Number(row.segment_index),
+            pageNumber: row.page_number ?? null,
+            chapterTitle: row.chapter_title ?? null,
+            text: row.text,
+            relevanceScore: Math.max(0, Math.min(1, Number(row.similarity) || 0)),
+            retrievalMode: 'semantic',
+          }));
+
           return {
             retrievalMode: 'semantic',
-            passages: rows.map((row) => ({
-              textSegmentId: row.text_segment_id,
-              segmentIndex: Number(row.segment_index),
-              pageNumber: row.page_number ?? null,
-              chapterTitle: row.chapter_title ?? null,
-              text: row.text,
-              relevanceScore: Math.max(0, Math.min(1, Number(row.similarity) || 0)),
-              retrievalMode: 'semantic',
-            })),
+            effectiveScope,
+            passages:
+              effectiveScope === 'CURRENT_PASSAGE'
+                ? mergeUnique(anchoredPassages, semanticPassages)
+                : mergeUnique(anchoredPassages.slice(0, 3), semanticPassages),
           };
         }
       } catch (error) {
@@ -511,6 +779,14 @@ export class CompanionService {
           }`,
         );
       }
+    }
+
+    if (effectiveScope === 'CURRENT_PASSAGE' && anchoredPassages.length > 0) {
+      return {
+        retrievalMode: 'keyword',
+        effectiveScope,
+        passages: anchoredPassages,
+      };
     }
 
     // Permitted keyword fallback (never leaks segments past maxIndex unless allowAll)
@@ -557,17 +833,20 @@ export class CompanionService {
             },
           });
 
+    const fallbackPassages: RetrievedPassage[] = fallbackRows.map((seg, idx) => ({
+      textSegmentId: seg.id,
+      segmentIndex: seg.segmentIndex,
+      pageNumber: seg.page?.pageNumber ?? null,
+      chapterTitle: seg.chapter?.title ?? null,
+      text: seg.text,
+      relevanceScore: Number(Math.max(0.1, 0.9 - idx * 0.1).toFixed(4)),
+      retrievalMode: 'keyword',
+    }));
+
     return {
       retrievalMode: 'keyword',
-      passages: fallbackRows.map((seg, idx) => ({
-        textSegmentId: seg.id,
-        segmentIndex: seg.segmentIndex,
-        pageNumber: seg.page?.pageNumber ?? null,
-        chapterTitle: seg.chapter?.title ?? null,
-        text: seg.text,
-        relevanceScore: Number(Math.max(0.1, 0.9 - idx * 0.1).toFixed(4)),
-        retrievalMode: 'keyword',
-      })),
+      effectiveScope,
+      passages: mergeUnique(anchoredPassages, fallbackPassages),
     };
   }
 
@@ -604,13 +883,38 @@ export class CompanionService {
       }),
     ]);
 
-    const { passages, retrievalMode } = await this.retrievePassages({
+    const { passages, retrievalMode, effectiveScope } = await this.retrievePassages({
       userId,
       bookId: book.id,
       query: input.content,
       boundary,
       topK: input.topK,
+      contextScope: input.contextScope,
     });
+
+    let eligibleSegmentCount = boundary.totalSegments;
+    let currentSegmentOrdinal = boundary.totalSegments;
+    if (!boundary.allowSpoilers && typeof this.prisma.textSegment?.count === 'function') {
+      const [eligibleCnt, currentOrd] = await Promise.all([
+        this.prisma.textSegment.count({
+          where: { bookId: book.id, segmentIndex: { lte: boundary.permittedMaxSegmentIndex } },
+        }),
+        this.prisma.textSegment.count({
+          where: { bookId: book.id, segmentIndex: { lte: boundary.currentSegmentIndex } },
+        }),
+      ]);
+      eligibleSegmentCount = Math.min(boundary.totalSegments, Math.max(0, eligibleCnt));
+      currentSegmentOrdinal = Math.min(boundary.totalSegments, Math.max(0, currentOrd));
+    } else if (
+      boundary.allowSpoilers &&
+      typeof this.prisma.textSegment?.count === 'function' &&
+      boundary.currentSegmentIndex >= 0
+    ) {
+      const currentOrd = await this.prisma.textSegment.count({
+        where: { bookId: book.id, segmentIndex: { lte: boundary.currentSegmentIndex } },
+      });
+      currentSegmentOrdinal = Math.min(boundary.totalSegments, Math.max(0, currentOrd));
+    }
 
     const userMessage = await this.prisma.message.create({
       data: {
@@ -631,6 +935,8 @@ export class CompanionService {
       personality,
       companionMode,
       boundary,
+      eligibleSegmentCount,
+      effectiveScope,
       passages,
       retrievalMode,
     });
@@ -654,6 +960,9 @@ export class CompanionService {
       conversation,
       book,
       boundary,
+      eligibleSegmentCount,
+      currentSegmentOrdinal,
+      effectiveScope,
       passages,
       retrievalMode,
       companionMode,
@@ -761,60 +1070,73 @@ export class CompanionService {
     personality: string;
     companionMode: CompanionMode;
     boundary: ReadingBoundaryState;
+    eligibleSegmentCount: number;
+    effectiveScope: CompanionContextScope;
     passages: RetrievedPassage[];
     retrievalMode: 'semantic' | 'keyword';
   }): string {
     const authorPart = params.bookAuthor ? ` by ${params.bookAuthor}` : '';
     const modeDirective =
       params.companionMode === 'SILENT'
-        ? 'Companion Mode: SILENT. Keep replies ultra-brief (1-2 factual sentences max) with zero unsolicited commentary.'
+        ? 'Companion Mode: SILENT. Give a clear, direct, concise explanation (2-3 crisp sentences) grounded in the text.'
         : params.companionMode === 'TALKATIVE'
-          ? 'Companion Mode: TALKATIVE. Respond warmly and engage the reader with one short follow-up question grounded strictly in what they have read so far.'
-          : 'Companion Mode: BALANCED. Provide thoughtful, clear, concise literary insights grounded in the retrieved passages.';
+          ? 'Companion Mode: TALKATIVE. Respond warmly with a rich explanation tailored to the reader and end with one short thought-provoking question.'
+          : 'Companion Mode: BALANCED. Explain ideas clearly and thoroughly in everyday language tailored directly to what the reader asked.';
+
+    const scopeDirective =
+      params.effectiveScope === 'CURRENT_PASSAGE'
+        ? 'Reader Intent: Explain the active passage highlighted right now (`[ACTIVE PASSAGE]`), clarifying the core idea, nuance, and examples in simple natural language.'
+        : params.effectiveScope === 'READ_SUMMARY'
+          ? `Reader Intent: Provide a coherent chronological summary and explanation covering everything the reader has reached so far (Segments 1 to ${params.eligibleSegmentCount} of ${params.boundary.totalSegments}).`
+          : params.effectiveScope === 'FULL_BOOK' && params.boundary.allowSpoilers
+            ? `Reader Intent: Full-book discussion unlocked. Synthesize the overarching context across all ${params.boundary.totalSegments} segments of the book.`
+            : params.effectiveScope === 'FULL_BOOK'
+              ? `Reader Intent: Reader asked for broader/full context, while Spoiler Protection is currently ON at ${params.eligibleSegmentCount} of ${params.boundary.totalSegments} processed segments. Answer thoroughly using all ${params.eligibleSegmentCount} read segments, and mention at the end that later chapters are already processed if they choose to disable Spoiler Protection.`
+              : 'Reader Intent: Answer accurately using the active passage and most relevant retrieved excerpts below.';
 
     const spoilerDirective = params.boundary.allowSpoilers
-      ? `Spoiler protection is OFF. All ${params.boundary.totalSegments} book segments are eligible.`
-      : `Spoiler protection is ON (SERVER-ENFORCED). Reader has reached Segment ${
-          params.boundary.currentSegmentIndex + 1
-        } (${params.boundary.currentSectionTitle ?? 'Current section'}), and eligible retrieval is strictly capped at Segment ${
-          params.boundary.permittedMaxSegmentIndex + 1
-        } of ${params.boundary.totalSegments}. Never reveal, hint at, or speculate about events beyond Segment ${
-          params.boundary.permittedMaxSegmentIndex + 1
-        }. If the answer is not in the retrieved excerpts, explain gently that it occurs beyond their current reading progress.`;
+      ? `Spoiler protection is OFF. All ${params.boundary.totalSegments} processed segments of the book are available.`
+      : `Spoiler protection is ON (SERVER-ENFORCED). Eligible content is capped at ${params.eligibleSegmentCount} of ${params.boundary.totalSegments} processed segments (${
+          params.boundary.currentSectionTitle ?? 'Current section'
+        }). Never reveal events beyond the eligible excerpts below.`;
 
     const formattedPassages =
       params.passages.length > 0
         ? params.passages
-            .map(
-              (p) =>
-                `[Segment ${p.segmentIndex + 1}${p.chapterTitle ? ` | ${p.chapterTitle}` : ''}${
-                  p.pageNumber ? ` | Page ${p.pageNumber}` : ''
-                } | Score ${p.relevanceScore.toFixed(3)}]\n${p.text}`,
-            )
+            .map((p) => {
+              const activeTag =
+                p.segmentIndex === params.boundary.currentSegmentIndex
+                  ? ' | ACTIVE PASSAGE'
+                  : '';
+              return `[Segment ${p.segmentIndex + 1}${activeTag}${
+                p.chapterTitle ? ` | ${p.chapterTitle}` : ''
+              }${p.pageNumber ? ` | Page ${p.pageNumber}` : ''}]\n${p.text}`;
+            })
             .join('\n\n')
         : 'No matching excerpts were retrieved within the permitted reading range.';
 
     return [
       `You are Reamora's AI Story Companion (${params.personality}) discussing "${params.bookTitle}"${authorPart}.`,
       modeDirective,
-      'Clarity & Voice Directive: Explain complex passages clearly so any listener can understand easily. Write in clean natural sentences (no markdown bullets, headings, asterisks, or base64/image artifacts) so replies also read aloud naturally.',
+      scopeDirective,
+      'Clarity & Voice Directive: Explain concepts so any listener can easily understand. Write in clean natural sentences (no markdown bullets, headings, asterisks, or raw code formatting) so replies sound natural when read aloud.',
       spoilerDirective,
-      `Retrieval Mode: ${params.retrievalMode}. Base plot/character facts strictly on the eligible excerpts below:`,
-      '--- ELIGIBLE BOOK EXCERPTS ---',
+      `Retrieval Mode: ${params.retrievalMode}. Ground every point in the supplied book excerpts below:`,
+      '--- BOOK EXCERPTS ---',
       formattedPassages,
     ].join('\n\n');
   }
 
   private temperatureForMode(mode: CompanionMode): number {
-    if (mode === 'SILENT') return 0.2;
-    if (mode === 'TALKATIVE') return 0.65;
+    if (mode === 'SILENT') return 0.25;
+    if (mode === 'TALKATIVE') return 0.6;
     return 0.45;
   }
 
   private maxTokensForMode(mode: CompanionMode): number {
-    if (mode === 'SILENT') return 350;
-    if (mode === 'TALKATIVE') return 1400;
-    return 1000;
+    if (mode === 'SILENT') return 600;
+    if (mode === 'TALKATIVE') return 2600;
+    return 1800;
   }
 
   private async assertBookOwnership(userId: string, bookId: string) {

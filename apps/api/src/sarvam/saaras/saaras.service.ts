@@ -1,4 +1,4 @@
-import { BadGatewayException, BadRequestException, Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable, UnprocessableEntityException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SarvamHttpService } from '../sarvam-http.service.js';
 import type {
@@ -11,6 +11,7 @@ interface SarvamSttResponse {
   request_id?: string;
   transcript?: string;
   language_code?: string | null;
+  language_probability?: number | null;
 }
 
 @Injectable()
@@ -34,6 +35,7 @@ export class SaarasService {
 
     const model = input.model ?? this.getDefaultModel();
     const mode: SaarasMode = input.mode ?? 'transcribe';
+    const requestedLanguage = input.languageCode?.trim() || 'unknown';
     const formData = new FormData();
     const fileBytes = new Uint8Array(input.fileBuffer);
     formData.append(
@@ -43,11 +45,17 @@ export class SaarasService {
     );
     formData.append('model', model);
     formData.append('mode', mode);
-    if (input.languageCode) {
-      formData.append('language_code', input.languageCode);
+    formData.append('language_code', requestedLanguage);
+
+    const promptHint =
+      input.prompt?.trim() ||
+      (input.keyterms && input.keyterms.length > 0 ? input.keyterms.join(', ') : '');
+    if (promptHint) {
+      formData.append('prompt', promptHint);
     }
-    if (input.keyterms && input.keyterms.length > 0) {
-      formData.append('keyterms', input.keyterms.join(', '));
+
+    if (input.inputAudioCodec) {
+      formData.append('input_audio_codec', input.inputAudioCodec);
     }
 
     const startedAt = Date.now();
@@ -59,13 +67,22 @@ export class SaarasService {
 
       const transcript = response.transcript?.trim() ?? '';
       if (!transcript) {
-        throw new BadGatewayException({
+        throw new UnprocessableEntityException({
           code: 'SAARAS_EMPTY_TRANSCRIPT',
-          message: 'Sarvam Saaras returned an empty transcript.',
+          message: 'No speech was detected in the audio recording.',
         });
       }
 
+      const detectedLanguage =
+        response.language_code ??
+        (requestedLanguage !== 'unknown' ? requestedLanguage : null);
+      const languageProbability =
+        typeof response.language_probability === 'number'
+          ? response.language_probability
+          : null;
       const latencyMs = Date.now() - startedAt;
+
+      // Only log safe operational telemetry (byte size & character count; never audio or transcript)
       await this.sarvamHttp.recordAiLog({
         userId: input.userId,
         bookId: input.bookId,
@@ -77,14 +94,16 @@ export class SaarasService {
         latencyMs,
         metadata: {
           mode,
-          languageCode: response.language_code ?? input.languageCode ?? null,
+          languageCode: detectedLanguage,
+          languageProbability,
           requestId: response.request_id ?? null,
         },
       });
 
       return {
         transcript,
-        languageCode: response.language_code ?? input.languageCode ?? null,
+        languageCode: detectedLanguage,
+        languageProbability,
         mode,
         model,
         requestId: response.request_id ?? null,

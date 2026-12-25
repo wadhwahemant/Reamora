@@ -11,6 +11,7 @@ import { ContinueListening, selectContinueListeningItem } from "./ContinueListen
 import { DailyQuoteCard } from "./DailyQuoteCard";
 import { RecentlyPlayedSection } from "./RecentlyPlayedSection";
 import { RecommendedSection } from "./RecommendedSection";
+import { VoiceModePromoCard } from "./VoiceModePromoCard";
 import { type LibraryFilter, YourLibrarySection } from "./YourLibrarySection";
 
 export function HomeDashboard() {
@@ -116,6 +117,16 @@ export function HomeDashboard() {
 
           <DailyQuoteCard item={dailyQuotesMock[0]} />
         </div>
+
+        {/* Paid Interactive Voice & Reading Mode Showcase + Pricing */}
+        <VoiceModePromoCard
+          targetBookId={continueItem?.bookId ?? books[0]?.id ?? null}
+          targetBookTitle={continueItem?.title ?? books[0]?.title ?? null}
+          onOpenVoiceInPlayer={(bookId) =>
+            router.push(`${ROUTES.PLAYER(bookId)}?voice=1`)
+          }
+          onUploadBook={() => setUploadDialogOpen(true)}
+        />
 
         {/* Middle Row: Your Library Grid with Filters */}
         <YourLibrarySection

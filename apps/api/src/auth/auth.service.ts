@@ -1,18 +1,27 @@
+import crypto from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
+  Optional,
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { createRemoteJWKSet, jwtVerify, type JWTPayload } from 'jose';
 import { z } from 'zod';
+import { CacheService } from '../cache/cache.module.js';
 import type { AuthenticatedUser } from '../common/decorators/current-user.decorator.js';
 import type { EnvConfig } from '../config/env.schema.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { AuthRateLimiterService } from './auth-rate-limiter.service.js';
-import type { SupabaseVerifiedClaims } from './supabase-jwt.service.js';
+import {
+  sanitizeRedirectPath,
+  signOAuthStateCookie,
+  verifyOAuthStateCookie,
+} from './cookie.util.js';
+import { SupabaseJwtService, type SupabaseVerifiedClaims } from './supabase-jwt.service.js';
 
 export const signupSchema = z.object({
   displayName: z.string().trim().min(2).max(100),
@@ -45,16 +54,38 @@ export interface AuthSessionResponse {
     refreshToken: string;
     expiresAt: number | null;
   };
+  isNewUser?: boolean;
 }
+
+interface GoogleIdTokenPayload extends JWTPayload {
+  email?: unknown;
+  email_verified?: unknown;
+  name?: unknown;
+  picture?: unknown;
+}
+
+interface GoogleTokenEndpointResponse {
+  access_token?: string;
+  id_token?: string;
+  refresh_token?: string;
+  error?: string;
+  error_description?: string;
+}
+
+const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
+const GOOGLE_ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 
 @Injectable()
 export class AuthService {
   private adminClient: SupabaseClient | null = null;
+  private ephemeralCookieSecret: string | null = null;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly configService: ConfigService<EnvConfig, true>,
     private readonly rateLimiter: AuthRateLimiterService,
+    @Optional() private readonly jwtService?: SupabaseJwtService,
+    @Optional() private readonly cache?: CacheService,
   ) {}
 
   private getSupabaseConfig(): {
@@ -99,6 +130,470 @@ export class AuthService {
         autoRefreshToken: false,
       },
     });
+  }
+
+  isGoogleConfigured(): boolean {
+    const clientId = this.configService.get('GOOGLE_CLIENT_ID', { infer: true })?.trim();
+    const clientSecret = this.configService.get('GOOGLE_CLIENT_SECRET', { infer: true })?.trim();
+    return Boolean(clientId && clientSecret);
+  }
+
+  getGoogleCallbackUrl(): string {
+    const configured = this.configService.get('GOOGLE_CALLBACK_URL', { infer: true })?.trim();
+    if (configured) return configured;
+    const port = this.configService.get('PORT', { infer: true }) ?? 5000;
+    return `http://localhost:${port}/api/v1/auth/google/callback`;
+  }
+
+  getWebUrl(): string {
+    return (this.configService.get('WEB_URL', { infer: true }) ?? 'http://localhost:3000')
+      .split(',')[0]
+      .trim()
+      .replace(/\/+$/, '');
+  }
+
+  isProductionEnv(): boolean {
+    return this.configService.get('NODE_ENV', { infer: true }) === 'production';
+  }
+
+  isCrossSiteWebOrigin(): boolean {
+    try {
+      const webHost = new URL(this.getWebUrl()).hostname.toLowerCase();
+      const cbHost = new URL(this.getGoogleCallbackUrl()).hostname.toLowerCase();
+      if (webHost === 'localhost' && cbHost === 'localhost') return false;
+      return webHost !== cbHost;
+    } catch {
+      return false;
+    }
+  }
+
+  getCookieSigningSecret(): string {
+    const explicit = this.configService.get('AUTH_COOKIE_SECRET', { infer: true })?.trim();
+    if (explicit) return explicit;
+    const jwtSecret = this.configService.get('SUPABASE_JWT_SECRET', { infer: true })?.trim();
+    if (jwtSecret) return jwtSecret;
+    const googleSecret = this.configService.get('GOOGLE_CLIENT_SECRET', { infer: true })?.trim();
+    if (googleSecret) return googleSecret;
+    if (!this.ephemeralCookieSecret) {
+      this.ephemeralCookieSecret = crypto.randomBytes(32).toString('hex');
+    }
+    return this.ephemeralCookieSecret;
+  }
+
+  async initiateGoogleOAuth(rawNext?: string): Promise<{
+    authorizationUrl: string;
+    signedStateCookie: string;
+  }> {
+    const clientId = this.configService.get('GOOGLE_CLIENT_ID', { infer: true })?.trim();
+    const clientSecret = this.configService.get('GOOGLE_CLIENT_SECRET', { infer: true })?.trim();
+    if (!clientId || !clientSecret) {
+      throw new ServiceUnavailableException({
+        code: 'GOOGLE_OAUTH_NOT_CONFIGURED',
+        message: 'Google OAuth credentials (GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET) are not configured.',
+      });
+    }
+
+    const next = sanitizeRedirectPath(rawNext, '/home');
+    const state = crypto.randomBytes(32).toString('hex');
+    const codeVerifier = crypto.randomBytes(32).toString('base64url');
+    const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+
+    const signedStateCookie = signOAuthStateCookie(
+      {
+        state,
+        codeVerifier,
+        next,
+        exp: Date.now() + 10 * 60 * 1000,
+      },
+      this.getCookieSigningSecret(),
+    );
+
+    await this.cache?.setJson(`oauth:google:state:${state}`, { next }, 600);
+
+    const params = new URLSearchParams({
+      client_id: clientId,
+      redirect_uri: this.getGoogleCallbackUrl(),
+      response_type: 'code',
+      scope: 'openid email profile',
+      state,
+      code_challenge: codeChallenge,
+      code_challenge_method: 'S256',
+      access_type: 'offline',
+      prompt: 'select_account',
+    });
+
+    return {
+      authorizationUrl: `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`,
+      signedStateCookie,
+    };
+  }
+
+  async verifyGoogleIdToken(idToken: string, expectedClientId: string): Promise<{
+    googleId: string;
+    email: string;
+    fullName: string;
+    pictureUrl: string | null;
+  }> {
+    const verified = await jwtVerify<GoogleIdTokenPayload>(idToken, GOOGLE_JWKS, {
+      issuer: GOOGLE_ISSUERS,
+      audience: expectedClientId,
+    });
+
+    const payload = verified.payload;
+    const googleId = typeof payload.sub === 'string' ? payload.sub.trim() : '';
+    const email = typeof payload.email === 'string' ? payload.email.trim().toLowerCase() : '';
+    const emailVerified = payload.email_verified === true;
+
+    if (!googleId || !email || !emailVerified) {
+      throw new UnauthorizedException({
+        code: 'GOOGLE_EMAIL_UNVERIFIED',
+        message: 'Google account must provide a verified email address.',
+      });
+    }
+
+    const fullName =
+      typeof payload.name === 'string' && payload.name.trim().length > 0
+        ? payload.name.trim()
+        : email.split('@')[0] || 'Reader';
+    const pictureUrl =
+      typeof payload.picture === 'string' && payload.picture.trim().length > 0
+        ? payload.picture.trim()
+        : null;
+
+    return { googleId, email, fullName, pictureUrl };
+  }
+
+  async handleGoogleCallback(params: {
+    code?: string;
+    state?: string;
+    rawStateCookie?: string;
+  }): Promise<{
+    authSession: AuthSessionResponse;
+    nextPath: string;
+    isNewUser: boolean;
+  }> {
+    const clientId = this.configService.get('GOOGLE_CLIENT_ID', { infer: true })?.trim();
+    const clientSecret = this.configService.get('GOOGLE_CLIENT_SECRET', { infer: true })?.trim();
+    if (!clientId || !clientSecret) {
+      throw new ServiceUnavailableException({
+        code: 'GOOGLE_OAUTH_NOT_CONFIGURED',
+        message: 'Google OAuth credentials are not configured.',
+      });
+    }
+
+    if (!params.code || !params.state) {
+      throw new UnauthorizedException({
+        code: 'OAUTH_MISSING_CODE',
+        message: 'Missing OAuth authorization code or state.',
+      });
+    }
+
+    const cookiePayload = verifyOAuthStateCookie(
+      params.rawStateCookie,
+      this.getCookieSigningSecret(),
+    );
+    if (!cookiePayload) {
+      throw new UnauthorizedException({
+        code: 'INVALID_OAUTH_STATE',
+        message: 'OAuth session expired or CSRF cookie verification failed.',
+      });
+    }
+
+    const givenStateBuf = Buffer.from(params.state, 'utf8');
+    const cookieStateBuf = Buffer.from(cookiePayload.state, 'utf8');
+    if (
+      givenStateBuf.length !== cookieStateBuf.length ||
+      !crypto.timingSafeEqual(givenStateBuf, cookieStateBuf)
+    ) {
+      throw new UnauthorizedException({
+        code: 'INVALID_OAUTH_STATE',
+        message: 'OAuth CSRF state mismatch.',
+      });
+    }
+
+    if (this.cache) {
+      const stateCacheKey = `oauth:google:state:${cookiePayload.state}`;
+      const cached = await this.cache.getJson<{ next: string }>(stateCacheKey);
+      if (!cached) {
+        throw new UnauthorizedException({
+          code: 'OAUTH_STATE_REPLAYED',
+          message: 'OAuth state was already consumed or expired.',
+        });
+      }
+      await this.cache.delete(stateCacheKey);
+    }
+
+    const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({
+        code: params.code,
+        client_id: clientId,
+        client_secret: clientSecret,
+        redirect_uri: this.getGoogleCallbackUrl(),
+        grant_type: 'authorization_code',
+        code_verifier: cookiePayload.codeVerifier,
+      }).toString(),
+    });
+
+    const tokenJson = (await tokenRes.json().catch(() => null)) as GoogleTokenEndpointResponse | null;
+    if (!tokenRes.ok || !tokenJson?.id_token) {
+      throw new UnauthorizedException({
+        code: 'GOOGLE_TOKEN_EXCHANGE_FAILED',
+        message:
+          tokenJson?.error_description ||
+          tokenJson?.error ||
+          'Failed to verify authorization code with Google.',
+      });
+    }
+
+    const profile = await this.verifyGoogleIdToken(tokenJson.id_token, clientId);
+    const { authSession, isNewUser } = await this.authenticateWithGoogleProfile(profile);
+
+    return {
+      authSession,
+      nextPath: cookiePayload.next,
+      isNewUser,
+    };
+  }
+
+  async authenticateWithGoogleProfile(profile: {
+    googleId: string;
+    email: string;
+    fullName: string;
+    pictureUrl: string | null;
+  }): Promise<{ authSession: AuthSessionResponse; isNewUser: boolean }> {
+    const normalizedEmail = profile.email.trim().toLowerCase();
+    const admin = this.getAdminClient();
+
+    const existingDbUser = this.prisma.isDatabaseConfigured()
+      ? await this.prisma.user.findFirst({
+          where: {
+            OR: [
+              { googleId: profile.googleId },
+              { email: { equals: normalizedEmail, mode: 'insensitive' } },
+            ],
+          },
+          select: { id: true, email: true, displayName: true, avatarUrl: true, googleId: true },
+        })
+      : null;
+
+    let isNewUser = !existingDbUser;
+    let targetEmail = existingDbUser?.email ?? normalizedEmail;
+
+    let linkResult = await admin.auth.admin.generateLink({
+      type: 'magiclink',
+      email: targetEmail,
+    });
+
+    if (linkResult.error || !linkResult.data.properties?.hashed_token) {
+      const { data: created, error: createError } = await admin.auth.admin.createUser({
+        email: normalizedEmail,
+        email_confirm: true,
+        user_metadata: {
+          full_name: profile.fullName,
+          display_name: profile.fullName,
+          avatar_url: profile.pictureUrl,
+          google_id: profile.googleId,
+          provider: 'google',
+        },
+      });
+
+      if (createError && !createError.message.toLowerCase().includes('already')) {
+        throw new BadRequestException({
+          code: 'GOOGLE_USER_PROVISION_FAILED',
+          message: createError.message || 'Could not provision Supabase Auth account for Google user.',
+        });
+      }
+
+      if (created?.user) {
+        isNewUser = !existingDbUser;
+        targetEmail = created.user.email ?? normalizedEmail;
+      }
+
+      linkResult = await admin.auth.admin.generateLink({
+        type: 'magiclink',
+        email: targetEmail,
+      });
+    } else if (linkResult.data.user?.id) {
+      await admin.auth.admin
+        .updateUserById(linkResult.data.user.id, {
+          email_confirm: true,
+          user_metadata: {
+            ...linkResult.data.user.user_metadata,
+            full_name: profile.fullName,
+            display_name: existingDbUser?.displayName || profile.fullName,
+            avatar_url: profile.pictureUrl ?? existingDbUser?.avatarUrl ?? null,
+            google_id: profile.googleId,
+          },
+        })
+        .catch(() => undefined);
+    }
+
+    const hashedToken = linkResult.data.properties?.hashed_token;
+    if (linkResult.error || !hashedToken) {
+      throw new UnauthorizedException({
+        code: 'GOOGLE_SESSION_MINT_FAILED',
+        message: 'Could not initialize session for verified Google account.',
+      });
+    }
+
+    const authClient = this.createEphemeralAuthClient();
+    const { data: verifiedOtp, error: otpError } = await authClient.auth.verifyOtp({
+      token_hash: hashedToken,
+      type: 'magiclink',
+    });
+
+    if (otpError || !verifiedOtp.session || !verifiedOtp.user) {
+      throw new UnauthorizedException({
+        code: 'GOOGLE_SESSION_VERIFICATION_FAILED',
+        message: otpError?.message || 'Could not establish Supabase session after Google login.',
+      });
+    }
+
+    const appUser = await this.upsertGoogleDatabaseUser({
+      id: verifiedOtp.user.id,
+      email: targetEmail,
+      displayName: existingDbUser?.displayName || profile.fullName,
+      avatarUrl: profile.pictureUrl ?? existingDbUser?.avatarUrl ?? null,
+      googleId: profile.googleId,
+      wasExistingEmailAccount: Boolean(existingDbUser && !existingDbUser.googleId),
+    });
+
+    return {
+      isNewUser,
+      authSession: {
+        user: appUser,
+        isNewUser,
+        session: {
+          accessToken: verifiedOtp.session.access_token,
+          refreshToken: verifiedOtp.session.refresh_token,
+          expiresAt: verifiedOtp.session.expires_at ?? null,
+        },
+      },
+    };
+  }
+
+  private async upsertGoogleDatabaseUser(params: {
+    id: string;
+    email: string;
+    displayName: string;
+    avatarUrl: string | null;
+    googleId: string;
+    wasExistingEmailAccount: boolean;
+  }): Promise<AuthenticatedUser> {
+    if (!this.prisma.isDatabaseConfigured()) {
+      return {
+        id: params.id,
+        email: params.email,
+        displayName: params.displayName,
+        avatarUrl: params.avatarUrl,
+      };
+    }
+
+    const authProvider = params.wasExistingEmailAccount ? 'email,google' : 'google';
+
+    return this.prisma.user.upsert({
+      where: { id: params.id },
+      create: {
+        id: params.id,
+        email: params.email,
+        displayName: params.displayName,
+        avatarUrl: params.avatarUrl,
+        googleId: params.googleId,
+        authProvider,
+      },
+      update: {
+        googleId: params.googleId,
+        authProvider,
+        ...(params.avatarUrl ? { avatarUrl: params.avatarUrl } : {}),
+        ...(params.displayName ? { displayName: params.displayName } : {}),
+      },
+      select: {
+        id: true,
+        email: true,
+        displayName: true,
+        avatarUrl: true,
+      },
+    });
+  }
+
+  async resolveSessionFromCookies(params: {
+    accessToken?: string;
+    refreshToken?: string;
+    isNewUser?: boolean;
+  }): Promise<AuthSessionResponse> {
+    const accessToken = params.accessToken?.trim();
+    const refreshToken = params.refreshToken?.trim();
+
+    if (!accessToken && !refreshToken) {
+      throw new UnauthorizedException({
+        code: 'NO_OAUTH_SESSION_COOKIE',
+        message: 'No active authentication session cookie found.',
+      });
+    }
+
+    if (accessToken && this.jwtService) {
+      try {
+        const claims = await this.jwtService.verifyToken(accessToken);
+        const user = await this.ensureUserFromClaims(claims);
+        return {
+          user,
+          isNewUser: Boolean(params.isNewUser),
+          session: {
+            accessToken,
+            refreshToken: refreshToken ?? '',
+            expiresAt: null,
+          },
+        };
+      } catch {
+        // Fall through to refreshToken exchange below if access token expired
+      }
+    }
+
+    if (!refreshToken) {
+      throw new UnauthorizedException({
+        code: 'INVALID_OAUTH_SESSION',
+        message: 'Authentication session is expired or invalid.',
+      });
+    }
+
+    const authClient = this.createEphemeralAuthClient();
+    const { data, error } = await authClient.auth.refreshSession({
+      refresh_token: refreshToken,
+    });
+
+    if (error || !data.session || !data.user) {
+      throw new UnauthorizedException({
+        code: 'INVALID_REFRESH_TOKEN',
+        message: error?.message || 'Unable to refresh authentication session.',
+      });
+    }
+
+    const meta = (data.user.user_metadata ?? {}) as {
+      display_name?: string;
+      full_name?: string;
+      name?: string;
+      avatar_url?: string | null;
+    };
+
+    const user = await this.ensureUserFromClaims({
+      sub: data.user.id,
+      email: data.user.email ?? '',
+      displayName:
+        meta.display_name || meta.full_name || meta.name || data.user.email?.split('@')[0] || 'Reader',
+      avatarUrl: meta.avatar_url ?? null,
+    });
+
+    return {
+      user,
+      isNewUser: Boolean(params.isNewUser),
+      session: {
+        accessToken: data.session.access_token,
+        refreshToken: data.session.refresh_token,
+        expiresAt: data.session.expires_at ?? null,
+      },
+    };
   }
 
   /**
@@ -166,6 +661,7 @@ export class AuthService {
 
     return {
       user: appUser,
+      isNewUser: true,
       session: {
         accessToken: signedIn.session.access_token,
         refreshToken: signedIn.session.refresh_token,
@@ -217,6 +713,7 @@ export class AuthService {
 
     return {
       user: appUser,
+      isNewUser: false,
       session: {
         accessToken: data.session.access_token,
         refreshToken: data.session.refresh_token,

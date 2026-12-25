@@ -19,6 +19,7 @@ interface TopbarProps {
   onMobileMenuOpenChange: (open: boolean) => void;
   userName?: string;
   userEmail?: string;
+  userAvatarUrl?: string | null;
 }
 
 export function Topbar({
@@ -32,6 +33,7 @@ export function Topbar({
   onMobileMenuOpenChange,
   userName,
   userEmail,
+  userAvatarUrl,
 }: TopbarProps) {
   return (
     <header className="flex h-14 w-full items-center gap-4 px-5 sm:px-8 lg:px-12">
@@ -54,6 +56,7 @@ export function Topbar({
               }}
               userName={userName}
               userEmail={userEmail}
+              userAvatarUrl={userAvatarUrl}
             />
           </SheetContent>
         </Sheet>
@@ -81,7 +84,7 @@ export function Topbar({
           )}
         </button>
 
-        <UserMenu name={userName} email={userEmail} />
+        <UserMenu name={userName} email={userEmail} avatarUrl={userAvatarUrl} />
       </div>
     </header>
   );

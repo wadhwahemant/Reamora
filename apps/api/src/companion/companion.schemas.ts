@@ -12,6 +12,12 @@ export const messageIdParamSchema = z.uuid({
   message: 'messageId must be a valid UUID.',
 });
 
+export type CompanionContextScope =
+  | 'AUTO'
+  | 'CURRENT_PASSAGE'
+  | 'READ_SUMMARY'
+  | 'FULL_BOOK';
+
 export const createConversationSchema = z.object({
   title: z.string().trim().min(1).max(255).default('Story Companion'),
   companionMode: z.enum(['SILENT', 'BALANCED', 'TALKATIVE']).optional(),
@@ -20,10 +26,21 @@ export const createConversationSchema = z.object({
 
 export type CreateConversationInput = z.infer<typeof createConversationSchema>;
 
+export const updateConversationSchema = z.object({
+  title: z.string().trim().min(1).max(255).optional(),
+  companionMode: z.enum(['SILENT', 'BALANCED', 'TALKATIVE']).optional(),
+  spoilerPermission: z.boolean().optional(),
+});
+
+export type UpdateConversationInput = z.infer<typeof updateConversationSchema>;
+
 export const sendCompanionMessageSchema = z.object({
   content: z.string().trim().min(1, 'Message content cannot be empty.').max(4000),
   inputType: z.enum(['TEXT', 'VOICE']).default('TEXT'),
   responseMode: z.enum(['TEXT', 'VOICE']).default('TEXT'),
+  contextScope: z
+    .enum(['AUTO', 'CURRENT_PASSAGE', 'READ_SUMMARY', 'FULL_BOOK'])
+    .default('AUTO'),
   narratorId: z.uuid().optional(),
   currentSegmentId: z.uuid().optional(),
   topK: z.coerce.number().int().min(1).max(12).default(5),
@@ -83,8 +100,12 @@ export interface CompanionReplyResponse {
   spoilerShield: {
     active: boolean;
     permittedMaxSegmentIndex: number;
+    eligibleSegmentCount?: number;
+    currentSegmentOrdinal?: number;
     totalSegments: number;
     restrictedFutureContent: boolean;
+    requiresSpoilerUnlock?: boolean;
+    effectiveScope?: CompanionContextScope;
     retrievalMode: 'semantic' | 'keyword';
   };
 }

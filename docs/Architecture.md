@@ -441,25 +441,32 @@ The companion should never interrupt narration automatically.
 
 ## 8. Speech Input Architecture
 
-Speech input can be implemented through two workflows.
+Speech input is exposed through NestJS (`SpeechController` + `VoiceController` in `VoiceModule`, backed by `SaarasService` and `SarvamHttpService`) and stays intentionally decoupled from Story Companion response generation so the client can review or edit the transcript before sending a message.
 
-### Saaras workflow
+### Saaras workflow (`POST /api/v1/speech/transcribe`)
 
 ```text
 User speaks
     ↓
-Audio captured
+Audio captured in browser
     ↓
-NestJS receives audio
+NestJS receives multipart/form-data (`Authorization: Bearer <jwt>`)
     ↓
-Sarvam Saaras
+Per-user rate limit check + MIME/extension/size/binary validation (in-memory only)
     ↓
-Transcribed text
+Sarvam Saaras (`POST https://api.sarvam.ai/speech-to-text`, model `saaras:v4`)
     ↓
-Story Companion
+Transcript + detected `language_code` + `language_probability`
     ↓
-Sarvam 105B
+Frontend displays/edits transcript → `POST /api/v1/conversations/:conversationId/messages` (`inputType: "VOICE"`)
+    ↓
+Existing Story Companion RAG + Sarvam 105B response (with spoiler shield)
 ```
+
+Security & privacy properties:
+- Spoken recordings stay in memory only for the upstream Sarvam call and are never saved permanently to disk or Supabase Storage.
+- Hindi (`hi-IN`), English (`en-IN`), and Hinglish (`codemix` / `unknown` auto-detection) are transcribed as spoken without forced translation.
+- Audio buffers and spoken text are never persisted into telemetry logs.
 
 ### Dictate workflow
 
@@ -641,6 +648,7 @@ Python communicates with the main backend through authenticated service-to-servi
 ├── conversations/
 ├── narrators/
 ├── search/
+├── speech/ (served via `SpeechController` / `VoiceModule` at `/api/v1/speech/transcribe`)
 ├── translation/
 └── settings/
 ```

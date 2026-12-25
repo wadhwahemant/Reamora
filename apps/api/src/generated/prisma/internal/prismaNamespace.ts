@@ -413,7 +413,9 @@ export const ModelName = {
   BookEmbedding: 'BookEmbedding',
   ProcessingJob: 'ProcessingJob',
   Translation: 'Translation',
-  AiGenerationLog: 'AiGenerationLog'
+  AiGenerationLog: 'AiGenerationLog',
+  VoiceConversationAccess: 'VoiceConversationAccess',
+  VoiceConversationSession: 'VoiceConversationSession'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -429,7 +431,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userPreference" | "book" | "chapter" | "page" | "textSegment" | "narrator" | "userNarrator" | "audioSegment" | "readingProgress" | "conversation" | "message" | "companionContext" | "bookEmbedding" | "processingJob" | "translation" | "aiGenerationLog"
+    modelProps: "user" | "userPreference" | "book" | "chapter" | "page" | "textSegment" | "narrator" | "userNarrator" | "audioSegment" | "readingProgress" | "conversation" | "message" | "companionContext" | "bookEmbedding" | "processingJob" | "translation" | "aiGenerationLog" | "voiceConversationAccess" | "voiceConversationSession"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1675,6 +1677,154 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    VoiceConversationAccess: {
+      payload: Prisma.$VoiceConversationAccessPayload<ExtArgs>
+      fields: Prisma.VoiceConversationAccessFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VoiceConversationAccessFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationAccessPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VoiceConversationAccessFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationAccessPayload>
+        }
+        findFirst: {
+          args: Prisma.VoiceConversationAccessFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationAccessPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VoiceConversationAccessFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationAccessPayload>
+        }
+        findMany: {
+          args: Prisma.VoiceConversationAccessFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationAccessPayload>[]
+        }
+        create: {
+          args: Prisma.VoiceConversationAccessCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationAccessPayload>
+        }
+        createMany: {
+          args: Prisma.VoiceConversationAccessCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VoiceConversationAccessCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationAccessPayload>[]
+        }
+        delete: {
+          args: Prisma.VoiceConversationAccessDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationAccessPayload>
+        }
+        update: {
+          args: Prisma.VoiceConversationAccessUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationAccessPayload>
+        }
+        deleteMany: {
+          args: Prisma.VoiceConversationAccessDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VoiceConversationAccessUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VoiceConversationAccessUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationAccessPayload>[]
+        }
+        upsert: {
+          args: Prisma.VoiceConversationAccessUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationAccessPayload>
+        }
+        aggregate: {
+          args: Prisma.VoiceConversationAccessAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVoiceConversationAccess>
+        }
+        groupBy: {
+          args: Prisma.VoiceConversationAccessGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VoiceConversationAccessGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VoiceConversationAccessCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VoiceConversationAccessCountAggregateOutputType> | number
+        }
+      }
+    }
+    VoiceConversationSession: {
+      payload: Prisma.$VoiceConversationSessionPayload<ExtArgs>
+      fields: Prisma.VoiceConversationSessionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VoiceConversationSessionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationSessionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VoiceConversationSessionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationSessionPayload>
+        }
+        findFirst: {
+          args: Prisma.VoiceConversationSessionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationSessionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VoiceConversationSessionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationSessionPayload>
+        }
+        findMany: {
+          args: Prisma.VoiceConversationSessionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationSessionPayload>[]
+        }
+        create: {
+          args: Prisma.VoiceConversationSessionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationSessionPayload>
+        }
+        createMany: {
+          args: Prisma.VoiceConversationSessionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VoiceConversationSessionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationSessionPayload>[]
+        }
+        delete: {
+          args: Prisma.VoiceConversationSessionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationSessionPayload>
+        }
+        update: {
+          args: Prisma.VoiceConversationSessionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationSessionPayload>
+        }
+        deleteMany: {
+          args: Prisma.VoiceConversationSessionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VoiceConversationSessionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VoiceConversationSessionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationSessionPayload>[]
+        }
+        upsert: {
+          args: Prisma.VoiceConversationSessionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VoiceConversationSessionPayload>
+        }
+        aggregate: {
+          args: Prisma.VoiceConversationSessionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVoiceConversationSession>
+        }
+        groupBy: {
+          args: Prisma.VoiceConversationSessionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VoiceConversationSessionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VoiceConversationSessionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VoiceConversationSessionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1719,6 +1869,8 @@ export const UserScalarFieldEnum = {
   email: 'email',
   displayName: 'displayName',
   avatarUrl: 'avatarUrl',
+  googleId: 'googleId',
+  authProvider: 'authProvider',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1979,6 +2131,37 @@ export const AiGenerationLogScalarFieldEnum = {
 } as const
 
 export type AiGenerationLogScalarFieldEnum = (typeof AiGenerationLogScalarFieldEnum)[keyof typeof AiGenerationLogScalarFieldEnum]
+
+
+export const VoiceConversationAccessScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  userId: 'userId',
+  accessRole: 'accessRole',
+  planCode: 'planCode',
+  status: 'status',
+  expiresAt: 'expiresAt',
+  notes: 'notes',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VoiceConversationAccessScalarFieldEnum = (typeof VoiceConversationAccessScalarFieldEnum)[keyof typeof VoiceConversationAccessScalarFieldEnum]
+
+
+export const VoiceConversationSessionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  openingSummary: 'openingSummary',
+  languageCode: 'languageCode',
+  spoilerPermission: 'spoilerPermission',
+  turnCount: 'turnCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VoiceConversationSessionScalarFieldEnum = (typeof VoiceConversationSessionScalarFieldEnum)[keyof typeof VoiceConversationSessionScalarFieldEnum]
 
 
 export const SortOrder = {
@@ -2412,6 +2595,8 @@ export type GlobalOmitConfig = {
   processingJob?: Prisma.ProcessingJobOmit
   translation?: Prisma.TranslationOmit
   aiGenerationLog?: Prisma.AiGenerationLogOmit
+  voiceConversationAccess?: Prisma.VoiceConversationAccessOmit
+  voiceConversationSession?: Prisma.VoiceConversationSessionOmit
 }
 
 /* Types for Logging */

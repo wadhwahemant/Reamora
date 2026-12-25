@@ -20,6 +20,12 @@ const envSchema = z.object({
   // Storage signed URL lifetime
   STORAGE_SIGNED_URL_TTL_SECONDS: z.coerce.number().int().min(60).max(86400).default(900),
 
+  // Google OAuth 2.0 (backend-only secrets; never expose client secret to frontend)
+  GOOGLE_CLIENT_ID: z.string().trim().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().trim().optional(),
+  GOOGLE_CALLBACK_URL: z.string().trim().url().optional(),
+  AUTH_COOKIE_SECRET: z.string().trim().optional(),
+
   // Sarvam AI (server-side only; never expose to frontend)
   SARVAM_API_KEY: z.string().trim().optional(),
   SARVAM_VOICE_AGENT_API_KEY: z.string().trim().optional(),
@@ -33,6 +39,9 @@ const envSchema = z.object({
   SARVAM_TRANSLATE_MODEL: z.string().trim().min(1).default('mayura:v1'),
   SARVAM_PRISM_MODEL: z.string().trim().min(1).default('sarvam-prism'),
   SARVAM_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(45000),
+  SPEECH_MAX_AUDIO_BYTES: z.coerce.number().int().min(1024).max(26214400).default(26214400),
+  SPEECH_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).max(1000).default(20),
+  SPEECH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(3600000).default(60000),
 
   // NestJS Observe
   OBSERVE_APP_KEY: z.string().trim().optional(),

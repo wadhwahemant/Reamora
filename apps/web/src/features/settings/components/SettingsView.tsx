@@ -16,7 +16,7 @@ import {
 import { useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -134,6 +134,13 @@ export function SettingsView() {
               <span className="text-[13px] font-medium text-foreground">Profile</span>
               <div className="flex items-center gap-3">
                 <Avatar className="h-8 w-8 bg-[#171414] text-[#faf6f2]">
+                  {currentUser?.avatarUrl ? (
+                    <AvatarImage
+                      src={currentUser.avatarUrl}
+                      alt={resolvedName}
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : null}
                   <AvatarFallback className="bg-[#171414] text-xs text-[#faf6f2]">
                     {initial}
                   </AvatarFallback>

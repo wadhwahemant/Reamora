@@ -4,6 +4,7 @@ export const ROUTES = {
   FEATURES: "/features",
   LOGIN: "/login",
   SIGNUP: "/signup",
+  AUTH_CALLBACK: "/auth/callback",
   FORGOT_PASSWORD: "/forgot-password",
   ONBOARDING: "/onboarding",
   APP_HOME: "/home",

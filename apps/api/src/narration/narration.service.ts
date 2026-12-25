@@ -572,7 +572,8 @@ export class NarrationService {
       userId,
       bookId: book.id,
       temperature: 0.4,
-      maxTokens: 450,
+      maxTokens: 700,
+      reasoningEffort: 'none',
       messages: [
         {
           role: 'system',

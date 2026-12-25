@@ -64,6 +64,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     headers,
     body: requestBody,
     signal: options.signal,
+    credentials: "include",
     cache: "no-store",
   });
 
@@ -109,6 +110,7 @@ export async function apiStreamRequest(
     headers,
     body: JSON.stringify(body),
     signal,
+    credentials: "include",
     cache: "no-store",
   });
 
