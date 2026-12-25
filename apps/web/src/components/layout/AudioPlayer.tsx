@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import {
   CloudUpload,
+  Loader2,
   Pause,
   Play,
   SkipBack,
@@ -9,20 +11,33 @@ import {
   Volume2,
   VolumeX,
 } from "lucide-react";
-import { useEffect } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 import { Slider } from "@/components/ui/slider";
-import { PLAYBACK_SPEED_OPTIONS } from "@/constants";
+import { PLAYBACK_SPEED_OPTIONS, ROUTES } from "@/constants";
+import { NARRATORS_MOCK } from "@/features/narrators";
+import { base64ToAudioObjectUrl } from "@/lib/audio";
 import { formatDuration } from "@/lib/formatters";
-import { useLibraryStore, usePlayerStore } from "@/stores";
+import {
+  getReadableSegmentsForBook,
+  useLibraryStore,
+  usePlayerStore,
+  useSettingsStore,
+} from "@/stores";
 
 interface AudioPlayerProps {
   onOpenUpload: () => void;
 }
 
-const SEGMENT_DURATION_SECONDS = 252; // 4:12 simulated chapter segment
-
 export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
-  const { books } = useLibraryStore();
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const cacheRef = useRef<Map<string, string>>(new Map());
+  const abortRef = useRef<AbortController | null>(null);
+
+  const books = useLibraryStore((s) => s.books);
+  const parsedBooks = useLibraryStore((s) => s.parsedBooks);
+  const defaultNarratorId = useSettingsStore((s) => s.defaultNarratorId);
+
   const {
     activeBookId,
     activeChapterId,
@@ -30,32 +45,136 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
     playbackSpeed,
     volume,
     isMuted,
-    currentOffsetSeconds,
     setActiveBook,
-    togglePlay,
+    setIsPlaying,
     setPlaybackSpeed,
     setVolume,
     toggleMute,
-    setCurrentOffsetSeconds,
   } = usePlayerStore();
 
-  const currentBook =
-    books.find((b) => b.id === activeBookId) ?? books[0];
-  const chapterLabel = activeChapterId || currentBook?.chapterLabel || "Chapter 1";
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
 
-  // Simulated playback timer
+  const currentBook = books.find((b) => b.id === activeBookId) ?? books[0];
+  const chapterLabel = activeChapterId || currentBook?.chapterLabel || "Chapter 1";
+  const currentNarrator =
+    NARRATORS_MOCK.find((n) => n.id === defaultNarratorId) ?? NARRATORS_MOCK[0];
+
+  // Sync audio playbackRate and volume
   useEffect(() => {
-    if (!isPlaying) return;
-    const interval = setInterval(() => {
-      const next = currentOffsetSeconds + playbackSpeed;
-      if (next >= SEGMENT_DURATION_SECONDS) {
-        setCurrentOffsetSeconds(0);
-      } else {
-        setCurrentOffsetSeconds(Math.floor(next));
+    if (audioRef.current) {
+      audioRef.current.playbackRate = playbackSpeed;
+    }
+  }, [playbackSpeed]);
+
+  useEffect(() => {
+    if (audioRef.current) {
+      audioRef.current.volume = isMuted ? 0 : volume;
+    }
+  }, [volume, isMuted]);
+
+  const playBookFirstSegment = useCallback(
+    async (bookId: string) => {
+      const segments = getReadableSegmentsForBook(bookId, parsedBooks, books);
+      const firstSeg = segments[0];
+      if (!firstSeg) {
+        toast.error("No readable text found for this book.");
+        setIsPlaying(false);
+        return;
       }
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isPlaying, currentOffsetSeconds, playbackSpeed, setCurrentOffsetSeconds]);
+
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      const cacheKey = `${bookId}:${firstSeg.id}:${currentNarrator.id}`;
+      let objectUrl = cacheRef.current.get(cacheKey);
+
+      if (!objectUrl) {
+        setIsGenerating(true);
+        try {
+          const response = await fetch("/api/sarvam/tts", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              text: firstSeg.text,
+              language_code: currentNarrator.languageCode,
+              speaker: currentNarrator.sarvamSpeaker,
+            }),
+            signal: controller.signal,
+          });
+
+          if (!response.ok) {
+            const err = (await response.json().catch(() => ({}))) as {
+              error?: { message?: string };
+            };
+            throw new Error(err.error?.message || `Narration failed (${response.status}).`);
+          }
+
+          const data = (await response.json()) as { audioBase64: string; mimeType: string };
+          objectUrl = base64ToAudioObjectUrl(data.audioBase64, data.mimeType || "audio/mpeg");
+          cacheRef.current.set(cacheKey, objectUrl);
+        } catch (err) {
+          if (err instanceof DOMException && err.name === "AbortError") return;
+          setIsPlaying(false);
+          setIsGenerating(false);
+          toast.error(err instanceof Error ? err.message : "Failed to generate narration.");
+          return;
+        } finally {
+          if (!controller.signal.aborted) {
+            setIsGenerating(false);
+          }
+        }
+      }
+
+      if (controller.signal.aborted || !audioRef.current) return;
+      const audio = audioRef.current;
+      audio.pause();
+      audio.src = objectUrl;
+      audio.load();
+      audio.playbackRate = playbackSpeed;
+      audio.volume = isMuted ? 0 : volume;
+      audio.currentTime = 0;
+
+      try {
+        await audio.play();
+      } catch (err) {
+        setIsPlaying(false);
+        toast.error(err instanceof Error ? err.message : "Audio playback failed.");
+      }
+    },
+    [parsedBooks, books, currentNarrator, playbackSpeed, isMuted, volume, setIsPlaying]
+  );
+
+  // Trigger real Sarvam playback when store's isPlaying is set externally (e.g. clicking Play on a book card)
+  useEffect(() => {
+    if (!currentBook) return;
+    if (isPlaying && !isGenerating && audioRef.current?.paused) {
+      if (audioRef.current.src) {
+        void audioRef.current.play().catch(() => setIsPlaying(false));
+      } else {
+        void playBookFirstSegment(currentBook.id);
+      }
+    } else if (!isPlaying && audioRef.current && !audioRef.current.paused) {
+      audioRef.current.pause();
+    }
+  }, [isPlaying, currentBook, isGenerating, playBookFirstSegment, setIsPlaying]);
+
+  const handleTogglePlay = () => {
+    if (!currentBook || isGenerating) return;
+    if (isPlaying && audioRef.current) {
+      audioRef.current.pause();
+      return;
+    }
+    if (audioRef.current?.src) {
+      void audioRef.current.play().catch(() => {
+        void playBookFirstSegment(currentBook.id);
+      });
+    } else {
+      void playBookFirstSegment(currentBook.id);
+    }
+  };
 
   const handleCycleSpeed = () => {
     const idx = PLAYBACK_SPEED_OPTIONS.indexOf(
@@ -70,19 +189,65 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
     const currentIndex = books.findIndex((b) => b.id === currentBook?.id);
     const nextIndex = (Math.max(0, currentIndex) + direction + books.length) % books.length;
     const target = books[nextIndex];
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.removeAttribute("src");
+      audioRef.current.load();
+    }
+    setCurrentTime(0);
+    setDuration(0);
     setActiveBook(target.id, target.chapterLabel);
+    if (isPlaying) {
+      void playBookFirstSegment(target.id);
+    }
   };
 
+  useEffect(() => {
+    const cache = cacheRef.current;
+    return () => {
+      abortRef.current?.abort();
+      for (const url of cache.values()) {
+        URL.revokeObjectURL(url);
+      }
+      cache.clear();
+    };
+  }, []);
+
   if (!currentBook) return null;
+
+  const safeDuration = duration > 0 ? duration : 1;
 
   return (
     <footer
       aria-label="Audio player"
       className="sticky bottom-0 z-30 border-t border-border bg-card/95 px-4 py-2.5 backdrop-blur-sm sm:px-8 lg:px-10"
     >
+      <audio
+        ref={audioRef}
+        onPlaying={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        onEnded={() => setIsPlaying(false)}
+        onError={() => {
+          setIsPlaying(false);
+          toast.error("Audio playback failed.");
+        }}
+        onTimeUpdate={() => {
+          if (audioRef.current) setCurrentTime(audioRef.current.currentTime);
+        }}
+        onLoadedMetadata={() => {
+          if (audioRef.current && Number.isFinite(audioRef.current.duration)) {
+            setDuration(audioRef.current.duration);
+          }
+        }}
+        className="hidden"
+      />
+
       <div className="mx-auto flex max-w-[var(--reamora-layout-max-width)] flex-wrap items-center justify-between gap-3 sm:flex-nowrap sm:gap-5">
-        {/* Book info */}
-        <div className="flex min-w-0 items-center gap-3 sm:w-[230px] sm:shrink-0">
+        {/* Book info links directly to Book Player */}
+        <Link
+          href={ROUTES.PLAYER(currentBook.id)}
+          className="flex min-w-0 items-center gap-3 hover:opacity-85 sm:w-[230px] sm:shrink-0"
+        >
           <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md border border-border/60 bg-muted">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -97,7 +262,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
               {currentBook.title} · {chapterLabel}
             </p>
           </div>
-        </div>
+        </Link>
 
         {/* Transport & Progress */}
         <div className="order-3 flex w-full flex-1 items-center gap-3 sm:order-2 sm:w-auto sm:max-w-[460px]">
@@ -113,11 +278,14 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
 
             <button
               type="button"
-              onClick={togglePlay}
+              onClick={handleTogglePlay}
+              disabled={isGenerating}
               aria-label={isPlaying ? "Pause narration" : "Play narration"}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-[var(--reamora-accent-hover)]"
+              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-[var(--reamora-accent-hover)] disabled:opacity-70"
             >
-              {isPlaying ? (
+              {isGenerating ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : isPlaying ? (
                 <Pause className="h-4 w-4 fill-current" />
               ) : (
                 <Play className="ml-0.5 h-4 w-4 fill-current" />
@@ -137,18 +305,22 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
           <div className="flex flex-1 items-center gap-2.5">
             <Slider
               aria-label="Playback position"
-              value={[currentOffsetSeconds]}
+              value={[Math.min(currentTime, safeDuration)]}
               min={0}
-              max={SEGMENT_DURATION_SECONDS}
-              step={1}
+              max={safeDuration}
+              step={0.5}
+              disabled={duration <= 0}
               onValueChange={(val) => {
                 const next = Array.isArray(val) ? val[0] : val;
-                setCurrentOffsetSeconds(next ?? 0);
+                if (audioRef.current && typeof next === "number") {
+                  audioRef.current.currentTime = next;
+                  setCurrentTime(next);
+                }
               }}
               className="flex-1"
             />
             <span className="shrink-0 text-[11.5px] tabular-nums text-muted-foreground">
-              {formatDuration(currentOffsetSeconds)} / {formatDuration(SEGMENT_DURATION_SECONDS)}
+              {formatDuration(currentTime)} / {formatDuration(duration)}
             </span>
           </div>
         </div>

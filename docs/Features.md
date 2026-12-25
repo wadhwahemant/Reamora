@@ -630,16 +630,13 @@ Display:
 
 ## 11.4 Context Awareness
 
-The companion should receive relevant context:
+The companion receives relevant context:
 
-- Current book.
-- Current chapter.
-- Current page.
-- Current listening position.
-- Relevant previous text.
-- Conversation history.
-
-It should retrieve relevant book content when answering questions.
+- Current book title and author.
+- Current section/chapter and page number (when available).
+- Current and furthest listening/reading position.
+- Keyword-retrieved passages from parsed book segments (with Sarvam Embeddings + `pgvector` planned for Phase 8).
+- Conversation history persisted per book.
 
 ## 11.5 Supported Questions
 

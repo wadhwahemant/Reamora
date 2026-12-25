@@ -23,9 +23,9 @@ The system will use Sarvam's document intelligence, language models, text-to-spe
 
 | Sarvam product | Reamora responsibility | Status |
 |---|---|---|
-| Bulbul (`bulbul:v4-flash`) | AI narration (Narrator voice preview) | **Implemented** |
-| Document AI | PDF parsing and OCR | Planned (Phase 8) |
-| Sarvam 105B | Story Companion | Planned (Phase 8) |
+| Bulbul (`bulbul:v4-flash`) | AI narration (Narrator voice preview & Book Player) | **Implemented** |
+| Document AI (Parse) | PDF parsing and text extraction | **Implemented (Parse ≤ 20 pages)** |
+| Sarvam 105B | Story Companion (Streaming chat & spoiler shield) | **Implemented** |
 | Token Factory Embeddings | Semantic retrieval | Planned (Phase 8) |
 | Saaras | Speech-to-text | Planned (Phase 8) |
 | Dictate | Cleaned speech input | Planned (Phase 8) |
@@ -59,6 +59,82 @@ The first live Sarvam AI integration in Reamora is **Text-to-Speech Narrator Pre
 - Only short narrator preview samples (≤ 2,500 characters) are synthesised on demand.
 - Full-book PDF extraction, chunked chapter narration, and R2 audio caching are deferred to Phase 8.
 - Sections 2–12 below describe the **planned** full-stack architecture for Phase 8.
+
+---
+
+## 1.2 Implemented Integration — Sarvam Document AI Parse
+
+The second live Sarvam AI integration in Reamora is **PDF Parsing** inside the `Upload a Book` dialog (`UploadDialog` & `ParsedBookPreview`).
+
+| Property | Value |
+|---|---|
+| **Upstream Endpoints** | `POST https://api.sarvam.ai/doc-ai/v1/job/parse`<br>`GET https://api.sarvam.ai/doc-ai/v1/job/{job_id}/status`<br>`GET https://api.sarvam.ai/doc-ai/v1/job/{job_id}/download-url`<br>`GET https://api.sarvam.ai/doc-ai/v1/job/{job_id}/results?format=md` |
+| **Authentication** | Server-side `api-subscription-key` header (`SARVAM_API_KEY`) |
+| **Next.js Route Handlers** | `POST /api/sarvam/doc-ai/parse`<br>`GET /api/sarvam/doc-ai/jobs/[jobId]/status`<br>`GET /api/sarvam/doc-ai/jobs/[jobId]/results` |
+| **Server Service & ZIP Utility** | `apps/web/src/services/server/sarvam-doc-ai.ts`, `apps/web/src/lib/zip.ts` |
+| **Frontend Client & UI** | `apps/web/src/services/document-ai.service.ts`, `UploadDialog.tsx`, `ParsedBookPreview.tsx` |
+
+### Supported Input & Validation
+- Accepts `.pdf` files (`application/pdf` + `%PDF-` header check).
+- Rejects empty files (`0` bytes) and files exceeding **100 MiB**.
+- Enforces Sarvam Parse's **20-page limit** without silent truncation or automatic splitting.
+
+### Language & Result Format
+- Uses the `language` multipart field (default `en-IN`, selectable across `en-IN`, `hi-IN`, and supported Indic BCP-47 codes).
+- Requests `output_format: "md"` (structured Markdown preserving headings, paragraphs, lists, tables, and reading order).
+- Unpacks ZIP archives returned via `download-url` using Node's built-in `zlib` (`extractZipEntries`) to extract the `.md` output and `manifest.json` / `metadata/page_*.json` page counts, with fallback to `/results?format=md`.
+
+### Async Job Lifecycle & Error Handling
+- Frontend polls `/api/sarvam/doc-ai/jobs/[jobId]/status` every **5 seconds** (honouring `Retry-After` on `429`), up to a bounded maximum attempt limit.
+- Stops polling on terminal states: `completed`, `partially_completed` (surfaced with an explicit warning), `failed`, and `rejected`.
+- Missing `SARVAM_API_KEY` returns `503`; invalid/oversized PDFs return `400`/`413`/`422`; upstream errors return structured JSON `{ error: { code, message } }` with UI retry support.
+
+### Known Limitations (Stage 1)
+- Restricted to PDFs of **20 pages or fewer** (no automatic PDF splitting yet; deferred to Phase 8 Python processor).
+- Extracted Markdown is chunked into ordered segments (≤ 2,200 characters per segment) via `parseMarkdownToBookSegments` and persisted in browser `localStorage` (`reamora-library-v1`) without database persistence.
+
+---
+
+## 1.3 Implemented Integration — End-to-End Book Player (`/player/[bookId]`)
+
+The Book Player connects **Sarvam Document AI Parse** and **Sarvam Bulbul v4 Flash** into one continuous reading and listening workflow:
+
+- **Working Functionality:**
+  - Uploading a PDF (≤ 20 pages) in `UploadDialog` parses it via Document AI, chunks the Markdown into ordered segments preserving original wording, and opens `/player/[bookId]`.
+  - `BookReaderPage` displays the extracted book in a typeset warm-ivory reader with active segment highlighting and section navigation.
+  - `useBookNarration` generates real MP3 audio segment-by-segment via `POST /api/sarvam/tts`, caches audio per `(segmentId, narratorId)` so pause/resume and speed changes (`0.75×–2.0×`) do not regenerate audio, auto-advances across segments, and supports switching narrators mid-book without losing reading position.
+  - Reading position (`segmentIndex`, `narratorId`, `playbackSpeed`) is persisted in browser `localStorage` and restored on return.
+- **Partially Implemented / Stage 1 Scope:**
+  - Synchronisation is segment-level (paragraph/heading), not word-level.
+  - Persistence uses browser `localStorage` rather than PostgreSQL/Cloudflare R2 (deferred to Phase 8).
+
+---
+
+## 1.4 Implemented Integration — Story Companion (`sarvam-105b`)
+
+The third live Sarvam AI integration in Reamora is the **AI Story Companion** inside the Book Player (`/player/[bookId]`).
+
+| Property | Value |
+|---|---|
+| **Model** | `sarvam-105b` |
+| **Upstream Endpoint** | `POST https://api.sarvam.ai/v2/chat/completions` |
+| **Authentication** | Server-side `api-subscription-key` header (`SARVAM_API_KEY`) |
+| **Next.js Route Handler** | `POST /api/sarvam/story-companion` (`apps/web/src/app/api/sarvam/story-companion/route.ts`) |
+| **Context & Spoiler Guard** | `apps/web/src/lib/companion-context.ts` (`buildCompanionContext`) |
+| **Frontend Hook & UI** | `useStoryCompanion`, `StoryCompanionDrawer` (`apps/web/src/features/companion/`) |
+
+### Request, Streaming & Context Retrieval
+- `buildCompanionContext` selects the current segment, immediate neighbours, and keyword-matched segments from the parsed book (up to 12,000 characters, preserving original wording, section titles, and page numbers).
+- `POST /api/sarvam/story-companion` validates the payload with `zod`, sends `{ model: "sarvam-105b", messages, stream: true, temperature: 0.4, max_tokens: 1024 }` with a 45s timeout, and streams SSE tokens (`data: {"token":"..."}`) back to the drawer.
+
+### Spoiler Protection Architecture
+- `useLibraryStore` tracks `furthestSegmentIndex` per `bookId`.
+- When `spoilerProtectionEnabled` is `true` (default), `buildCompanionContext` slices `segments.slice(0, Math.max(currentSegmentIndex, furthestSegmentIndex) + 1)` **before** retrieval and **never** sends future segments to the API route or Sarvam 105B.
+- Readers can explicitly toggle spoiler protection on/off in `StoryCompanionDrawer`, with the current state always visible.
+
+### Known Limitations (Stage 1)
+- Uses keyword/lexical retrieval over parsed segments rather than Sarvam Embeddings + `pgvector` (deferred to Phase 8).
+- Conversation threads are persisted per `bookId` in browser `localStorage` (`reamora-library-v1`).
 
 ---
 

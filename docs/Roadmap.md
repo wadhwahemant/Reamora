@@ -3,8 +3,8 @@
 **Product:** Reamora  
 **Tagline:** Listen to more. Remember more.  
 **Document Type:** Development Roadmap  
-**Current Stage:** Frontend-Only Development  
-**Approach:** Frontend-first with mock services, followed by backend integration
+**Current Stage:** Frontend-First + Initial Sarvam AI Integrations (Bulbul v4 Flash & Document AI Parse)  
+**Approach:** Frontend-first with swappable services, plus Next.js server-side routes for live Sarvam TTS & PDF parsing
 
 ---
 
@@ -141,21 +141,22 @@ Users can navigate between Home, Explore, My Library, and Explore Narrators, sea
 
 ## Phase 4 — Book Player
 
-**Goal:** Deliver an immersive, book-like reading and simulated listening experience.
+**Goal:** Deliver an immersive, book-like reading and listening experience (implemented with live Sarvam Bulbul v4 Flash narration and Document AI parsed PDFs).
 
 ### Tasks
 
-- [ ] Build the book-like reading interface (clean typography, comfortable line length, page/section layout).
-- [ ] Build chapter navigation (chapter drawer/list, jump to chapter, previous/next chapter).
-- [ ] Build the simulated audio player (timed progression simulating narration playback without real TTS calls).
-- [ ] Implement playback controls:
-  - Play / Pause
+- [x] Build the book-like reading interface (clean typography, comfortable line length, page/section layout).
+- [x] Build section/chapter navigation (previous/next section, jump by clicking any segment).
+- [x] Connect real Sarvam Bulbul v4 Flash audio playback via `/api/sarvam/tts`.
+- [x] Implement playback controls:
+  - Play / Pause / Resume
   - Previous / Next segment
-  - Seek bar / scrub through segment or chapter
-  - Playback speed selector (e.g., 0.75x, 1x, 1.25x, 1.5x, 2x)
+  - Seek bar / scrub within segment
+  - Playback speed selector (`0.75x`, `1.0x`, `1.25x`, `1.5x`, `1.75x`, `2.0x`)
+  - In-player narrator selector (keeps current reading position)
   - Volume control and mute toggle
-- [ ] Implement simulated text highlighting and synchronisation (highlight the active reading segment as the simulated timer advances, auto-scroll/auto-advance to the next segment).
-- [ ] Build the reading progress UI (chapter progress, overall book progress, restoring mock position).
+- [x] Implement segment-level text highlighting and auto-advance synchronisation.
+- [x] Persist reading position in browser `localStorage` (`reamora-library-v1`).
 
 ### Completion criteria
 
@@ -165,15 +166,15 @@ A user can open a book, navigate chapters, play/pause simulated narration, see t
 
 ## Phase 5 — Story Companion
 
-**Goal:** Build the interactive AI Story Companion chat interface powered by mock responses.
+**Goal:** Build the interactive AI Story Companion chat interface powered by Sarvam 105B.
 
 ### Tasks
 
-- [ ] Build the Story Companion chat interface (accessible alongside or within the player).
-- [ ] Implement suggested questions contextualised to the current mock book/chapter.
-- [ ] Implement mock AI responses (simulated typing/streaming delay, context-aware canned/rule-based replies referencing the book's mock content).
-- [ ] Build the conversation history UI (persisted in mock state/localStorage per book, ability to clear or start a new thread).
-- [ ] Implement spoiler preference controls (toggle spoiler protection on/off, restrict or allow mock responses that reference later chapters based on current reading position).
+- [x] Build the Story Companion chat drawer integrated into `/player/[bookId]`.
+- [x] Implement suggested literary questions.
+- [x] Implement streaming Sarvam 105B responses via `POST /api/sarvam/story-companion`.
+- [x] Build the conversation history UI (persisted in `localStorage` per book, with New Chat / Clear).
+- [x] Implement spoiler preference controls (enforced at context-retrieval time using `furthestSegmentIndex`).
 
 ### Completion criteria
 

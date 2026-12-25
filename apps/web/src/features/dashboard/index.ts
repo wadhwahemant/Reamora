@@ -2,6 +2,7 @@ export { BookCard } from "./components/BookCard";
 export { ContinueListening } from "./components/ContinueListening";
 export { DailyQuoteCard } from "./components/DailyQuoteCard";
 export { HomeDashboard } from "./components/HomeDashboard";
+export { ParsedBookPreview } from "./components/ParsedBookPreview";
 export { RecentlyPlayedSection } from "./components/RecentlyPlayedSection";
 export { RecentlyUploaded } from "./components/RecentlyUploaded";
 export { RecommendedSection } from "./components/RecommendedSection";

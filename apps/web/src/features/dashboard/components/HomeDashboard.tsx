@@ -68,19 +68,11 @@ export function HomeDashboard() {
   };
 
   const handleOpenBook = (book: AppBook) => {
-    setActiveBook(book.id, book.chapterLabel);
-    setIsPlaying(true);
-    toast.message(`Now playing "${book.title}"`, {
-      description: `${book.chapterLabel} · ${book.progressPercentage}% completed`,
-    });
+    router.push(ROUTES.PLAYER(book.id));
   };
 
   const handleResume = () => {
-    setActiveBook(continueListeningMock.bookId, continueListeningMock.chapterLabel);
-    setIsPlaying(true);
-    toast.message(`Resumed "${continueListeningMock.title}"`, {
-      description: `${continueListeningMock.chapterLabel} · ${continueListeningMock.progressPercentage}% listened`,
-    });
+    router.push(ROUTES.PLAYER(continueListeningMock.bookId));
   };
 
   return (

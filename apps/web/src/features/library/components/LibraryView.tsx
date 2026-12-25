@@ -1,6 +1,7 @@
 "use client";
 
 import { Heart, MoreHorizontal, Pause, Play, Plus } from "lucide-react";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout";
@@ -15,6 +16,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ROUTES } from "@/constants";
 import { useLibraryStore, usePlayerStore, type AppBook, type Playlist } from "@/stores";
 import { PlaylistCard } from "./PlaylistCard";
 import { PlaylistDialog } from "./PlaylistDialog";
@@ -96,12 +98,14 @@ export function LibraryView() {
             className="group flex flex-col rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/25"
           >
             <div className="relative mb-3 aspect-square overflow-hidden rounded-lg border border-border/50 bg-muted">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={book.coverUrl}
-                alt={`${book.title} by ${book.author}`}
-                className="h-full w-full object-cover"
-              />
+              <Link href={ROUTES.PLAYER(book.id)} className="block h-full w-full">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={book.coverUrl}
+                  alt={`${book.title} by ${book.author}`}
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                />
+              </Link>
               <DropdownMenu>
                 <DropdownMenuTrigger
                   aria-label={`More options for ${book.title}`}
@@ -141,10 +145,12 @@ export function LibraryView() {
             </div>
 
             <div className="mb-2.5 flex items-start justify-between gap-2">
-              <div className="min-w-0">
-                <h3 className="truncate text-[14px] font-medium text-foreground">{book.title}</h3>
+              <Link href={ROUTES.PLAYER(book.id)} className="min-w-0 flex-1">
+                <h3 className="truncate text-[14px] font-medium text-foreground group-hover:text-primary">
+                  {book.title}
+                </h3>
                 <p className="truncate text-[12px] text-muted-foreground">{book.author}</p>
-              </div>
+              </Link>
               <button
                 type="button"
                 onClick={() => handlePlayBook(book)}

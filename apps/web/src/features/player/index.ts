@@ -1,2 +1,4 @@
-// Player feature module (Phase 4: Book Player, Chapter Nav, Simulated Audio & Sync)
-export {};
+export { BookPlayerBar } from "./components/BookPlayerBar";
+export { BookPlayerView } from "./components/BookPlayerView";
+export { BookReaderPage } from "./components/BookReaderPage";
+export { useBookNarration } from "./hooks/use-book-narration";

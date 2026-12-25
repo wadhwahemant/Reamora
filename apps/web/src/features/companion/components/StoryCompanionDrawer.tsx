@@ -1,0 +1,286 @@
+"use client";
+
+import {
+  AlertCircle,
+  Loader2,
+  RotateCcw,
+  Send,
+  Shield,
+  ShieldOff,
+  Sparkles,
+  Trash2,
+} from "lucide-react";
+import { useState, type FormEvent, type KeyboardEvent } from "react";
+import { Button } from "@/components/ui/button";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import type { BookNarrationSegment } from "@/lib/book-parser";
+import { cn } from "@/lib/utils";
+import { useStoryCompanion } from "../hooks/use-story-companion";
+
+interface StoryCompanionDrawerProps {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  bookId: string;
+  bookTitle: string;
+  bookAuthor: string;
+  segments: BookNarrationSegment[];
+  currentSegmentIndex: number;
+}
+
+const SUGGESTED_PROMPTS = [
+  "Explain this paragraph",
+  "Summarize what I've read so far",
+  "Who are the main characters?",
+  "What themes are emerging?",
+];
+
+export function StoryCompanionDrawer({
+  open,
+  onOpenChange,
+  bookId,
+  bookTitle,
+  bookAuthor,
+  segments,
+  currentSegmentIndex,
+}: StoryCompanionDrawerProps) {
+  const [input, setInput] = useState("");
+
+  const {
+    messages,
+    spoilerProtectionEnabled,
+    isStreaming,
+    streamingContent,
+    errorMessage,
+    lastFailedQuestion,
+    furthestSegmentIndex,
+    sendQuestion,
+    retryLast,
+    toggleSpoilerProtection,
+    clearConversation,
+  } = useStoryCompanion({
+    bookId,
+    bookTitle,
+    bookAuthor,
+    segments,
+    currentSegmentIndex,
+  });
+
+  const currentSection = segments[currentSegmentIndex]?.sectionTitle || "Current Section";
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    if (!input.trim() || isStreaming) return;
+    const q = input;
+    setInput("");
+    void sendQuestion(q, true);
+  };
+
+  const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (input.trim() && !isStreaming) {
+        const q = input;
+        setInput("");
+        void sendQuestion(q, true);
+      }
+    }
+  };
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="right"
+        className="flex w-full flex-col border-l border-border bg-background p-0 sm:max-w-[440px]"
+      >
+        {/* Header */}
+        <div className="border-b border-border bg-card px-5 py-4 pr-12">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary" strokeWidth={1.75} />
+              <SheetTitle className="font-serif text-xl font-medium text-foreground">
+                Story Companion
+              </SheetTitle>
+            </div>
+
+            {messages.length > 0 && (
+              <button
+                type="button"
+                onClick={clearConversation}
+                aria-label="Clear conversation"
+                className="inline-flex items-center gap-1 rounded-full border border-border px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+              >
+                <Trash2 className="h-3 w-3" />
+                <span>New Chat</span>
+              </button>
+            )}
+          </div>
+
+          <p className="mt-1 truncate text-xs text-muted-foreground">
+            {bookTitle} · {currentSection}
+          </p>
+
+          {/* Spoiler Protection Control */}
+          <div className="mt-3 flex items-center justify-between gap-2 rounded-lg border border-border bg-background/80 px-3 py-2">
+            <div className="flex items-center gap-2 text-xs">
+              {spoilerProtectionEnabled ? (
+                <Shield className="h-3.5 w-3.5 text-primary" />
+              ) : (
+                <ShieldOff className="h-3.5 w-3.5 text-muted-foreground" />
+              )}
+              <div>
+                <p className="font-medium text-foreground">
+                  Spoiler Protection: {spoilerProtectionEnabled ? "ON" : "OFF"}
+                </p>
+                <p className="text-[11px] text-muted-foreground">
+                  {spoilerProtectionEnabled
+                    ? `Restricted to Segment ${furthestSegmentIndex + 1} of ${segments.length}`
+                    : "Full book context enabled"}
+                </p>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              role="switch"
+              aria-checked={spoilerProtectionEnabled}
+              aria-label="Toggle spoiler protection"
+              onClick={toggleSpoilerProtection}
+              className={cn(
+                "rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                spoilerProtectionEnabled
+                  ? "border-primary bg-primary text-primary-foreground"
+                  : "border-border bg-card text-foreground hover:bg-muted"
+              )}
+            >
+              {spoilerProtectionEnabled ? "Disable" : "Enable"}
+            </button>
+          </div>
+        </div>
+
+        {/* Conversation Area */}
+        <ScrollArea className="flex-1 px-5 py-4">
+          {messages.length === 0 && !isStreaming ? (
+            <div className="space-y-4 py-4">
+              <div className="space-y-1">
+                <p className="font-serif text-lg font-medium text-foreground">
+                  Ask anything about what you&apos;re reading
+                </p>
+                <p className="text-xs leading-relaxed text-muted-foreground">
+                  Powered by Sarvam 105B with context grounded in your uploaded book and reading
+                  progress.
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2">
+                {SUGGESTED_PROMPTS.map((prompt) => (
+                  <button
+                    key={prompt}
+                    type="button"
+                    onClick={() => void sendQuestion(prompt, true)}
+                    className="rounded-xl border border-border bg-card px-3.5 py-2.5 text-left text-[12.5px] font-medium text-foreground transition-colors hover:border-primary/40 hover:bg-secondary/40"
+                  >
+                    {prompt}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3.5">
+              {messages.map((msg) => (
+                <div
+                  key={msg.id}
+                  className={cn(
+                    "flex flex-col",
+                    msg.role === "user" ? "items-end" : "items-start"
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "max-w-[88%] rounded-xl px-3.5 py-2.5 text-[13px] leading-relaxed whitespace-pre-wrap",
+                      msg.role === "user"
+                        ? "bg-secondary text-foreground"
+                        : "border border-border bg-card text-foreground"
+                    )}
+                  >
+                    {msg.content}
+                  </div>
+                </div>
+              ))}
+
+              {isStreaming && (
+                <div className="flex flex-col items-start">
+                  <div className="max-w-[88%] rounded-xl border border-border bg-card px-3.5 py-2.5 text-[13px] leading-relaxed text-foreground whitespace-pre-wrap">
+                    {streamingContent ? (
+                      streamingContent
+                    ) : (
+                      <span className="inline-flex items-center gap-2 text-muted-foreground">
+                        <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                        <span>Thinking...</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {errorMessage && (
+            <div
+              role="alert"
+              className="mt-4 flex items-start justify-between gap-2 rounded-xl border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
+            >
+              <div className="flex items-start gap-2">
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{errorMessage}</span>
+              </div>
+              {lastFailedQuestion && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={retryLast}
+                  className="h-7 shrink-0 rounded-full border-destructive/40 px-2.5 text-[11px] text-destructive"
+                >
+                  <RotateCcw className="mr-1 h-3 w-3" />
+                  Retry
+                </Button>
+              )}
+            </div>
+          )}
+        </ScrollArea>
+
+        {/* Input Form */}
+        <form
+          onSubmit={handleSubmit}
+          className="border-t border-border bg-card px-4 py-3"
+        >
+          <div className="flex items-end gap-2">
+            <textarea
+              rows={2}
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Ask about characters, plot, or a passage..."
+              disabled={isStreaming}
+              className="flex-1 resize-none rounded-xl border border-border bg-background px-3 py-2 text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+            />
+            <Button
+              type="submit"
+              size="icon"
+              disabled={isStreaming || !input.trim()}
+              aria-label="Send question"
+              className="h-9 w-9 shrink-0 rounded-full bg-primary text-primary-foreground hover:bg-[var(--reamora-accent-hover)]"
+            >
+              {isStreaming ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+        </form>
+      </SheetContent>
+    </Sheet>
+  );
+}
