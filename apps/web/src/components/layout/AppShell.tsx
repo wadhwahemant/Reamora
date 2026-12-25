@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { AuthGuard } from "@/components/shared/auth-session-provider";
+import { ReamoraFooter } from "@/components/shared/ReamoraFooter";
 import { UploadDialog } from "@/features/dashboard/components/UploadDialog";
 import { useAuthStore, useLibraryStore, useSettingsStore } from "@/stores";
 import { AudioPlayer } from "./AudioPlayer";
@@ -30,6 +31,7 @@ export function AppShell({
 
   const resolvedName = user?.displayName || displayName;
   const resolvedEmail = user?.email || email;
+  const resolvedAvatarUrl = user?.avatarUrl ?? null;
 
   const effectiveSearch = onSearchChange ? searchQuery : localSearch;
   const handleSearch = onSearchChange ?? setLocalSearch;
@@ -43,7 +45,11 @@ export function AppShell({
   return (
     <AuthGuard>
       <div className="flex min-h-screen bg-background text-foreground">
-        <Sidebar userName={resolvedName} userEmail={resolvedEmail} />
+        <Sidebar
+          userName={resolvedName}
+          userEmail={resolvedEmail}
+          userAvatarUrl={resolvedAvatarUrl}
+        />
 
         <div className="relative flex min-w-0 flex-1 flex-col">
           <Topbar
@@ -57,11 +63,14 @@ export function AppShell({
             onMobileMenuOpenChange={setMobileMenuOpen}
             userName={resolvedName}
             userEmail={resolvedEmail}
+            userAvatarUrl={resolvedAvatarUrl}
           />
 
           <main className="mx-auto w-full max-w-[var(--reamora-layout-max-width)] flex-1 px-5 pb-10 pt-2 sm:px-8 lg:px-12">
             {children}
           </main>
+
+          <ReamoraFooter className={showAudioPlayer ? "pb-24" : ""} />
 
           {showAudioPlayer && <AudioPlayer onOpenUpload={() => setUploadDialogOpen(true)} />}
 

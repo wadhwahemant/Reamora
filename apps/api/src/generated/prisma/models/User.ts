@@ -29,6 +29,8 @@ export type UserMinAggregateOutputType = {
   email: string | null
   displayName: string | null
   avatarUrl: string | null
+  googleId: string | null
+  authProvider: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -38,6 +40,8 @@ export type UserMaxAggregateOutputType = {
   email: string | null
   displayName: string | null
   avatarUrl: string | null
+  googleId: string | null
+  authProvider: string | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -47,6 +51,8 @@ export type UserCountAggregateOutputType = {
   email: number
   displayName: number
   avatarUrl: number
+  googleId: number
+  authProvider: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -58,6 +64,8 @@ export type UserMinAggregateInputType = {
   email?: true
   displayName?: true
   avatarUrl?: true
+  googleId?: true
+  authProvider?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -67,6 +75,8 @@ export type UserMaxAggregateInputType = {
   email?: true
   displayName?: true
   avatarUrl?: true
+  googleId?: true
+  authProvider?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -76,6 +86,8 @@ export type UserCountAggregateInputType = {
   email?: true
   displayName?: true
   avatarUrl?: true
+  googleId?: true
+  authProvider?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -158,6 +170,8 @@ export type UserGroupByOutputType = {
   email: string
   displayName: string
   avatarUrl: string | null
+  googleId: string | null
+  authProvider: string
   createdAt: Date
   updatedAt: Date
   _count: UserCountAggregateOutputType | null
@@ -188,6 +202,8 @@ export type UserWhereInput = {
   email?: Prisma.StringFilter<"User"> | string
   displayName?: Prisma.StringFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableFilter<"User"> | string | null
+  googleId?: Prisma.StringNullableFilter<"User"> | string | null
+  authProvider?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   preferences?: Prisma.XOR<Prisma.UserPreferenceNullableScalarRelationFilter, Prisma.UserPreferenceWhereInput> | null
@@ -197,6 +213,8 @@ export type UserWhereInput = {
   userNarrators?: Prisma.UserNarratorListRelationFilter
   processingJobs?: Prisma.ProcessingJobListRelationFilter
   aiGenerationLogs?: Prisma.AiGenerationLogListRelationFilter
+  voiceConversationAccess?: Prisma.XOR<Prisma.VoiceConversationAccessNullableScalarRelationFilter, Prisma.VoiceConversationAccessWhereInput> | null
+  voiceSessions?: Prisma.VoiceConversationSessionListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -204,6 +222,8 @@ export type UserOrderByWithRelationInput = {
   email?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  googleId?: Prisma.SortOrderInput | Prisma.SortOrder
+  authProvider?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   preferences?: Prisma.UserPreferenceOrderByWithRelationInput
@@ -213,16 +233,20 @@ export type UserOrderByWithRelationInput = {
   userNarrators?: Prisma.UserNarratorOrderByRelationAggregateInput
   processingJobs?: Prisma.ProcessingJobOrderByRelationAggregateInput
   aiGenerationLogs?: Prisma.AiGenerationLogOrderByRelationAggregateInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessOrderByWithRelationInput
+  voiceSessions?: Prisma.VoiceConversationSessionOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
   id?: string
   email?: string
+  googleId?: string
   AND?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   OR?: Prisma.UserWhereInput[]
   NOT?: Prisma.UserWhereInput | Prisma.UserWhereInput[]
   displayName?: Prisma.StringFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableFilter<"User"> | string | null
+  authProvider?: Prisma.StringFilter<"User"> | string
   createdAt?: Prisma.DateTimeFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"User"> | Date | string
   preferences?: Prisma.XOR<Prisma.UserPreferenceNullableScalarRelationFilter, Prisma.UserPreferenceWhereInput> | null
@@ -232,13 +256,17 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   userNarrators?: Prisma.UserNarratorListRelationFilter
   processingJobs?: Prisma.ProcessingJobListRelationFilter
   aiGenerationLogs?: Prisma.AiGenerationLogListRelationFilter
-}, "id" | "email">
+  voiceConversationAccess?: Prisma.XOR<Prisma.VoiceConversationAccessNullableScalarRelationFilter, Prisma.VoiceConversationAccessWhereInput> | null
+  voiceSessions?: Prisma.VoiceConversationSessionListRelationFilter
+}, "id" | "email" | "googleId">
 
 export type UserOrderByWithAggregationInput = {
   id?: Prisma.SortOrder
   email?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  googleId?: Prisma.SortOrderInput | Prisma.SortOrder
+  authProvider?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.UserCountOrderByAggregateInput
@@ -254,6 +282,8 @@ export type UserScalarWhereWithAggregatesInput = {
   email?: Prisma.StringWithAggregatesFilter<"User"> | string
   displayName?: Prisma.StringWithAggregatesFilter<"User"> | string
   avatarUrl?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  googleId?: Prisma.StringNullableWithAggregatesFilter<"User"> | string | null
+  authProvider?: Prisma.StringWithAggregatesFilter<"User"> | string
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"User"> | Date | string
 }
@@ -263,6 +293,8 @@ export type UserCreateInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
@@ -272,6 +304,8 @@ export type UserCreateInput = {
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -279,6 +313,8 @@ export type UserUncheckedCreateInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
@@ -288,6 +324,8 @@ export type UserUncheckedCreateInput = {
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -295,6 +333,8 @@ export type UserUpdateInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
@@ -304,6 +344,8 @@ export type UserUpdateInput = {
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -311,6 +353,8 @@ export type UserUncheckedUpdateInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
@@ -320,6 +364,8 @@ export type UserUncheckedUpdateInput = {
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -327,6 +373,8 @@ export type UserCreateManyInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -336,6 +384,8 @@ export type UserUpdateManyMutationInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -345,6 +395,8 @@ export type UserUncheckedUpdateManyInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -354,6 +406,8 @@ export type UserCountOrderByAggregateInput = {
   email?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
+  googleId?: Prisma.SortOrder
+  authProvider?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -363,6 +417,8 @@ export type UserMaxOrderByAggregateInput = {
   email?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
+  googleId?: Prisma.SortOrder
+  authProvider?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -372,6 +428,8 @@ export type UserMinOrderByAggregateInput = {
   email?: Prisma.SortOrder
   displayName?: Prisma.SortOrder
   avatarUrl?: Prisma.SortOrder
+  googleId?: Prisma.SortOrder
+  authProvider?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -379,6 +437,11 @@ export type UserMinOrderByAggregateInput = {
 export type UserScalarRelationFilter = {
   is?: Prisma.UserWhereInput
   isNot?: Prisma.UserWhereInput
+}
+
+export type UserNullableScalarRelationFilter = {
+  is?: Prisma.UserWhereInput | null
+  isNot?: Prisma.UserWhereInput | null
 }
 
 export type StringFieldUpdateOperationsInput = {
@@ -491,11 +554,43 @@ export type UserUpdateOneRequiredWithoutAiGenerationLogsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutAiGenerationLogsInput, Prisma.UserUpdateWithoutAiGenerationLogsInput>, Prisma.UserUncheckedUpdateWithoutAiGenerationLogsInput>
 }
 
+export type UserCreateNestedOneWithoutVoiceConversationAccessInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutVoiceConversationAccessInput, Prisma.UserUncheckedCreateWithoutVoiceConversationAccessInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutVoiceConversationAccessInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneWithoutVoiceConversationAccessNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutVoiceConversationAccessInput, Prisma.UserUncheckedCreateWithoutVoiceConversationAccessInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutVoiceConversationAccessInput
+  upsert?: Prisma.UserUpsertWithoutVoiceConversationAccessInput
+  disconnect?: Prisma.UserWhereInput | boolean
+  delete?: Prisma.UserWhereInput | boolean
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutVoiceConversationAccessInput, Prisma.UserUpdateWithoutVoiceConversationAccessInput>, Prisma.UserUncheckedUpdateWithoutVoiceConversationAccessInput>
+}
+
+export type UserCreateNestedOneWithoutVoiceSessionsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutVoiceSessionsInput, Prisma.UserUncheckedCreateWithoutVoiceSessionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutVoiceSessionsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutVoiceSessionsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutVoiceSessionsInput, Prisma.UserUncheckedCreateWithoutVoiceSessionsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutVoiceSessionsInput
+  upsert?: Prisma.UserUpsertWithoutVoiceSessionsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutVoiceSessionsInput, Prisma.UserUpdateWithoutVoiceSessionsInput>, Prisma.UserUncheckedUpdateWithoutVoiceSessionsInput>
+}
+
 export type UserCreateWithoutPreferencesInput = {
   id: string
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   books?: Prisma.BookCreateNestedManyWithoutUserInput
@@ -504,6 +599,8 @@ export type UserCreateWithoutPreferencesInput = {
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPreferencesInput = {
@@ -511,6 +608,8 @@ export type UserUncheckedCreateWithoutPreferencesInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   books?: Prisma.BookUncheckedCreateNestedManyWithoutUserInput
@@ -519,6 +618,8 @@ export type UserUncheckedCreateWithoutPreferencesInput = {
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPreferencesInput = {
@@ -542,6 +643,8 @@ export type UserUpdateWithoutPreferencesInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   books?: Prisma.BookUpdateManyWithoutUserNestedInput
@@ -550,6 +653,8 @@ export type UserUpdateWithoutPreferencesInput = {
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPreferencesInput = {
@@ -557,6 +662,8 @@ export type UserUncheckedUpdateWithoutPreferencesInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   books?: Prisma.BookUncheckedUpdateManyWithoutUserNestedInput
@@ -565,6 +672,8 @@ export type UserUncheckedUpdateWithoutPreferencesInput = {
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutBooksInput = {
@@ -572,6 +681,8 @@ export type UserCreateWithoutBooksInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
@@ -580,6 +691,8 @@ export type UserCreateWithoutBooksInput = {
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutBooksInput = {
@@ -587,6 +700,8 @@ export type UserUncheckedCreateWithoutBooksInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
@@ -595,6 +710,8 @@ export type UserUncheckedCreateWithoutBooksInput = {
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutBooksInput = {
@@ -618,6 +735,8 @@ export type UserUpdateWithoutBooksInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
@@ -626,6 +745,8 @@ export type UserUpdateWithoutBooksInput = {
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBooksInput = {
@@ -633,6 +754,8 @@ export type UserUncheckedUpdateWithoutBooksInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
@@ -641,6 +764,8 @@ export type UserUncheckedUpdateWithoutBooksInput = {
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutUserNarratorsInput = {
@@ -648,6 +773,8 @@ export type UserCreateWithoutUserNarratorsInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
@@ -656,6 +783,8 @@ export type UserCreateWithoutUserNarratorsInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutUserNarratorsInput = {
@@ -663,6 +792,8 @@ export type UserUncheckedCreateWithoutUserNarratorsInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
@@ -671,6 +802,8 @@ export type UserUncheckedCreateWithoutUserNarratorsInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutUserNarratorsInput = {
@@ -694,6 +827,8 @@ export type UserUpdateWithoutUserNarratorsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
@@ -702,6 +837,8 @@ export type UserUpdateWithoutUserNarratorsInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUserNarratorsInput = {
@@ -709,6 +846,8 @@ export type UserUncheckedUpdateWithoutUserNarratorsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
@@ -717,6 +856,8 @@ export type UserUncheckedUpdateWithoutUserNarratorsInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutReadingProgressInput = {
@@ -724,6 +865,8 @@ export type UserCreateWithoutReadingProgressInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
@@ -732,6 +875,8 @@ export type UserCreateWithoutReadingProgressInput = {
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReadingProgressInput = {
@@ -739,6 +884,8 @@ export type UserUncheckedCreateWithoutReadingProgressInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
@@ -747,6 +894,8 @@ export type UserUncheckedCreateWithoutReadingProgressInput = {
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReadingProgressInput = {
@@ -770,6 +919,8 @@ export type UserUpdateWithoutReadingProgressInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
@@ -778,6 +929,8 @@ export type UserUpdateWithoutReadingProgressInput = {
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReadingProgressInput = {
@@ -785,6 +938,8 @@ export type UserUncheckedUpdateWithoutReadingProgressInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
@@ -793,6 +948,8 @@ export type UserUncheckedUpdateWithoutReadingProgressInput = {
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutConversationsInput = {
@@ -800,6 +957,8 @@ export type UserCreateWithoutConversationsInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
@@ -808,6 +967,8 @@ export type UserCreateWithoutConversationsInput = {
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutConversationsInput = {
@@ -815,6 +976,8 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
@@ -823,6 +986,8 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutConversationsInput = {
@@ -846,6 +1011,8 @@ export type UserUpdateWithoutConversationsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
@@ -854,6 +1021,8 @@ export type UserUpdateWithoutConversationsInput = {
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationsInput = {
@@ -861,6 +1030,8 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
@@ -869,6 +1040,8 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutProcessingJobsInput = {
@@ -876,6 +1049,8 @@ export type UserCreateWithoutProcessingJobsInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
@@ -884,6 +1059,8 @@ export type UserCreateWithoutProcessingJobsInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProcessingJobsInput = {
@@ -891,6 +1068,8 @@ export type UserUncheckedCreateWithoutProcessingJobsInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
@@ -899,6 +1078,8 @@ export type UserUncheckedCreateWithoutProcessingJobsInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProcessingJobsInput = {
@@ -922,6 +1103,8 @@ export type UserUpdateWithoutProcessingJobsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
@@ -930,6 +1113,8 @@ export type UserUpdateWithoutProcessingJobsInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProcessingJobsInput = {
@@ -937,6 +1122,8 @@ export type UserUncheckedUpdateWithoutProcessingJobsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
@@ -945,6 +1132,8 @@ export type UserUncheckedUpdateWithoutProcessingJobsInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAiGenerationLogsInput = {
@@ -952,6 +1141,8 @@ export type UserCreateWithoutAiGenerationLogsInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
@@ -960,6 +1151,8 @@ export type UserCreateWithoutAiGenerationLogsInput = {
   conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAiGenerationLogsInput = {
@@ -967,6 +1160,8 @@ export type UserUncheckedCreateWithoutAiGenerationLogsInput = {
   email: string
   displayName: string
   avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
   createdAt?: Date | string
   updatedAt?: Date | string
   preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
@@ -975,6 +1170,8 @@ export type UserUncheckedCreateWithoutAiGenerationLogsInput = {
   conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
   processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAiGenerationLogsInput = {
@@ -998,6 +1195,8 @@ export type UserUpdateWithoutAiGenerationLogsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
@@ -1006,6 +1205,8 @@ export type UserUpdateWithoutAiGenerationLogsInput = {
   conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAiGenerationLogsInput = {
@@ -1013,6 +1214,8 @@ export type UserUncheckedUpdateWithoutAiGenerationLogsInput = {
   email?: Prisma.StringFieldUpdateOperationsInput | string
   displayName?: Prisma.StringFieldUpdateOperationsInput | string
   avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
@@ -1021,6 +1224,192 @@ export type UserUncheckedUpdateWithoutAiGenerationLogsInput = {
   conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
   processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutVoiceConversationAccessInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
+  books?: Prisma.BookCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutVoiceConversationAccessInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+  books?: Prisma.BookUncheckedCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutVoiceConversationAccessInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutVoiceConversationAccessInput, Prisma.UserUncheckedCreateWithoutVoiceConversationAccessInput>
+}
+
+export type UserUpsertWithoutVoiceConversationAccessInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutVoiceConversationAccessInput, Prisma.UserUncheckedUpdateWithoutVoiceConversationAccessInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutVoiceConversationAccessInput, Prisma.UserUncheckedCreateWithoutVoiceConversationAccessInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutVoiceConversationAccessInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutVoiceConversationAccessInput, Prisma.UserUncheckedUpdateWithoutVoiceConversationAccessInput>
+}
+
+export type UserUpdateWithoutVoiceConversationAccessInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutVoiceConversationAccessInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUncheckedUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutVoiceSessionsInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
+  books?: Prisma.BookCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutVoiceSessionsInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+  books?: Prisma.BookUncheckedCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutVoiceSessionsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutVoiceSessionsInput, Prisma.UserUncheckedCreateWithoutVoiceSessionsInput>
+}
+
+export type UserUpsertWithoutVoiceSessionsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutVoiceSessionsInput, Prisma.UserUncheckedUpdateWithoutVoiceSessionsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutVoiceSessionsInput, Prisma.UserUncheckedCreateWithoutVoiceSessionsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutVoiceSessionsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutVoiceSessionsInput, Prisma.UserUncheckedUpdateWithoutVoiceSessionsInput>
+}
+
+export type UserUpdateWithoutVoiceSessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutVoiceSessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUncheckedUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
 }
 
 
@@ -1035,6 +1424,7 @@ export type UserCountOutputType = {
   userNarrators: number
   processingJobs: number
   aiGenerationLogs: number
+  voiceSessions: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1044,6 +1434,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   userNarrators?: boolean | UserCountOutputTypeCountUserNarratorsArgs
   processingJobs?: boolean | UserCountOutputTypeCountProcessingJobsArgs
   aiGenerationLogs?: boolean | UserCountOutputTypeCountAiGenerationLogsArgs
+  voiceSessions?: boolean | UserCountOutputTypeCountVoiceSessionsArgs
 }
 
 /**
@@ -1098,12 +1489,21 @@ export type UserCountOutputTypeCountAiGenerationLogsArgs<ExtArgs extends runtime
   where?: Prisma.AiGenerationLogWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountVoiceSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VoiceConversationSessionWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
   email?: boolean
   displayName?: boolean
   avatarUrl?: boolean
+  googleId?: boolean
+  authProvider?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   preferences?: boolean | Prisma.User$preferencesArgs<ExtArgs>
@@ -1113,6 +1513,8 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   userNarrators?: boolean | Prisma.User$userNarratorsArgs<ExtArgs>
   processingJobs?: boolean | Prisma.User$processingJobsArgs<ExtArgs>
   aiGenerationLogs?: boolean | Prisma.User$aiGenerationLogsArgs<ExtArgs>
+  voiceConversationAccess?: boolean | Prisma.User$voiceConversationAccessArgs<ExtArgs>
+  voiceSessions?: boolean | Prisma.User$voiceSessionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -1121,6 +1523,8 @@ export type UserSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   email?: boolean
   displayName?: boolean
   avatarUrl?: boolean
+  googleId?: boolean
+  authProvider?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["user"]>
@@ -1130,6 +1534,8 @@ export type UserSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   email?: boolean
   displayName?: boolean
   avatarUrl?: boolean
+  googleId?: boolean
+  authProvider?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }, ExtArgs["result"]["user"]>
@@ -1139,11 +1545,13 @@ export type UserSelectScalar = {
   email?: boolean
   displayName?: boolean
   avatarUrl?: boolean
+  googleId?: boolean
+  authProvider?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "displayName" | "avatarUrl" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
+export type UserOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "email" | "displayName" | "avatarUrl" | "googleId" | "authProvider" | "createdAt" | "updatedAt", ExtArgs["result"]["user"]>
 export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   preferences?: boolean | Prisma.User$preferencesArgs<ExtArgs>
   books?: boolean | Prisma.User$booksArgs<ExtArgs>
@@ -1152,6 +1560,8 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   userNarrators?: boolean | Prisma.User$userNarratorsArgs<ExtArgs>
   processingJobs?: boolean | Prisma.User$processingJobsArgs<ExtArgs>
   aiGenerationLogs?: boolean | Prisma.User$aiGenerationLogsArgs<ExtArgs>
+  voiceConversationAccess?: boolean | Prisma.User$voiceConversationAccessArgs<ExtArgs>
+  voiceSessions?: boolean | Prisma.User$voiceSessionsArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -1167,12 +1577,16 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     userNarrators: Prisma.$UserNarratorPayload<ExtArgs>[]
     processingJobs: Prisma.$ProcessingJobPayload<ExtArgs>[]
     aiGenerationLogs: Prisma.$AiGenerationLogPayload<ExtArgs>[]
+    voiceConversationAccess: Prisma.$VoiceConversationAccessPayload<ExtArgs> | null
+    voiceSessions: Prisma.$VoiceConversationSessionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
     email: string
     displayName: string
     avatarUrl: string | null
+    googleId: string | null
+    authProvider: string
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["user"]>
@@ -1576,6 +1990,8 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   userNarrators<T extends Prisma.User$userNarratorsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$userNarratorsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserNarratorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   processingJobs<T extends Prisma.User$processingJobsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$processingJobsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ProcessingJobPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   aiGenerationLogs<T extends Prisma.User$aiGenerationLogsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$aiGenerationLogsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AiGenerationLogPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  voiceConversationAccess<T extends Prisma.User$voiceConversationAccessArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$voiceConversationAccessArgs<ExtArgs>>): Prisma.Prisma__VoiceConversationAccessClient<runtime.Types.Result.GetResult<Prisma.$VoiceConversationAccessPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  voiceSessions<T extends Prisma.User$voiceSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$voiceSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VoiceConversationSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1609,6 +2025,8 @@ export interface UserFieldRefs {
   readonly email: Prisma.FieldRef<"User", 'String'>
   readonly displayName: Prisma.FieldRef<"User", 'String'>
   readonly avatarUrl: Prisma.FieldRef<"User", 'String'>
+  readonly googleId: Prisma.FieldRef<"User", 'String'>
+  readonly authProvider: Prisma.FieldRef<"User", 'String'>
   readonly createdAt: Prisma.FieldRef<"User", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"User", 'DateTime'>
 }
@@ -2164,6 +2582,49 @@ export type User$aiGenerationLogsArgs<ExtArgs extends runtime.Types.Extensions.I
   take?: number
   skip?: number
   distinct?: Prisma.AiGenerationLogScalarFieldEnum | Prisma.AiGenerationLogScalarFieldEnum[]
+}
+
+/**
+ * User.voiceConversationAccess
+ */
+export type User$voiceConversationAccessArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VoiceConversationAccess
+   */
+  select?: Prisma.VoiceConversationAccessSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VoiceConversationAccess
+   */
+  omit?: Prisma.VoiceConversationAccessOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VoiceConversationAccessInclude<ExtArgs> | null
+  where?: Prisma.VoiceConversationAccessWhereInput
+}
+
+/**
+ * User.voiceSessions
+ */
+export type User$voiceSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VoiceConversationSession
+   */
+  select?: Prisma.VoiceConversationSessionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VoiceConversationSession
+   */
+  omit?: Prisma.VoiceConversationSessionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VoiceConversationSessionInclude<ExtArgs> | null
+  where?: Prisma.VoiceConversationSessionWhereInput
+  orderBy?: Prisma.VoiceConversationSessionOrderByWithRelationInput | Prisma.VoiceConversationSessionOrderByWithRelationInput[]
+  cursor?: Prisma.VoiceConversationSessionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VoiceConversationSessionScalarFieldEnum | Prisma.VoiceConversationSessionScalarFieldEnum[]
 }
 
 /**

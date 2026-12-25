@@ -3,7 +3,7 @@
 import { ChevronDown, LogOut, Settings, User as UserIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +21,7 @@ import { useAuthStore, useLibraryStore } from "@/stores";
 interface UserMenuProps {
   name?: string;
   email?: string;
+  avatarUrl?: string | null;
   align?: "start" | "end";
   className?: string;
 }
@@ -28,6 +29,7 @@ interface UserMenuProps {
 export function UserMenu({
   name = "Reader",
   email = "",
+  avatarUrl = null,
   align = "end",
   className,
 }: UserMenuProps) {
@@ -59,6 +61,13 @@ export function UserMenu({
         )}
       >
         <Avatar className="h-8 w-8 bg-[#171414] text-[#faf6f2]">
+          {avatarUrl ? (
+            <AvatarImage
+              src={avatarUrl}
+              alt={name}
+              referrerPolicy="no-referrer"
+            />
+          ) : null}
           <AvatarFallback className="bg-[#171414] text-xs font-medium text-[#faf6f2]">
             {initial}
           </AvatarFallback>

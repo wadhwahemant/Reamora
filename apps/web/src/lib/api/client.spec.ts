@@ -23,6 +23,7 @@ describe("apiFetch", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringContaining("/books/book-1"),
       expect.objectContaining({
+        credentials: "include",
         headers: expect.objectContaining({
           Authorization: "Bearer jwt-token-123",
         }),

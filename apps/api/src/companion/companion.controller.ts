@@ -7,6 +7,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Res,
   StreamableFile,
@@ -29,6 +30,8 @@ import {
   messageIdParamSchema,
   type SendCompanionMessageInput,
   sendCompanionMessageSchema,
+  type UpdateConversationInput,
+  updateConversationSchema,
 } from './companion.schemas.js';
 import { CompanionService } from './companion.service.js';
 
@@ -104,6 +107,16 @@ export class CompanionController {
     @Param('conversationId', { schema: conversationIdParamSchema }) conversationId: string,
   ): Promise<ConversationResponse> {
     return this.companionService.getConversation(user.id, conversationId);
+  }
+
+  @Patch('conversations/:conversationId')
+  @ResponseMessage('Conversation updated successfully')
+  updateConversation(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('conversationId', { schema: conversationIdParamSchema }) conversationId: string,
+    @Body({ schema: updateConversationSchema }) body: UpdateConversationInput,
+  ): Promise<ConversationResponse> {
+    return this.companionService.updateConversation(user.id, conversationId, body);
   }
 
   @Delete('conversations/:conversationId')

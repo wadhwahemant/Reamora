@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ROUTES } from "@/constants";
@@ -98,6 +98,13 @@ export function ProfileView() {
           <section className="rounded-xl border border-border bg-card p-6">
             <div className="mb-6 flex items-center gap-4">
               <Avatar className="h-14 w-14 bg-[#171414] text-[#faf6f2]">
+                {user?.avatarUrl ? (
+                  <AvatarImage
+                    src={user.avatarUrl}
+                    alt={resolvedName}
+                    referrerPolicy="no-referrer"
+                  />
+                ) : null}
                 <AvatarFallback className="bg-[#171414] text-lg font-medium text-[#faf6f2]">
                   {initial}
                 </AvatarFallback>

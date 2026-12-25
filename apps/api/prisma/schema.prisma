@@ -70,20 +70,24 @@ enum ProcessingJobStatus {
 }
 
 model User {
-  id          String   @id @db.Uuid
-  email       String   @unique @db.VarChar(255)
-  displayName String   @map("display_name") @db.VarChar(255)
-  avatarUrl   String?  @map("avatar_url") @db.Text
-  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
-  updatedAt   DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id           String   @id @db.Uuid
+  email        String   @unique @db.VarChar(255)
+  displayName  String   @map("display_name") @db.VarChar(255)
+  avatarUrl    String?  @map("avatar_url") @db.Text
+  googleId     String?  @unique @map("google_id") @db.VarChar(255)
+  authProvider String   @default("email") @map("auth_provider") @db.VarChar(32)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   preferences      UserPreference?
   books            Book[]
   readingProgress  ReadingProgress[]
   conversations    Conversation[]
   userNarrators    UserNarrator[]
-  processingJobs   ProcessingJob[]
-  aiGenerationLogs AiGenerationLog[]
+  processingJobs          ProcessingJob[]
+  aiGenerationLogs        AiGenerationLog[]
+  voiceConversationAccess VoiceConversationAccess?
+  voiceSessions           VoiceConversationSession[]
 
   @@map("users")
 }
@@ -138,6 +142,7 @@ model Book {
   bookEmbeddings   BookEmbedding[]
   processingJobs   ProcessingJob[]
   aiGenerationLogs AiGenerationLog[]
+  voiceSessions    VoiceConversationSession[]
 
   @@index([userId])
   @@index([processingStatus])
@@ -428,4 +433,40 @@ model AiGenerationLog {
   @@index([userId, createdAt])
   @@index([bookId, feature])
   @@map("ai_generation_logs")
+}
+
+model VoiceConversationAccess {
+  id         String    @id @default(uuid()) @db.Uuid
+  email      String    @unique @db.VarChar(255)
+  userId     String?   @unique @map("user_id") @db.Uuid
+  accessRole String    @default("DEVELOPER") @map("access_role") @db.VarChar(32)
+  planCode   String    @default("DEV_TEAM") @map("plan_code") @db.VarChar(64)
+  status     String    @default("ACTIVE") @db.VarChar(32)
+  expiresAt  DateTime? @map("expires_at") @db.Timestamptz(6)
+  notes      String?   @db.Text
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User? @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  @@index([status])
+  @@map("voice_conversation_access")
+}
+
+model VoiceConversationSession {
+  id                String   @id @default(uuid()) @db.Uuid
+  userId            String   @map("user_id") @db.Uuid
+  bookId            String   @map("book_id") @db.Uuid
+  openingSummary    String   @map("opening_summary") @db.Text
+  languageCode      String?  @map("language_code") @db.VarChar(32)
+  spoilerPermission Boolean  @default(false) @map("spoiler_permission")
+  turnCount         Int      @default(0) @map("turn_count")
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([userId, bookId, createdAt])
+  @@map("voice_conversation_sessions")
 }

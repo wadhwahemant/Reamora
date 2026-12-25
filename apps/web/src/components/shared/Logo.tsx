@@ -25,7 +25,7 @@ export function Logo({ href = ROUTES.APP_HOME, className, compact = false }: Log
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         aria-hidden="true"
-        className="text-foreground"
+        className="text-current"
       >
         {/* Four-point / five-point editorial star above open book */}
         <path
@@ -43,7 +43,7 @@ export function Logo({ href = ROUTES.APP_HOME, className, compact = false }: Log
         />
       </svg>
       {!compact && (
-        <span className="font-serif text-[22px] font-semibold leading-none tracking-tight text-foreground">
+        <span className="font-serif text-[22px] font-semibold leading-none tracking-tight text-current">
           {APP_NAME}
         </span>
       )}

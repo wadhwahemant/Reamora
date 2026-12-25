@@ -2,8 +2,10 @@ import { AppError } from "@/lib/errors";
 import { mockUsers } from "@/mocks";
 import type { User } from "@/types";
 import type {
+  AuthProvidersStatus,
   IAuthService,
   LoginInput,
+  OAuthSessionResult,
   SignupInput,
   UpdateProfileInput,
 } from "../interfaces/auth.service";
@@ -16,6 +18,22 @@ export class MockAuthService implements IAuthService {
   async getCurrentUser(): Promise<User | null> {
     await delay(100);
     return this.currentUser ? { ...this.currentUser } : null;
+  }
+
+  async getAuthProviders(): Promise<AuthProvidersStatus> {
+    await delay(50);
+    return { email: true, google: true };
+  }
+
+  getGoogleAuthUrl(nextPath = "/home"): string {
+    return `/auth/callback?oauth=google&next=${encodeURIComponent(nextPath)}`;
+  }
+
+  async completeGoogleSession(): Promise<OAuthSessionResult> {
+    await delay(100);
+    const user = { ...mockUsers[0] };
+    this.currentUser = user;
+    return { user, isNewUser: false };
   }
 
   async login(input: LoginInput): Promise<User> {

@@ -45,11 +45,65 @@ export interface ApiCompanionMessageResponse {
   createdAt: string;
 }
 
+export type CompanionContextScope =
+  | "AUTO"
+  | "CURRENT_PASSAGE"
+  | "READ_SUMMARY"
+  | "FULL_BOOK";
+
+export interface VoicePlanOption {
+  code: "MONTHLY_200_INR" | "QUARTERLY_500_INR" | "ANNUAL_2000_INR";
+  label: string;
+  priceInr: number;
+  durationMonths: number;
+  billingLabel: string;
+}
+
+export interface VoiceConversationAccessInfo {
+  hasAccess: boolean;
+  accessRole: string | null;
+  planCode: string | null;
+  status: string;
+  expiresAt: string | null;
+  paymentsEnabled: false;
+  plans: VoicePlanOption[];
+  notice: string;
+}
+
+export interface VoiceConversationSessionStart {
+  sessionId: string;
+  bookId: string;
+  bookTitle: string;
+  openingSummary: string;
+  languageCode: string | null;
+  spoilerPermission: boolean;
+  turnCount: number;
+  createdAt: string;
+}
+
+export interface VoiceConversationTurnOutput {
+  sessionId: string;
+  turnCount: number;
+  transcript: string;
+  language_code: string | null;
+  replyText: string;
+  shouldStopSpeaking?: boolean;
+  narratorId: string;
+  narratorName: string;
+  audioBase64: string;
+  contentType: "audio/mpeg";
+  spoilerShield: ApiSpoilerShieldInfo;
+}
+
 export interface ApiSpoilerShieldInfo {
   active: boolean;
   permittedMaxSegmentIndex: number;
+  eligibleSegmentCount?: number;
+  currentSegmentOrdinal?: number;
   totalSegments: number;
   restrictedFutureContent: boolean;
+  requiresSpoilerUnlock?: boolean;
+  effectiveScope?: CompanionContextScope;
   retrievalMode: "semantic" | "keyword";
 }
 
@@ -127,6 +181,7 @@ export class CompanionRestService implements ICompanionService {
   async sendMessage(
     input: SendCompanionMessageInput & {
       responseMode?: "TEXT" | "VOICE";
+      contextScope?: CompanionContextScope;
       narratorId?: string;
       currentSegmentId?: string;
     }
@@ -144,6 +199,7 @@ export class CompanionRestService implements ICompanionService {
         content: input.content,
         inputType: input.inputType ?? "TEXT",
         responseMode: input.responseMode ?? "TEXT",
+        ...(input.contextScope ? { contextScope: input.contextScope } : {}),
         ...(input.narratorId ? { narratorId: resolveNarratorUuid(input.narratorId) } : {}),
         ...(input.currentSegmentId ? { currentSegmentId: input.currentSegmentId } : {}),
       },
@@ -160,6 +216,7 @@ export class CompanionRestService implements ICompanionService {
     content: string;
     inputType?: "TEXT" | "VOICE";
     responseMode?: "TEXT" | "VOICE";
+    contextScope?: CompanionContextScope;
     narratorId?: string;
     currentSegmentId?: string;
     signal?: AbortSignal;
@@ -175,6 +232,7 @@ export class CompanionRestService implements ICompanionService {
         content: params.content,
         inputType: params.inputType ?? "TEXT",
         responseMode: params.responseMode ?? "TEXT",
+        ...(params.contextScope ? { contextScope: params.contextScope } : {}),
         ...(params.narratorId ? { narratorId: resolveNarratorUuid(params.narratorId) } : {}),
         ...(params.currentSegmentId ? { currentSegmentId: params.currentSegmentId } : {}),
       },
@@ -252,18 +310,73 @@ export class CompanionRestService implements ICompanionService {
     conversationId: string,
     spoilerPermission: boolean
   ): Promise<CompanionConversation> {
-    // Conversation threads capture spoilerPermission at creation; callers starting a new
-    // spoiler mode thread call createConversation with the updated flag.
-    return {
-      id: conversationId,
-      userId: "",
-      bookId: "",
-      title: "Story Companion",
-      companionMode: "BALANCED",
-      spoilerPermission,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    };
+    return apiFetch<ApiConversationResponse>(
+      `/conversations/${encodeURIComponent(conversationId)}`,
+      {
+        method: "PATCH",
+        body: { spoilerPermission },
+      }
+    );
+  }
+
+  /**
+   * Checks paid / authorised developer-team access for Interactive Voice Conversation Mode.
+   */
+  async getVoiceConversationAccess(): Promise<VoiceConversationAccessInfo> {
+    return apiFetch<VoiceConversationAccessInfo>("/speech/conversation/access");
+  }
+
+  /**
+   * Starts a live voice conversation session, storing only an opening summary in Postgres.
+   */
+  async startVoiceConversationSession(params: {
+    bookId: string;
+    currentSegmentId?: string;
+    spoilerPermission?: boolean;
+    languageCode?: string;
+  }): Promise<VoiceConversationSessionStart> {
+    return apiFetch<VoiceConversationSessionStart>("/speech/conversation/start", {
+      method: "POST",
+      body: params,
+    });
+  }
+
+  /**
+   * Sends a live spoken turn (Saaras STT -> Sarvam 105B -> Bulbul TTS) without saving full chat transcripts.
+   */
+  async sendVoiceConversationTurn(params: {
+    audioBlob: Blob;
+    fileName?: string;
+    sessionId: string;
+    bookId: string;
+    currentSegmentId?: string;
+    narratorId?: string;
+    spoilerPermission?: boolean;
+    contextScope?: CompanionContextScope;
+    recentTurns?: Array<{ role: "user" | "assistant"; text: string }>;
+  }): Promise<VoiceConversationTurnOutput> {
+    const formData = new FormData();
+    formData.append("file", params.audioBlob, params.fileName ?? "voice-turn.webm");
+    formData.append("sessionId", params.sessionId);
+    formData.append("bookId", params.bookId);
+    formData.append("contextScope", params.contextScope ?? "AUTO");
+    if (params.currentSegmentId) {
+      formData.append("currentSegmentId", params.currentSegmentId);
+    }
+    if (params.narratorId) {
+      formData.append("narratorId", resolveNarratorUuid(params.narratorId));
+    }
+    if (params.spoilerPermission !== undefined) {
+      formData.append("spoilerPermission", String(params.spoilerPermission));
+    }
+    if (params.recentTurns && params.recentTurns.length > 0) {
+      formData.append("recentTurns", JSON.stringify(params.recentTurns.slice(-4)));
+    }
+
+    return apiFetch<VoiceConversationTurnOutput>("/speech/conversation/turn", {
+      method: "POST",
+      body: formData,
+    });
   }
 
   /**

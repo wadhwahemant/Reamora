@@ -67,7 +67,9 @@ export const ModelName = {
   BookEmbedding: 'BookEmbedding',
   ProcessingJob: 'ProcessingJob',
   Translation: 'Translation',
-  AiGenerationLog: 'AiGenerationLog'
+  AiGenerationLog: 'AiGenerationLog',
+  VoiceConversationAccess: 'VoiceConversationAccess',
+  VoiceConversationSession: 'VoiceConversationSession'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -91,6 +93,8 @@ export const UserScalarFieldEnum = {
   email: 'email',
   displayName: 'displayName',
   avatarUrl: 'avatarUrl',
+  googleId: 'googleId',
+  authProvider: 'authProvider',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -351,6 +355,37 @@ export const AiGenerationLogScalarFieldEnum = {
 } as const
 
 export type AiGenerationLogScalarFieldEnum = (typeof AiGenerationLogScalarFieldEnum)[keyof typeof AiGenerationLogScalarFieldEnum]
+
+
+export const VoiceConversationAccessScalarFieldEnum = {
+  id: 'id',
+  email: 'email',
+  userId: 'userId',
+  accessRole: 'accessRole',
+  planCode: 'planCode',
+  status: 'status',
+  expiresAt: 'expiresAt',
+  notes: 'notes',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VoiceConversationAccessScalarFieldEnum = (typeof VoiceConversationAccessScalarFieldEnum)[keyof typeof VoiceConversationAccessScalarFieldEnum]
+
+
+export const VoiceConversationSessionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  openingSummary: 'openingSummary',
+  languageCode: 'languageCode',
+  spoilerPermission: 'spoilerPermission',
+  turnCount: 'turnCount',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VoiceConversationSessionScalarFieldEnum = (typeof VoiceConversationSessionScalarFieldEnum)[keyof typeof VoiceConversationSessionScalarFieldEnum]
 
 
 export const SortOrder = {

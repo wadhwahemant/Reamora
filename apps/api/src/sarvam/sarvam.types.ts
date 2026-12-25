@@ -13,6 +13,7 @@ export interface SarvamLlmCompletionInput {
   messages: SarvamChatMessage[];
   temperature?: number;
   maxTokens?: number;
+  reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
   model?: string;
   userId?: string;
   bookId?: string;
@@ -32,6 +33,9 @@ export interface BulbulSynthesizeInput {
   speaker: string;
   targetLanguageCode?: string;
   pace?: number;
+  pitch?: number;
+  loudness?: number;
+  temperature?: number;
   speechSampleRate?: number;
   model?: string;
   userId?: string;
@@ -71,7 +75,9 @@ export interface SaarasTranscribeInput {
   mimeType: string;
   mode?: SaarasMode;
   languageCode?: string;
+  prompt?: string;
   keyterms?: string[];
+  inputAudioCodec?: 'pcm_s16le';
   model?: string;
   userId?: string;
   bookId?: string;
@@ -80,6 +86,7 @@ export interface SaarasTranscribeInput {
 export interface SaarasTranscribeResult {
   transcript: string;
   languageCode: string | null;
+  languageProbability?: number | null;
   mode: SaarasMode;
   model: string;
   requestId: string | null;

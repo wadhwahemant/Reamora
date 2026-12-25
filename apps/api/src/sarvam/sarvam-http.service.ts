@@ -1,6 +1,9 @@
 import {
   BadGatewayException,
+  BadRequestException,
+  GatewayTimeoutException,
   HttpException,
+  HttpStatus,
   Injectable,
   Logger,
   ServiceUnavailableException,
@@ -227,9 +230,39 @@ export class SarvamHttpService {
 
         const errDetail = await this.readSafeErrorMessage(response);
 
+        if (response.status === 401 || response.status === 403) {
+          throw new BadGatewayException({
+            code: 'SARVAM_AUTH_ERROR',
+            message:
+              'Sarvam AI authentication failed. Check server-side SARVAM_API_KEY configuration.',
+          });
+        }
+
         if (RETRYABLE_STATUS_CODES.has(response.status) && attempt < maxAttempts) {
           await this.sleep(attempt * 300);
           continue;
+        }
+
+        if (response.status === HttpStatus.TOO_MANY_REQUESTS) {
+          throw new HttpException(
+            {
+              code: 'SARVAM_RATE_LIMITED',
+              message: 'Sarvam AI rate limit reached. Please wait briefly and try again.',
+            },
+            HttpStatus.TOO_MANY_REQUESTS,
+          );
+        }
+
+        if (
+          response.status === HttpStatus.BAD_REQUEST ||
+          response.status === HttpStatus.PAYLOAD_TOO_LARGE ||
+          response.status === HttpStatus.UNSUPPORTED_MEDIA_TYPE ||
+          response.status === HttpStatus.UNPROCESSABLE_ENTITY
+        ) {
+          throw new BadRequestException({
+            code: 'SARVAM_INVALID_REQUEST',
+            message: errDetail,
+          });
         }
 
         throw new BadGatewayException({
@@ -246,6 +279,18 @@ export class SarvamHttpService {
           continue;
         }
       }
+    }
+
+    if (
+      lastError instanceof Error &&
+      (lastError.name === 'TimeoutError' ||
+        lastError.name === 'AbortError' ||
+        (lastError as { code?: unknown }).code === 'ETIMEDOUT')
+    ) {
+      throw new GatewayTimeoutException({
+        code: 'SARVAM_TIMEOUT',
+        message: 'Sarvam AI request timed out. Please retry with a shorter clip.',
+      });
     }
 
     throw new ServiceUnavailableException({

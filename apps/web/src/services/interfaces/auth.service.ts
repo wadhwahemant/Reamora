@@ -16,8 +16,21 @@ export interface UpdateProfileInput {
   avatarUrl?: string | null;
 }
 
+export interface AuthProvidersStatus {
+  email: boolean;
+  google: boolean;
+}
+
+export interface OAuthSessionResult {
+  user: User;
+  isNewUser: boolean;
+}
+
 export interface IAuthService {
   getCurrentUser(): Promise<User | null>;
+  getAuthProviders(): Promise<AuthProvidersStatus>;
+  getGoogleAuthUrl(nextPath?: string): string;
+  completeGoogleSession(): Promise<OAuthSessionResult>;
   login(input: LoginInput): Promise<User>;
   signup(input: SignupInput): Promise<User>;
   logout(): Promise<void>;

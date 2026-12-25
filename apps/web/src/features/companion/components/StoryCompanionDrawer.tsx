@@ -18,6 +18,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import type { BookNarrationSegment } from "@/lib/book-parser";
 import { cn } from "@/lib/utils";
+import type { CompanionContextScope } from "@/services/rest/companion.rest";
 import { useStoryCompanion } from "../hooks/use-story-companion";
 
 interface StoryCompanionDrawerProps {
@@ -33,8 +34,19 @@ interface StoryCompanionDrawerProps {
 const SUGGESTED_PROMPTS = [
   "Explain this paragraph",
   "Summarize what I've read so far",
-  "Who are the main characters?",
-  "What themes are emerging?",
+  "Give me the full book context",
+  "What key ideas or themes appear here?",
+];
+
+const CONTEXT_SCOPES: Array<{
+  value: CompanionContextScope;
+  label: string;
+  hint: string;
+}> = [
+  { value: "AUTO", label: "Smart", hint: "Follows your question" },
+  { value: "CURRENT_PASSAGE", label: "This Passage", hint: "Focuses on active paragraph" },
+  { value: "READ_SUMMARY", label: "Read So Far", hint: "Summarizes till read progress" },
+  { value: "FULL_BOOK", label: "Full Book", hint: "Includes future chapters" },
 ];
 
 export function StoryCompanionDrawer({
@@ -52,6 +64,7 @@ export function StoryCompanionDrawer({
     messages,
     spoilerProtectionEnabled,
     spoilerMeta,
+    contextScope,
     isStreaming,
     streamingContent,
     errorMessage,
@@ -63,6 +76,8 @@ export function StoryCompanionDrawer({
     sendQuestion,
     speakMessage,
     retryLast,
+    selectContextScope,
+    askWithFullBookUnlocked,
     toggleSpoilerProtection,
     clearConversation,
   } = useStoryCompanion({
@@ -72,6 +87,21 @@ export function StoryCompanionDrawer({
     segments,
     currentSegmentIndex,
   });
+
+  const totalBookSegments = Math.max(segments.length, spoilerMeta?.totalSegments ?? 0);
+  const eligibleSegments = spoilerProtectionEnabled
+    ? Math.min(
+        totalBookSegments,
+        Math.max(
+          1,
+          spoilerMeta?.eligibleSegmentCount ?? furthestSegmentIndex + 1
+        )
+      )
+    : totalBookSegments;
+  const hasUnreadProcessedContent =
+    spoilerProtectionEnabled &&
+    totalBookSegments > 0 &&
+    (spoilerMeta?.restrictedFutureContent ?? eligibleSegments < totalBookSegments);
 
   const currentSection = segments[currentSegmentIndex]?.sectionTitle || "Current Section";
 
@@ -129,9 +159,9 @@ export function StoryCompanionDrawer({
 
           {spoilerMeta && (
             <p className="mt-1 text-[11px] text-muted-foreground">
-              Retrieval: {spoilerMeta.retrievalMode} · Eligible up to Segment{" "}
-              {Math.max(1, spoilerMeta.permittedMaxSegmentIndex + 1)} of{" "}
-              {Math.max(1, spoilerMeta.totalSegments)}
+              Retrieval: {spoilerMeta.retrievalMode} · Scope:{" "}
+              {spoilerMeta.effectiveScope ?? contextScope} · Eligible up to Segment{" "}
+              {eligibleSegments} of {Math.max(1, totalBookSegments)}
             </p>
           )}
 
@@ -149,8 +179,8 @@ export function StoryCompanionDrawer({
                 </p>
                 <p className="text-[11px] text-muted-foreground">
                   {spoilerProtectionEnabled
-                    ? `Server-enforced limit: Segment 1–${furthestSegmentIndex + 1} of ${segments.length}`
-                    : `Full book accessible (Segments 1–${segments.length})`}
+                    ? `Server-enforced limit: Segment 1–${eligibleSegments} of ${totalBookSegments}`
+                    : `Full processed book unlocked (Segments 1–${totalBookSegments})`}
                 </p>
               </div>
             </div>
@@ -168,8 +198,46 @@ export function StoryCompanionDrawer({
                   : "border-border bg-card text-foreground hover:bg-muted"
               )}
             >
-              {spoilerProtectionEnabled ? "Disable" : "Enable"}
+              {spoilerProtectionEnabled ? "Unlock Spoilers" : "Lock Spoilers"}
             </button>
+          </div>
+
+          {/* Context Scope Selector */}
+          <div className="mt-2.5 space-y-1">
+            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Context scope">
+              {CONTEXT_SCOPES.map((scope) => {
+                const active = contextScope === scope.value;
+                return (
+                  <button
+                    key={scope.value}
+                    type="button"
+                    title={scope.hint}
+                    onClick={() => selectContextScope(scope.value)}
+                    className={cn(
+                      "rounded-full border px-2.5 py-0.5 text-[11px] font-medium transition-colors",
+                      active
+                        ? "border-primary bg-secondary text-foreground"
+                        : "border-border bg-background text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    {scope.label}
+                  </button>
+                );
+              })}
+            </div>
+            {hasUnreadProcessedContent && (
+              <div className="flex items-center justify-between gap-2 pt-0.5 text-[11px] text-muted-foreground">
+                <span>Later sections are processed and hidden by Spoiler Protection.</span>
+                <button
+                  type="button"
+                  onClick={askWithFullBookUnlocked}
+                  disabled={isStreaming}
+                  className="shrink-0 font-medium text-primary hover:underline"
+                >
+                  Use Full Book
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

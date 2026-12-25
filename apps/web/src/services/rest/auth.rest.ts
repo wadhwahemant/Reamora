@@ -1,9 +1,11 @@
-import { apiFetch } from "@/lib/api/client";
+import { ApiError, apiFetch, getApiBaseUrl } from "@/lib/api/client";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import type { User } from "@/types";
 import type {
+  AuthProvidersStatus,
   IAuthService,
   LoginInput,
+  OAuthSessionResult,
   SignupInput,
   UpdateProfileInput,
 } from "../interfaces/auth.service";
@@ -22,6 +24,7 @@ interface ApiAuthSessionResponse {
     refreshToken: string;
     expiresAt: number | null;
   };
+  isNewUser?: boolean;
 }
 
 function toUser(me: ApiUserMeResponse): User {
@@ -39,32 +42,82 @@ function toUser(me: ApiUserMeResponse): User {
 export class AuthRestService implements IAuthService {
   async getCurrentUser(): Promise<User | null> {
     const supabase = getSupabaseBrowserClient();
-    if (!supabase) return null;
+    const sessionResult = supabase ? await supabase.auth.getSession() : null;
+    const session = sessionResult && !sessionResult.error ? sessionResult.data.session : null;
 
-    const { data, error } = await supabase.auth.getSession();
-    if (error || !data.session) {
-      return null;
+    if (session) {
+      try {
+        const me = await apiFetch<ApiUserMeResponse>("/auth/me", {
+          token: session.access_token,
+        });
+        return toUser(me);
+      } catch (err) {
+        if (err instanceof ApiError && err.status === 401) {
+          try {
+            const cookieUser = await apiFetch<ApiUserMeResponse>("/auth/me", {
+              token: null,
+            });
+            return toUser(cookieUser);
+          } catch {
+            return null;
+          }
+        }
+
+        const authUser = session.user;
+        return {
+          id: authUser.id,
+          email: authUser.email ?? "",
+          displayName:
+            (authUser.user_metadata?.full_name as string | undefined) ||
+            authUser.email?.split("@")[0] ||
+            "Reader",
+          avatarUrl: (authUser.user_metadata?.avatar_url as string | undefined) ?? null,
+          createdAt: authUser.created_at,
+          updatedAt: authUser.updated_at ?? authUser.created_at,
+        };
+      }
     }
 
     try {
       const me = await apiFetch<ApiUserMeResponse>("/auth/me", {
-        token: data.session.access_token,
+        token: null,
       });
       return toUser(me);
     } catch {
-      const authUser = data.session.user;
-      return {
-        id: authUser.id,
-        email: authUser.email ?? "",
-        displayName:
-          (authUser.user_metadata?.full_name as string | undefined) ||
-          authUser.email?.split("@")[0] ||
-          "Reader",
-        avatarUrl: (authUser.user_metadata?.avatar_url as string | undefined) ?? null,
-        createdAt: authUser.created_at,
-        updatedAt: authUser.updated_at ?? authUser.created_at,
-      };
+      return null;
     }
+  }
+
+  async getAuthProviders(): Promise<AuthProvidersStatus> {
+    return apiFetch<AuthProvidersStatus>("/auth/providers", {
+      token: null,
+    });
+  }
+
+  getGoogleAuthUrl(nextPath = "/home"): string {
+    const safeNext =
+      nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/home";
+    return `${getApiBaseUrl()}/auth/google?next=${encodeURIComponent(safeNext)}`;
+  }
+
+  async completeGoogleSession(): Promise<OAuthSessionResult> {
+    const res = await apiFetch<ApiAuthSessionResponse>("/auth/google/session", {
+      method: "POST",
+      token: null,
+    });
+
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.setSession({
+        access_token: res.session.accessToken,
+        refresh_token: res.session.refreshToken,
+      });
+    }
+
+    return {
+      user: toUser(res.user),
+      isNewUser: Boolean(res.isNewUser),
+    };
   }
 
   async login(input: LoginInput): Promise<User> {
@@ -111,6 +164,11 @@ export class AuthRestService implements IAuthService {
   }
 
   async logout(): Promise<void> {
+    await apiFetch("/auth/logout", {
+      method: "POST",
+      token: null,
+    }).catch(() => undefined);
+
     const supabase = getSupabaseBrowserClient();
     if (supabase) {
       await supabase.auth.signOut();

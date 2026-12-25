@@ -102,3 +102,13 @@ export type Translation = Prisma.TranslationModel
  * 
  */
 export type AiGenerationLog = Prisma.AiGenerationLogModel
+/**
+ * Model VoiceConversationAccess
+ * 
+ */
+export type VoiceConversationAccess = Prisma.VoiceConversationAccessModel
+/**
+ * Model VoiceConversationSession
+ * 
+ */
+export type VoiceConversationSession = Prisma.VoiceConversationSessionModel

@@ -23,7 +23,16 @@
 
 ## Description
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+Reamora NestJS API (`apps/api`) powering Supabase Auth & Private Storage (`reamora-storage`), PostgreSQL + `pgvector` RAG, Sarvam Document AI, Bulbul TTS, Sarvam 105B Story Companion, and **Sarvam Saaras Speech-to-Text** (`POST /api/v1/speech/transcribe`).
+
+### Speech-to-Text (`POST /api/v1/speech/transcribe`)
+
+- **Model:** `SARVAM_STT_MODEL` (default `saaras:v4`) against `SARVAM_BASE_URL` (`https://api.sarvam.ai/speech-to-text`).
+- **Input:** `multipart/form-data` with audio file in `file` (or `audio`) supporting WAV, MP3, AAC, AIFF, OGG, OPUS, FLAC, MP4/M4A, AMR, WMA, WebM, and PCM (`pcm_s16le`) up to `25 MB`.
+- **Auth & Rate Limiting:** Requires Supabase JWT (`Authorization: Bearer <token>`) and enforces user-scoped rate limiting (`SPEECH_RATE_LIMIT_MAX_REQUESTS`, `SPEECH_RATE_LIMIT_WINDOW_MS`).
+- **Response:** `{ success: true, data: { transcript, language_code, language_probability, model, mode, request_id }, message }` fed into the existing Story Companion (`POST /api/v1/conversations/:conversationId/messages`).
+
+Built on the [Nest](https://github.com/nestjs/nest) framework.
 
 ## Project setup
 

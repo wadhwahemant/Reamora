@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/shared/Logo";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { ROUTES } from "@/constants";
 
 interface AuthCardShellProps {
@@ -17,13 +18,14 @@ export function AuthCardShell({ title, subtitle, children, footer }: AuthCardShe
     <div className="flex min-h-screen flex-col justify-between bg-background px-5 py-8 text-foreground sm:px-8">
       <header className="mx-auto flex w-full max-w-[1040px] items-center justify-between">
         <Logo compact href={ROUTES.HOME_PUBLIC} />
-        <div className="flex items-center gap-5 text-xs font-medium text-muted-foreground">
+        <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground sm:gap-5">
           <Link href={ROUTES.FEATURES} className="hover:text-foreground">
             Features
           </Link>
           <Link href={ROUTES.ABOUT} className="hover:text-foreground">
             About
           </Link>
+          <ThemeToggle />
         </div>
       </header>
 

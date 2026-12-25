@@ -77,17 +77,13 @@ All Sarvam requests must pass through trusted backend services.
 
 ## 3.1 Authentication
 
-Reamora uses Supabase Auth.
+Reamora uses unified **Supabase Auth + Google OAuth 2.0** managed cleanly by NestJS.
 
-The frontend obtains an access token after authentication and sends it to NestJS.
+Requests authenticate using either:
+- `Authorization: Bearer <SUPABASE_ACCESS_TOKEN>`, or
+- HTTP-only `reamora_access_token` cookie (`SameSite=Lax` in same-site dev, `SameSite=None; Secure` cross-site) set on login, signup, and Google OAuth completion.
 
-**Request header:**
-
-```http
-Authorization: Bearer <SUPABASE_ACCESS_TOKEN>
-```
-
-NestJS validates the token before accessing protected resources.
+NestJS validates both bearer JWTs and HTTP-only session cookies before accessing protected resources.
 
 ## 3.2 Common headers
 
@@ -155,15 +151,19 @@ Base URL:
 
 ## 4.1 Authentication APIs
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| GET | `/auth/me` | Get current user |
-| PATCH | `/auth/me` | Update profile |
-| DELETE | `/auth/me` | Request account deletion |
+| Method | Endpoint | Auth | Purpose |
+|---|---|---|---|
+| GET | `/auth/providers` | Public | Report supported login providers (`email`, `google`) |
+| GET | `/auth/google` | Public | Start Google OAuth 2.0 + PKCE flow with signed CSRF cookie |
+| GET | `/auth/google/callback` | Public | Verify CSRF cookie & Google `id_token`, link/provision user, set HTTP-only cookies |
+| POST | `/auth/google/session` | Public (Cookie) | Exchange HTTP-only cookies for Supabase session tokens (`{ user, session, isNewUser }`) |
+| POST | `/auth/signup` | Public | Create email/password account + set HTTP-only cookies |
+| POST | `/auth/login` | Public | Sign in email/password + set HTTP-only cookies |
+| POST | `/auth/logout` | Public | Clear HTTP-only authentication cookies |
+| GET | `/auth/me` | Protected | Get current user profile |
+| PATCH | `/auth/me` | Protected | Update profile |
 
-Authentication itself is handled by Supabase Auth.
-
-NestJS is responsible for validating tokens and managing application-specific user data.
+Authentication supports Email/Password and unified Google OAuth 2.0. Existing email accounts are linked cleanly by verified email without creating duplicate user rows.
 
 ### GET /auth/me
 
@@ -591,16 +591,64 @@ The frontend never directly controls the retrieval boundary.
 
 ---
 
-# 9. Voice Input APIs
+# 9. Speech & Voice Input APIs
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | `/voice/transcribe` | Transcribe speech |
-| POST | `/voice/dictate` | Convert speech into cleaned text |
+| POST | `/api/v1/speech/transcribe` | Transcribe user speech via Sarvam Saaras (`saaras:v4`) |
+| POST | `/api/v1/voice/transcribe` | Legacy alias for speech transcription |
+| POST | `/api/v1/voice/dictate` | Convert speech into cleaned text (`saaras:v3`) |
 
-These endpoints accept audio uploads and forward them to the appropriate Sarvam service.
+## 9.1 Transcribe speech for Story Companion
 
-The backend must validate audio formats and file sizes before forwarding requests.
+### POST /api/v1/speech/transcribe
+
+Transcribes an uploaded audio clip (`multipart/form-data`) using **Sarvam Saaras** (`SARVAM_STT_MODEL`, default `saaras:v4`). Transcription and AI answer generation are intentionally separate operations so the frontend can display and let the reader edit the transcript before calling `POST /api/v1/conversations/:conversationId/messages` (`inputType: "VOICE"`).
+
+- **Authentication:** `Authorization: Bearer <supabase_jwt>`
+- **Rate limit:** User-scoped sliding window (`20` requests / `60s` by default via `SPEECH_RATE_LIMIT_MAX_REQUESTS`, `SPEECH_RATE_LIMIT_WINDOW_MS`)
+- **Max file size:** `25 MB` (`SPEECH_MAX_AUDIO_BYTES`, default `26214400`)
+- **Supported audio formats (per Sarvam STT):** WAV, MP3, AAC, AIFF, OGG, OPUS, FLAC, MP4/M4A, AMR, WMA, WebM, and raw PCM (`pcm_s16le`)
+
+#### Multipart Form Fields
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `file` (or `audio`) | File | Yes | Audio recording buffer (`audio/wav`, `audio/mpeg`, `audio/webm`, `audio/ogg`, `audio/flac`, `audio/pcm`, etc.) |
+| `mode` | String | No | `transcribe` (default), `codemix` (Hinglish), `verbatim`, `translit`, or `translate` |
+| `languageCode` / `language_code` | String | No | BCP-47 tag (`en-IN`, `hi-IN`, or `unknown` for automatic language detection — defaults to `unknown`) |
+| `prompt` | String | No | Optional contextual hints or book/character names to bias recognition |
+| `bookId` | UUID | No | Optional owned book UUID for AI telemetry attribution |
+
+#### Response (`200 OK`)
+
+```json
+{
+  "success": true,
+  "data": {
+    "transcript": "Explain this chapter to me.",
+    "language_code": "en-IN",
+    "language_probability": 0.99,
+    "model": "saaras:v4",
+    "mode": "transcribe",
+    "request_id": "20261226_12345678"
+  },
+  "message": "Speech transcribed successfully"
+}
+```
+
+#### Language & Security Guarantees
+
+- Supports English (`en-IN`), Hindi (`hi-IN`), and Hinglish (`codemix` / `unknown`), preserving `language_code` and `language_probability` without forcing translation.
+- `SARVAM_API_KEY` stays strictly server-side (`api-subscription-key` header in `SarvamHttpService`).
+- Audio uploads are validated in memory, forwarded directly to Sarvam, never stored permanently, and neither audio bytes nor transcript text are written to telemetry logs.
+- Error codes: `MISSING_AUDIO_FILE` (`400`), `EMPTY_AUDIO_FILE` (`400`), `INVALID_AUDIO_FILE` (`400`), `UNSUPPORTED_AUDIO_FORMAT` (`415`), `FILE_TOO_LARGE` (`413`), `SAARAS_EMPTY_TRANSCRIPT` (`422`), `SPEECH_RATE_LIMITED` (`429`), `SARVAM_RATE_LIMITED` (`429`), `SARVAM_AUTH_ERROR` (`502`), `SARVAM_API_KEY_MISSING` (`503`), `SARVAM_TIMEOUT` (`504`).
+
+## 9.2 Paid Interactive Voice Conversation Mode
+
+- `GET /api/v1/speech/conversation/access`: Checks `voice_conversation_access` for active developer-team or paid pass entitlement (`₹200 / 1 month`, `₹500 / 3 months`, `₹2,000 / 1 year`).
+- `POST /api/v1/speech/conversation/start`: Requires active entitlement (`403` otherwise); saves only an opening context summary in `voice_conversation_sessions`.
+- `POST /api/v1/speech/conversation/turn`: Processes live spoken turn through `Saaras -> Sarvam 105B -> Bulbul` and increments `turn_count` without persisting full per-turn chat transcripts.
 
 ---
 
@@ -1377,6 +1425,11 @@ SARVAM_BASE_URL=https://api.sarvam.ai
 SARVAM_LLM_MODEL=sarvam-105b
 SARVAM_TTS_MODEL=bulbul:v4-flash
 SARVAM_EMBEDDING_MODEL=embeddinggemma-2
+SARVAM_STT_MODEL=saaras:v4
+SARVAM_REQUEST_TIMEOUT_MS=45000
+SPEECH_MAX_AUDIO_BYTES=26214400
+SPEECH_RATE_LIMIT_MAX_REQUESTS=20
+SPEECH_RATE_LIMIT_WINDOW_MS=60000
 
 # Python processor
 PROCESSOR_BASE_URL=

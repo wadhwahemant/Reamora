@@ -19,10 +19,12 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/shared/auth-session-provider";
 import { Logo } from "@/components/shared/Logo";
+import { VoiceModeIcon } from "@/components/shared/VoiceModeIcon";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { ROUTES } from "@/constants";
 import { StoryCompanionDrawer } from "@/features/companion";
+import { VoiceConversationPanel } from "@/features/companion/components/VoiceConversationPanel";
 import type { BookNarrationSegment } from "@/lib/book-parser";
 import { services } from "@/services";
 import {
@@ -59,7 +61,15 @@ function HydratedBookPlayer({
   const explainAudioRef = useRef<HTMLAudioElement | null>(null);
   const removeBook = useLibraryStore((s) => s.removeBook);
   const [companionOpen, setCompanionOpen] = useState(false);
+  const [voiceMenuOpen, setVoiceMenuOpen] = useState(false);
   const [tocDesktopOpen, setTocDesktopOpen] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (new URLSearchParams(window.location.search).get("voice") === "1") {
+      void Promise.resolve().then(() => setVoiceMenuOpen(true));
+    }
+  }, []);
   const [tocMobileOpen, setTocMobileOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
   const [isExplaining, setIsExplaining] = useState(false);
@@ -402,6 +412,39 @@ function HydratedBookPlayer({
         />
       )}
 
+      {/* Right-Edge Interactive Voice Mode Trigger */}
+      {segments.length > 0 && (
+        <div className="fixed right-4 top-1/2 z-30 -translate-y-1/2">
+          <Button
+            type="button"
+            onClick={() => setVoiceMenuOpen((v) => !v)}
+            aria-label="Open Interactive Voice Mode"
+            aria-expanded={voiceMenuOpen}
+            className="h-12 gap-2.5 rounded-full border border-primary/35 bg-gradient-to-r from-[#5a3b52] to-[#744b68] px-4 text-primary-foreground shadow-xl ring-1 ring-white/15 transition-transform hover:scale-[1.03] hover:from-[#4b3044] hover:to-[#653f5a]"
+          >
+            <VoiceModeIcon size={20} />
+            <span className="hidden text-xs font-medium tracking-wide sm:inline">Voice Mode</span>
+          </Button>
+        </div>
+      )}
+
+      <VoiceConversationPanel
+        open={voiceMenuOpen}
+        onOpenChange={setVoiceMenuOpen}
+        bookId={bookId}
+        bookTitle={title}
+        currentSegmentId={segments[currentSegmentIndex]?.id}
+        onBeforeSpeak={() => {
+          if (audioRef.current && !audioRef.current.paused) {
+            audioRef.current.pause();
+          }
+          if (explainAudioRef.current && !explainAudioRef.current.paused) {
+            explainAudioRef.current.pause();
+            setExplainPlaying(false);
+          }
+        }}
+      />
+
       <StoryCompanionDrawer
         open={companionOpen}
         onOpenChange={setCompanionOpen}
@@ -433,11 +476,6 @@ function BookPlayerLoader({ bookId }: BookPlayerViewProps) {
 
   useEffect(() => {
     let active = true;
-    if (hasSegments) {
-      return () => {
-        active = false;
-      };
-    }
 
     void (async () => {
       try {
@@ -483,7 +521,7 @@ function BookPlayerLoader({ bookId }: BookPlayerViewProps) {
           });
         }
 
-        if (progress) {
+        if (progress && !hasSegments) {
           const restoredIdx = progress.textSegmentId
             ? Math.max(
                 0,

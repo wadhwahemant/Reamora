@@ -121,6 +121,9 @@ export class BulbulService {
         model,
         speaker: input.speaker,
         pace,
+        ...(input.pitch !== undefined ? { pitch: input.pitch } : {}),
+        ...(input.loudness !== undefined ? { loudness: input.loudness } : {}),
+        ...(input.temperature !== undefined ? { temperature: input.temperature } : {}),
         output_audio_codec: 'mp3',
         ...(input.speechSampleRate ? { speech_sample_rate: input.speechSampleRate } : {}),
       });
