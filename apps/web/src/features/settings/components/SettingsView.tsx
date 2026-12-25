@@ -220,13 +220,15 @@ export function SettingsView() {
               <div className="flex flex-1 max-w-[230px] items-center gap-3">
                 <Slider
                   aria-label="Narration Speed"
-                  value={[narrationSpeed]}
+                  value={[Number.isFinite(narrationSpeed) ? narrationSpeed : 1.0]}
                   min={0.75}
                   max={2.0}
                   step={0.25}
                   onValueChange={(val) => {
                     const next = Array.isArray(val) ? val[0] : val;
-                    handleSpeedChange(next ?? 1.0);
+                    if (typeof next === "number" && Number.isFinite(next)) {
+                      handleSpeedChange(next);
+                    }
                   }}
                 />
                 <span className="w-10 text-right text-[12px] font-medium tabular-nums text-muted-foreground">
@@ -334,13 +336,15 @@ export function SettingsView() {
                 <div className="flex flex-1 max-w-[230px] items-center gap-3">
                   <Slider
                     aria-label="Master Volume"
-                    value={[volumePercent]}
+                    value={[Number.isFinite(volumePercent) ? volumePercent : 100]}
                     min={0}
                     max={100}
                     step={5}
                     onValueChange={(val) => {
                       const next = Array.isArray(val) ? val[0] : val;
-                      setVolume((next ?? 70) / 100);
+                      if (typeof next === "number" && Number.isFinite(next)) {
+                        setVolume(next / 100);
+                      }
                     }}
                   />
                   <span className="w-10 text-right text-[12px] font-medium tabular-nums text-muted-foreground">

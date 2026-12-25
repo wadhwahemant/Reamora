@@ -45,10 +45,20 @@ export const usePlayerStore = create<PlayerState>((set) => ({
     })),
   setIsPlaying: (isPlaying) => set({ isPlaying }),
   togglePlay: () => set((state) => ({ isPlaying: !state.isPlaying })),
-  setPlaybackSpeed: (playbackSpeed) => set({ playbackSpeed }),
-  setVolume: (volume) => set({ volume: Math.min(1, Math.max(0, volume)), isMuted: volume === 0 }),
+  setPlaybackSpeed: (playbackSpeed) => {
+    if (!Number.isFinite(playbackSpeed)) return;
+    set({ playbackSpeed });
+  },
+  setVolume: (volume) => {
+    if (!Number.isFinite(volume)) return;
+    const clamped = Math.min(1, Math.max(0, volume));
+    set({ volume: clamped, isMuted: clamped === 0 });
+  },
   toggleMute: () => set((state) => ({ isMuted: !state.isMuted })),
-  setCurrentOffsetSeconds: (currentOffsetSeconds) => set({ currentOffsetSeconds }),
+  setCurrentOffsetSeconds: (currentOffsetSeconds) => {
+    if (!Number.isFinite(currentOffsetSeconds)) return;
+    set({ currentOffsetSeconds: Math.max(0, currentOffsetSeconds) });
+  },
   resetPlayer: () =>
     set({
       activeBookId: null,

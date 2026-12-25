@@ -74,13 +74,14 @@ export function useBookNarration({ bookId, segments, audioRef }: UseBookNarratio
   // Sync audio element playbackRate & volume whenever changed
   useEffect(() => {
     if (audioRef.current) {
-      audioRef.current.playbackRate = playbackSpeed;
+      audioRef.current.playbackRate = Number.isFinite(playbackSpeed) ? playbackSpeed : 1.0;
     }
   }, [playbackSpeed, audioRef]);
 
   useEffect(() => {
     if (audioRef.current) {
-      audioRef.current.volume = isMuted ? 0 : volume;
+      const safeVolume = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 0.85;
+      audioRef.current.volume = isMuted ? 0 : safeVolume;
     }
   }, [volume, isMuted, audioRef]);
 
@@ -291,12 +292,20 @@ export function useBookNarration({ bookId, segments, audioRef }: UseBookNarratio
   const seekTo = useCallback(
     (seconds: number) => {
       if (audioRef.current && Number.isFinite(seconds)) {
-        audioRef.current.currentTime = seconds;
-        setCurrentTime(seconds);
+        const clamped = Math.max(0, seconds);
+        audioRef.current.currentTime = clamped;
+        setCurrentTime(clamped);
       }
     },
     [audioRef]
   );
+
+  const setVolume = useCallback((nextVolume: number) => {
+    if (!Number.isFinite(nextVolume)) return;
+    const clamped = Math.min(1, Math.max(0, nextVolume));
+    setVolumeState(clamped);
+    setIsMuted(clamped === 0);
+  }, []);
 
   const handleSegmentEnded = useCallback(() => {
     setIsPlaying(false);
@@ -350,7 +359,7 @@ export function useBookNarration({ bookId, segments, audioRef }: UseBookNarratio
     currentTime,
     duration,
     errorMessage,
-    setVolume: setVolumeState,
+    setVolume,
     toggleMute: () => setIsMuted((m) => !m),
     togglePlay,
     goToSegment,

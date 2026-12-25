@@ -64,13 +64,14 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
   // Sync audio playbackRate and volume
   useEffect(() => {
     if (audioRef.current) {
-      audioRef.current.playbackRate = playbackSpeed;
+      audioRef.current.playbackRate = Number.isFinite(playbackSpeed) ? playbackSpeed : 1.0;
     }
   }, [playbackSpeed]);
 
   useEffect(() => {
     if (audioRef.current) {
-      audioRef.current.volume = isMuted ? 0 : volume;
+      const safeVol = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
+      audioRef.current.volume = isMuted ? 0 : safeVol;
     }
   }, [volume, isMuted]);
 
@@ -305,14 +306,14 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
           <div className="flex flex-1 items-center gap-2.5">
             <Slider
               aria-label="Playback position"
-              value={[Math.min(currentTime, safeDuration)]}
+              value={[Math.min(Number.isFinite(currentTime) ? currentTime : 0, safeDuration)]}
               min={0}
               max={safeDuration}
               step={0.5}
               disabled={duration <= 0}
               onValueChange={(val) => {
                 const next = Array.isArray(val) ? val[0] : val;
-                if (audioRef.current && typeof next === "number") {
+                if (audioRef.current && typeof next === "number" && Number.isFinite(next)) {
                   audioRef.current.currentTime = next;
                   setCurrentTime(next);
                 }
@@ -351,13 +352,15 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
             </button>
             <Slider
               aria-label="Volume"
-              value={[isMuted ? 0 : Math.round(volume * 100)]}
+              value={[isMuted || !Number.isFinite(volume) ? 0 : Math.round(volume * 100)]}
               min={0}
               max={100}
               step={5}
               onValueChange={(val) => {
                 const next = Array.isArray(val) ? val[0] : val;
-                setVolume((next ?? 70) / 100);
+                if (typeof next === "number" && Number.isFinite(next)) {
+                  setVolume(next / 100);
+                }
               }}
               className="w-16"
             />
