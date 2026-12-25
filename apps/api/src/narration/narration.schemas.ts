@@ -38,7 +38,7 @@ export const ingestBookSegmentsSchema = z.object({
       }),
     )
     .min(1)
-    .max(200),
+    .max(2000),
   generateEmbeddings: z.boolean().default(false),
 });
 

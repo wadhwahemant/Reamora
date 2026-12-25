@@ -7,6 +7,7 @@ import { AppService } from './app.service.js';
 import { AudioModule } from './audio/audio.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BooksModule } from './books/books.module.js';
+import { CacheModule } from './cache/cache.module.js';
 import { CompanionModule } from './companion/companion.module.js';
 import { validateEnv } from './config/env.schema.js';
 import { DocumentAiModule } from './doc-ai/doc-ai.module.js';
@@ -39,6 +40,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
       validate: validateEnv,
     }),
     PrismaModule,
+    CacheModule,
     AuthModule,
     UsersModule,
     StorageModule,

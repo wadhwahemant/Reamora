@@ -228,7 +228,7 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="border-border bg-card sm:max-w-[540px]">
+      <DialogContent className="min-w-0 w-full overflow-hidden border-border bg-card sm:max-w-[540px]">
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl font-medium">Upload a Book</DialogTitle>
           <DialogDescription className="text-muted-foreground">
@@ -338,7 +338,9 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
                   <span>
                     {phase === "submitting"
                       ? "Submitting PDF to Sarvam Document AI..."
-                      : `Parsing document (${jobStatus ?? "processing"})...`}
+                      : progress >= 90
+                        ? "Saving chapters & segments..."
+                        : `Parsing document (${jobStatus ?? "processing"})...`}
                   </span>
                 </span>
                 <span className="tabular-nums text-muted-foreground">{progress}%</span>

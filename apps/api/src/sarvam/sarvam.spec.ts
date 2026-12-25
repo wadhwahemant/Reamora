@@ -1,6 +1,11 @@
 import { ServiceUnavailableException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
-import { splitTextForBulbul } from './bulbul/bulbul.service.js';
+import {
+  cleanBlockText,
+  parseMarkdownToBookSegments,
+  sanitizeExtractedMarkdown,
+} from '../doc-ai/markdown-parser.util.js';
+import { sanitizeTextForSpeech, splitTextForBulbul } from './bulbul/bulbul.service.js';
 import {
   formatDocumentForEmbeddingGemma,
   formatQueryForEmbeddingGemma,
@@ -47,5 +52,29 @@ describe('Sarvam helpers & HTTP guard', () => {
     const http = new SarvamHttpService(mockConfig, mockPrisma as never);
     expect(http.isConfigured()).toBe(false);
     expect(() => http.requireApiKey()).toThrow(ServiceUnavailableException);
+  });
+
+  it('strips embedded base64 images, markdown symbols, and non-spoken punctuation from narration text', () => {
+    const dirtyMd = [
+      '## The Hidden Architecture',
+      '',
+      '![Image]\n(data:image/jpeg;base64,/9j/2wCEAAUD' + 'A'.repeat(120) + '==)',
+      '',
+      '- **Signal** vs. _noise_ in [communication theory](https://example.com).',
+      '',
+      '---',
+    ].join('\n');
+
+    expect(sanitizeExtractedMarkdown(dirtyMd)).not.toContain('data:image/jpeg');
+    expect(cleanBlockText('## Section Title')).toBe('Section Title');
+    expect(cleanBlockText('---')).toBe('');
+
+    const segments = parseMarkdownToBookSegments(dirtyMd, 'Sample');
+    expect(segments).toHaveLength(2);
+    expect(segments[0]?.text).toBe('The Hidden Architecture');
+    expect(segments[1]?.text).toBe('Signal vs. noise in communication theory.');
+    expect(sanitizeTextForSpeech('1. First point / second point... • *ok*')).toBe(
+      '1, First point, second point. ok',
+    );
   });
 });

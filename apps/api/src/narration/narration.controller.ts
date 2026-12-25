@@ -72,4 +72,22 @@ export class NarrationController {
   ) {
     return this.narrationService.listBookSegments(user.id, bookId, chapterId);
   }
+
+  @Post('segments/:segmentId/explain')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Clarified passage explanation generated')
+  explainSegment(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('bookId', { schema: narrationBookIdParamSchema }) bookId: string,
+    @Param('segmentId', { schema: z.uuid() }) segmentId: string,
+    @Body({ schema: z.object({ narratorId: z.uuid().optional() }) })
+    body: { narratorId?: string },
+  ) {
+    return this.narrationService.explainSegmentForListening(
+      user.id,
+      bookId,
+      segmentId,
+      body.narratorId,
+    );
+  }
 }

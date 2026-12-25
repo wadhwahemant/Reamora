@@ -277,4 +277,20 @@ export class LibraryRestService implements ILibraryService {
       }
     );
   }
+
+  async explainSegment(
+    bookId: string,
+    segmentId: string,
+    narratorId?: string
+  ): Promise<{
+    segmentId: string;
+    explanation: string;
+    audioUrl: string | null;
+    narratorName: string | null;
+  }> {
+    return apiFetch(`/books/${encodeURIComponent(bookId)}/segments/${encodeURIComponent(segmentId)}/explain`, {
+      method: "POST",
+      body: narratorId ? { narratorId } : {},
+    });
+  }
 }

@@ -119,4 +119,80 @@ export class SarvamEmbeddingsService {
       bookId: context?.bookId,
     });
   }
+
+  async generateEmbeddingsBatch(params: {
+    texts: string[];
+    title?: string;
+    model?: string;
+    userId?: string;
+    bookId?: string;
+  }): Promise<{ embeddings: number[][]; model: string }> {
+    if (params.texts.length === 0) {
+      return { embeddings: [], model: params.model ?? this.getDefaultModel() };
+    }
+
+    const model = params.model ?? this.getDefaultModel();
+    const formatted = params.texts.map((text) =>
+      formatDocumentForEmbeddingGemma(text, params.title),
+    );
+    const startedAt = Date.now();
+
+    try {
+      const response = await this.sarvamHttp.postJson<SarvamEmbeddingsResponse>('/v2/embeddings', {
+        model,
+        input: formatted,
+      });
+
+      let vectors: number[][] = [];
+      if (Array.isArray(response.data) && response.data.length === formatted.length) {
+        vectors = [...response.data]
+          .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
+          .map((item) => item.embedding ?? []);
+      } else if (
+        Array.isArray(response.embeddings) &&
+        response.embeddings.length === formatted.length
+      ) {
+        vectors = response.embeddings;
+      }
+
+      if (
+        vectors.length !== formatted.length ||
+        vectors.some((v) => !Array.isArray(v) || v.length !== EMBEDDING_DIMENSIONS)
+      ) {
+        throw new BadGatewayException({
+          code: 'SARVAM_INVALID_EMBEDDING_BATCH',
+          message: `Sarvam Embeddings returned invalid batch response (${vectors.length}/${formatted.length}).`,
+        });
+      }
+
+      await this.sarvamHttp.recordAiLog({
+        userId: params.userId,
+        bookId: params.bookId,
+        feature: 'EMBEDDINGS',
+        model: response.model ?? model,
+        status: 'SUCCESS',
+        inputUnits: formatted.reduce((acc, s) => acc + s.length, 0),
+        outputUnits: vectors.length * EMBEDDING_DIMENSIONS,
+        latencyMs: Date.now() - startedAt,
+        metadata: { batchSize: vectors.length },
+      });
+
+      return {
+        embeddings: vectors,
+        model: response.model ?? model,
+      };
+    } catch (error) {
+      await this.sarvamHttp.recordAiLog({
+        userId: params.userId,
+        bookId: params.bookId,
+        feature: 'EMBEDDINGS',
+        model,
+        status: 'FAILED',
+        inputUnits: formatted.length,
+        latencyMs: Date.now() - startedAt,
+        errorMessage: error instanceof Error ? error.message : String(error),
+      });
+      throw error;
+    }
+  }
 }

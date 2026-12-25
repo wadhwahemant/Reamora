@@ -15,6 +15,15 @@ interface ApiUserMeResponse {
   avatarUrl: string | null;
 }
 
+interface ApiAuthSessionResponse {
+  user: ApiUserMeResponse;
+  session: {
+    accessToken: string;
+    refreshToken: string;
+    expiresAt: number | null;
+  };
+}
+
 function toUser(me: ApiUserMeResponse): User {
   const now = new Date().toISOString();
   return {
@@ -59,70 +68,46 @@ export class AuthRestService implements IAuthService {
   }
 
   async login(input: LoginInput): Promise<User> {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      throw new Error(
-        "Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in apps/web/.env.local."
-      );
-    }
-
-    const { data, error } = await supabase.auth.signInWithPassword({
-      email: input.email.trim(),
-      password: input.password,
-    });
-
-    if (error || !data.session) {
-      throw new Error(error?.message || "Invalid email or password.");
-    }
-
-    const me = await apiFetch<ApiUserMeResponse>("/auth/me", {
-      token: data.session.access_token,
-    });
-    return toUser(me);
-  }
-
-  async signup(input: SignupInput): Promise<User> {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      throw new Error(
-        "Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in apps/web/.env.local."
-      );
-    }
-
-    const { data, error } = await supabase.auth.signUp({
-      email: input.email.trim(),
-      password: input.password,
-      options: {
-        data: {
-          full_name: input.displayName.trim(),
-        },
+    const res = await apiFetch<ApiAuthSessionResponse>("/auth/login", {
+      method: "POST",
+      token: null,
+      body: {
+        email: input.email.trim(),
+        password: input.password,
       },
     });
 
-    if (error) {
-      throw new Error(error.message || "Unable to create account.");
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.setSession({
+        access_token: res.session.accessToken,
+        refresh_token: res.session.refreshToken,
+      });
     }
 
-    if (!data.session) {
-      // Email confirmation required by Supabase Auth project settings
-      const pendingUser = data.user;
-      if (pendingUser) {
-        return {
-          id: pendingUser.id,
-          email: pendingUser.email ?? input.email.trim(),
-          displayName: input.displayName.trim(),
-          avatarUrl: null,
-          createdAt: pendingUser.created_at,
-          updatedAt: pendingUser.created_at,
-        };
-      }
-      throw new Error("Account created. Check your email inbox to confirm your address before signing in.");
-    }
+    return toUser(res.user);
+  }
 
-    const me = await apiFetch<ApiUserMeResponse>("/auth/me", {
-      token: data.session.access_token,
+  async signup(input: SignupInput): Promise<User> {
+    const res = await apiFetch<ApiAuthSessionResponse>("/auth/signup", {
+      method: "POST",
+      token: null,
+      body: {
+        displayName: input.displayName.trim(),
+        email: input.email.trim(),
+        password: input.password,
+      },
     });
-    return toUser(me);
+
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.setSession({
+        access_token: res.session.accessToken,
+        refresh_token: res.session.refreshToken,
+      });
+    }
+
+    return toUser(res.user);
   }
 
   async logout(): Promise<void> {
@@ -153,23 +138,24 @@ export class AuthRestService implements IAuthService {
   }
 
   async updateProfile(input: UpdateProfileInput): Promise<User> {
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      throw new Error("Supabase Auth is not configured.");
-    }
-
-    const { data, error } = await supabase.auth.updateUser({
-      data: {
-        ...(input.displayName !== undefined ? { full_name: input.displayName } : {}),
-        ...(input.avatarUrl !== undefined ? { avatar_url: input.avatarUrl } : {}),
+    const updated = await apiFetch<ApiUserMeResponse>("/auth/me", {
+      method: "PATCH",
+      body: {
+        ...(input.displayName !== undefined ? { displayName: input.displayName } : {}),
+        ...(input.avatarUrl !== undefined ? { avatarUrl: input.avatarUrl } : {}),
       },
     });
 
-    if (error || !data.user) {
-      throw new Error(error?.message || "Failed to update profile.");
+    const supabase = getSupabaseBrowserClient();
+    if (supabase) {
+      await supabase.auth.updateUser({
+        data: {
+          ...(input.displayName !== undefined ? { full_name: input.displayName } : {}),
+          ...(input.avatarUrl !== undefined ? { avatar_url: input.avatarUrl } : {}),
+        },
+      });
     }
 
-    const me = await apiFetch<ApiUserMeResponse>("/auth/me");
-    return toUser(me);
+    return toUser(updated);
   }
 }

@@ -78,6 +78,12 @@ export async function pollUntilParsed(
         );
       }
 
+      onStatusUpdate({
+        ...statusData,
+        status: "running",
+        progressPercentage: 92,
+      });
+
       const finalized = await libraryRest.finalizeParseJob(jobId, bookId, true);
       return {
         jobId: finalized.jobId,

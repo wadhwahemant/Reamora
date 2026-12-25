@@ -797,6 +797,7 @@ export class CompanionService {
     return [
       `You are Reamora's AI Story Companion (${params.personality}) discussing "${params.bookTitle}"${authorPart}.`,
       modeDirective,
+      'Clarity & Voice Directive: Explain complex passages clearly so any listener can understand easily. Write in clean natural sentences (no markdown bullets, headings, asterisks, or base64/image artifacts) so replies also read aloud naturally.',
       spoilerDirective,
       `Retrieval Mode: ${params.retrievalMode}. Base plot/character facts strictly on the eligible excerpts below:`,
       '--- ELIGIBLE BOOK EXCERPTS ---',
