@@ -492,12 +492,23 @@ export class AuthService {
     }
 
     const authProvider = params.wasExistingEmailAccount ? 'email,google' : 'google';
+    const normalizedEmail = params.email.trim().toLowerCase();
+    const existingByEmail = await this.prisma.user.findFirst({
+      where: {
+        OR: [
+          { id: params.id },
+          { googleId: params.googleId },
+          { email: { equals: normalizedEmail, mode: 'insensitive' } },
+        ],
+      },
+      select: { id: true },
+    });
 
     return this.prisma.user.upsert({
-      where: { id: params.id },
+      where: { id: existingByEmail?.id ?? params.id },
       create: {
         id: params.id,
-        email: params.email,
+        email: normalizedEmail,
         displayName: params.displayName,
         avatarUrl: params.avatarUrl,
         googleId: params.googleId,
@@ -723,7 +734,8 @@ export class AuthService {
   }
 
   /**
-   * Ensures an application user row exists for a verified Supabase Auth UUID.
+   * Ensures an application user row exists for a verified Supabase Auth UUID,
+   * safely reusing an existing row if the same email was recreated in Supabase Auth.
    */
   async ensureUserFromClaims(claims: SupabaseVerifiedClaims): Promise<AuthenticatedUser> {
     if (!this.prisma.isDatabaseConfigured()) {
@@ -735,24 +747,64 @@ export class AuthService {
       };
     }
 
-    const user = await this.prisma.user.upsert({
-      where: { id: claims.sub },
-      create: {
-        id: claims.sub,
-        email: claims.email,
-        displayName: claims.displayName,
-        avatarUrl: claims.avatarUrl,
-      },
-      update: {},
-      select: {
-        id: true,
-        email: true,
-        displayName: true,
-        avatarUrl: true,
-      },
-    });
+    const userSelect = {
+      id: true,
+      email: true,
+      displayName: true,
+      avatarUrl: true,
+    } as const;
 
-    return user;
+    const existingById = await this.prisma.user.findUnique({
+      where: { id: claims.sub },
+      select: userSelect,
+    });
+    if (existingById) {
+      return existingById;
+    }
+
+    const normalizedEmail = claims.email.trim().toLowerCase();
+    const existingByEmail =
+      typeof this.prisma.user.findFirst === 'function'
+        ? await this.prisma.user.findFirst({
+            where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
+            select: userSelect,
+          })
+        : null;
+
+    if (existingByEmail) {
+      return existingByEmail;
+    }
+
+    try {
+      return await this.prisma.user.upsert({
+        where: { id: claims.sub },
+        create: {
+          id: claims.sub,
+          email: normalizedEmail,
+          displayName: claims.displayName,
+          avatarUrl: claims.avatarUrl,
+        },
+        update: {},
+        select: userSelect,
+      });
+    } catch (error) {
+      if (
+        typeof error === 'object' &&
+        error !== null &&
+        'code' in error &&
+        (error as { code: unknown }).code === 'P2002' &&
+        typeof this.prisma.user.findFirst === 'function'
+      ) {
+        const conflicted = await this.prisma.user.findFirst({
+          where: { email: { equals: normalizedEmail, mode: 'insensitive' } },
+          select: userSelect,
+        });
+        if (conflicted) {
+          return conflicted;
+        }
+      }
+      throw error;
+    }
   }
 
   async getCurrentProfile(currentUser: AuthenticatedUser): Promise<AuthenticatedUser> {

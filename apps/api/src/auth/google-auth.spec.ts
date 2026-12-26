@@ -348,4 +348,25 @@ describe('AuthService Google OAuth 2.0 flow', () => {
       avatarUrl: 'https://lh3.googleusercontent.com/a/cookie',
     });
   });
+
+  it('reuses existing email user row in ensureUserFromClaims when Supabase Auth UUID differs (no P2002 conflict)', async () => {
+    const existingRow = {
+      id: '2164644e-1fab-4104-b289-2dfa67ac7cfd',
+      email: 'tathagataryan2006@gmail.com',
+      displayName: 'Tathagat Aryan',
+      avatarUrl: null,
+      googleId: null,
+    };
+    const { service, userUpsert } = createAuthServiceHarness({ existingDbUser: existingRow });
+
+    const resolved = await service.ensureUserFromClaims({
+      sub: 'c05eb3ae-0ff8-47a1-a51c-1f169bb7f68d',
+      email: 'tathagataryan2006@gmail.com',
+      displayName: 'Tathagat Aryan',
+      avatarUrl: null,
+    });
+
+    expect(resolved.id).toBe(existingRow.id);
+    expect(userUpsert).not.toHaveBeenCalled();
+  });
 });
