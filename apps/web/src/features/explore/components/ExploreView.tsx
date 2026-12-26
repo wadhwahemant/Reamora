@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout";
+import { BookCoverImage } from "@/components/shared/BookCoverImage";
 import { GenreFilter } from "@/components/shared/GenreFilter";
 import { Button } from "@/components/ui/button";
 import {
@@ -130,7 +131,7 @@ export function ExploreView() {
           title: book.title,
           author: book.author || "Reamora Catalogue",
           genre: book.genre || "Classic Literature",
-          coverUrl: book.coverUrl || "/images/covers/atomic-habits.svg",
+          coverUrl: book.coverUrl || "",
           progressPercentage: 0,
           chapterLabel: "Chapter 1",
           durationSeconds: Math.max(300, book.segmentCount * 18),
@@ -284,13 +285,14 @@ export function ExploreView() {
                         <button
                           type="button"
                           onClick={() => setSelectedCatalogueBook(book)}
-                          className="relative mb-3 block aspect-[3/4] w-full overflow-hidden rounded-xl border border-border/50 bg-muted text-left shadow-xs"
+                          className="relative mb-3 block aspect-[2/3] w-full overflow-hidden rounded-xl border border-border/50 bg-muted text-left shadow-xs"
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={book.coverUrl || "/images/covers/atomic-habits.svg"}
+                          <BookCoverImage
+                            src={book.coverUrl}
+                            title={book.title}
+                            author={book.author}
                             alt={`${book.title} by ${book.author ?? "Unknown"}`}
-                            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                            className="transition-transform duration-300 group-hover:scale-[1.02]"
                           />
                         </button>
                         <button
@@ -352,13 +354,12 @@ export function ExploreView() {
                         <button
                           type="button"
                           onClick={() => setSelectedCatalogueBook(book)}
-                          className="mb-3 block aspect-[3/4] w-full overflow-hidden rounded-xl border border-border/50 bg-muted text-left"
+                          className="mb-3 block aspect-[2/3] w-full overflow-hidden rounded-xl border border-border/50 bg-muted text-left"
                         >
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={book.coverUrl || "/images/covers/atomic-habits.svg"}
-                            alt={book.title}
-                            className="h-full w-full object-cover"
+                          <BookCoverImage
+                            src={book.coverUrl}
+                            title={book.title}
+                            author={book.author}
                           />
                         </button>
                         <h4 className="line-clamp-2 text-[13.5px] font-medium leading-snug text-foreground">
@@ -386,13 +387,13 @@ export function ExploreView() {
                       <button
                         type="button"
                         onClick={() => setSelectedCatalogueBook(book)}
-                        className="mb-3 block aspect-[3/4] w-full overflow-hidden rounded-xl border border-border/50 bg-muted text-left shadow-xs"
+                        className="mb-3 block aspect-[2/3] w-full overflow-hidden rounded-xl border border-border/50 bg-muted text-left shadow-xs"
                       >
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={book.coverUrl || "/images/covers/atomic-habits.svg"}
-                          alt={book.title}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                        <BookCoverImage
+                          src={book.coverUrl}
+                          title={book.title}
+                          author={book.author}
+                          className="transition-transform duration-300 group-hover:scale-[1.02]"
                         />
                       </button>
                       <button
@@ -466,13 +467,14 @@ export function ExploreView() {
                     key={book.id}
                     className="group flex flex-col rounded-2xl border border-border/70 bg-card/85 p-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_14px_30px_rgba(24,13,34,0.1)]"
                   >
-                    <div className="relative mb-3 aspect-[3/4] overflow-hidden rounded-xl border border-border/50 bg-muted shadow-xs">
+                    <div className="relative mb-3 aspect-[2/3] overflow-hidden rounded-xl border border-border/50 bg-muted shadow-xs">
                       <Link href={ROUTES.PLAYER(book.id)} className="block h-full w-full">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <BookCoverImage
                           src={book.coverUrl}
+                          title={book.title}
+                          author={book.author}
                           alt={`${book.title} by ${book.author}`}
-                          className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                          className="transition-transform duration-300 group-hover:scale-[1.02]"
                         />
                       </Link>
                       <button
@@ -560,13 +562,13 @@ export function ExploreView() {
                   >
                     <Link
                       href={ROUTES.PLAYER(book.id)}
-                      className="mb-3 block aspect-[3/4] overflow-hidden rounded-xl border border-border/50 bg-muted shadow-xs"
+                      className="mb-3 block aspect-[2/3] overflow-hidden rounded-xl border border-border/50 bg-muted shadow-xs"
                     >
-                      {/* eslint-disable-next-line @next/next/no-img-element */}
-                      <img
+                      <BookCoverImage
                         src={book.coverUrl}
-                        alt={book.title}
-                        className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                        title={book.title}
+                        author={book.author}
+                        className="transition-transform duration-300 group-hover:scale-[1.02]"
                       />
                     </Link>
                     <div className="flex items-start justify-between gap-2">
@@ -622,12 +624,11 @@ export function ExploreView() {
               </DialogHeader>
 
               <div className="flex flex-col gap-4 py-2 sm:flex-row">
-                <div className="h-44 w-32 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={selectedCatalogueBook.coverUrl || "/images/covers/atomic-habits.svg"}
-                    alt={selectedCatalogueBook.title}
-                    className="h-full w-full object-cover"
+                <div className="aspect-[2/3] w-32 shrink-0 overflow-hidden rounded-xl border border-border bg-muted">
+                  <BookCoverImage
+                    src={selectedCatalogueBook.coverUrl}
+                    title={selectedCatalogueBook.title}
+                    author={selectedCatalogueBook.author}
                   />
                 </div>
                 <div className="min-w-0 flex-1 space-y-2 text-xs text-muted-foreground">

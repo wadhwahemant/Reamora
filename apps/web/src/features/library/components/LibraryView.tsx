@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout";
+import { BookCoverImage } from "@/components/shared/BookCoverImage";
 import { ProgressBar } from "@/components/shared/ProgressBar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -218,13 +219,14 @@ export function LibraryView() {
             key={book.id}
             className="group flex flex-col rounded-2xl border border-border/70 bg-card/85 p-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_14px_30px_rgba(24,13,34,0.1)]"
           >
-            <div className="relative mb-3 aspect-[3/4] overflow-hidden rounded-xl border border-border/50 bg-muted shadow-xs">
+            <div className="relative mb-3 aspect-[2/3] overflow-hidden rounded-xl border border-border/50 bg-muted shadow-xs">
               <Link href={ROUTES.PLAYER(book.id)} className="block h-full w-full">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <BookCoverImage
                   src={book.coverUrl}
+                  title={book.title}
+                  author={book.author}
                   alt={`${book.title} by ${book.author}`}
-                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
+                  className="transition-transform duration-300 group-hover:scale-[1.02]"
                 />
               </Link>
               <DropdownMenu>

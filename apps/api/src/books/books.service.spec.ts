@@ -151,4 +151,49 @@ describe('BooksService', () => {
     expect(audioStream).toBeDefined();
     expect(streamSpy).toHaveBeenCalledWith(userId, audioKey);
   });
+
+  it('returns computed totalChapters and estimatedDurationSeconds from listBooks instead of hardcoded fallbacks', async () => {
+    const now = new Date('2026-12-26T10:00:00.000Z');
+    const prisma = {
+      ensureConfigured: vi.fn(),
+      book: {
+        findMany: vi.fn(),
+        count: vi.fn(),
+      },
+      $transaction: vi.fn().mockResolvedValue([
+        [
+          {
+            id: bookId,
+            userId,
+            title: 'Frankenstein',
+            author: 'Mary Shelley',
+            description: null,
+            isbn: null,
+            publisher: null,
+            language: 'en-IN',
+            coverUrl: null,
+            originalFileKey: `private/users/${userId}/books/${bookId}/frankenstein.epub`,
+            fileName: 'frankenstein.epub',
+            fileSize: BigInt(430000),
+            totalPages: 24,
+            processingStatus: 'READY',
+            processingError: null,
+            accessTier: 'FREE',
+            isDeleted: false,
+            createdAt: now,
+            updatedAt: now,
+            _count: { chapters: 14, textSegments: 80 },
+          },
+        ],
+        1,
+      ]),
+    } as unknown as PrismaService;
+
+    const service = new BooksService(prisma, makeStorage());
+    const result = await service.listBooks(userId, { page: 1, limit: 20, sort: 'recent' });
+
+    expect(result.books).toHaveLength(1);
+    expect(result.books[0].totalChapters).toBe(14);
+    expect(result.books[0].estimatedDurationSeconds).toBe(80 * 18);
+  });
 });

@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
+import { BookCoverImage } from "@/components/shared/BookCoverImage";
 import { Slider } from "@/components/ui/slider";
 import { PLAYBACK_SPEED_OPTIONS, ROUTES } from "@/constants";
 import { getNarratorProfileById } from "@/features/narrators";
@@ -34,9 +35,11 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const cacheRef = useRef<Map<string, string>>(new Map());
   const abortRef = useRef<AbortController | null>(null);
+  const pendingRestoreOffsetRef = useRef<number | null>(null);
 
   const books = useLibraryStore((s) => s.books);
   const parsedBooks = useLibraryStore((s) => s.parsedBooks);
+  const readingPositions = useLibraryStore((s) => s.readingPositions);
   const defaultNarratorId = useSettingsStore((s) => s.defaultNarratorId);
 
   const {
@@ -95,18 +98,37 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
         }
       }
 
-      const firstSeg = segments[0];
-      if (!firstSeg) {
+      const savedPos = readingPositions[bookId];
+      let targetSeg = segments[0];
+      if (savedPos && segments.length > 0) {
+        const byId = savedPos.textSegmentId
+          ? segments.find((s) => s.id === savedPos.textSegmentId)
+          : undefined;
+        if (byId) {
+          targetSeg = byId;
+        } else if (typeof savedPos.segmentIndex === "number" && savedPos.segmentIndex >= 0) {
+          const clamped = Math.min(savedPos.segmentIndex, segments.length - 1);
+          targetSeg = segments[clamped] ?? segments[0];
+        }
+      }
+
+      if (!targetSeg) {
         toast.error("Open the Book Player or upload a PDF, EPUB, or TXT book to start listening.");
         setIsPlaying(false);
         return;
       }
 
+      const restoreOffset =
+        savedPos?.audioOffsetSeconds && Number.isFinite(savedPos.audioOffsetSeconds)
+          ? Math.max(0, savedPos.audioOffsetSeconds)
+          : 0;
+      pendingRestoreOffsetRef.current = restoreOffset > 0 ? restoreOffset : null;
+
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
 
-      const cacheKey = `${bookId}:${firstSeg.id}:${currentNarrator.dbId}`;
+      const cacheKey = `${bookId}:${targetSeg.id}:${currentNarrator.dbId}:${playbackSpeed.toFixed(2)}`;
       let audioUrl = cacheRef.current.get(cacheKey);
 
       if (!audioUrl) {
@@ -115,11 +137,11 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
           const isUuid = (val: string) =>
             /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
 
-          if (isUuid(bookId) && isUuid(firstSeg.id)) {
+          if (isUuid(bookId) && isUuid(targetSeg.id)) {
             const generated = await services.library.generateSegmentNarration(
               bookId,
               {
-                textSegmentId: firstSeg.id,
+                textSegmentId: targetSeg.id,
                 narratorId: currentNarrator.dbId,
                 speed: playbackSpeed,
               },
@@ -128,7 +150,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
             audioUrl = generated.audioUrl ?? undefined;
           } else {
             const preview = await services.narrators.generatePreview(currentNarrator.dbId, {
-              text: firstSeg.text.slice(0, 595),
+              text: targetSeg.text.slice(0, 595),
               languageCode: currentNarrator.languageCode,
             });
             audioUrl = preview.audioUrl;
@@ -165,7 +187,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
       audio.load();
       audio.playbackRate = playbackSpeed;
       audio.volume = isMuted ? 0 : volume;
-      audio.currentTime = 0;
+      audio.currentTime = restoreOffset;
 
       try {
         await audio.play();
@@ -174,7 +196,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
         toast.error(err instanceof Error ? err.message : "Audio playback failed.");
       }
     },
-    [parsedBooks, books, currentBook?.chapterLabel, currentNarrator, playbackSpeed, isMuted, volume, setIsPlaying]
+    [parsedBooks, books, readingPositions, currentBook?.chapterLabel, currentNarrator, playbackSpeed, isMuted, volume, setIsPlaying]
   );
 
   // Trigger real Sarvam playback when store's isPlaying is set externally (e.g. clicking Play on a book card)
@@ -271,6 +293,16 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
             audioRef.current.duration > 0
           ) {
             setDuration(audioRef.current.duration);
+            const restoreOffset = pendingRestoreOffsetRef.current;
+            if (restoreOffset !== null && restoreOffset > 0 && audioRef.current.duration > 1) {
+              const safeOffset = Math.min(
+                restoreOffset,
+                Math.max(0, audioRef.current.duration - 0.5)
+              );
+              audioRef.current.currentTime = safeOffset;
+              setCurrentTime(safeOffset);
+              pendingRestoreOffsetRef.current = null;
+            }
           }
         }}
         onDurationChange={() => {
@@ -291,12 +323,13 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
           href={ROUTES.PLAYER(currentBook.id)}
           className="flex min-w-0 items-center gap-3 hover:opacity-85 sm:w-[230px] sm:shrink-0"
         >
-          <div className="h-11 w-11 shrink-0 overflow-hidden rounded-md border border-border/60 bg-muted">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
+          <div className="h-11 w-8 shrink-0 overflow-hidden rounded-md border border-border/60 bg-muted">
+            <BookCoverImage
               src={currentBook.coverUrl}
+              title={currentBook.title}
+              author={currentBook.author}
               alt={`${currentBook.title} cover`}
-              className="h-full w-full object-cover"
+              compact
             />
           </div>
           <div className="min-w-0">

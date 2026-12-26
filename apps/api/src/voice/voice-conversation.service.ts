@@ -8,6 +8,7 @@ import {
   Optional,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { buildReadableBookWhere } from '../books/book-access.util.js';
 import type { AuthenticatedUser } from '../common/decorators/current-user.decorator.js';
 import { CompanionService } from '../companion/companion.service.js';
 import { DEFAULT_NARRATOR_ID, DEFAULT_NARRATORS } from '../narrators/narrators.seed.js';
@@ -171,7 +172,7 @@ export class VoiceConversationService implements OnApplicationBootstrap {
     await this.assertHasAccess(user);
 
     const book = await this.prisma.book.findFirst({
-      where: { id: input.bookId, userId: user.id, isDeleted: false },
+      where: buildReadableBookWhere(user.id, input.bookId),
       select: { id: true, title: true, author: true, language: true },
     });
 

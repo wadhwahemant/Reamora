@@ -547,6 +547,7 @@ function OnboardingContent() {
                 type="button"
                 onClick={() => {
                   stopVoicePreview();
+                  settings.setHasCompletedOnboarding(true);
                   router.replace(ROUTES.APP_HOME);
                 }}
                 className="text-xs font-medium text-muted-foreground hover:text-foreground"

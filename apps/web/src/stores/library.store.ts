@@ -163,8 +163,17 @@ export function mapApiBookToAppBook(
     coverUrl:
       book.coverUrl || buildFallbackBookCoverDataUrl(book.title, book.author, formatLabel),
     progressPercentage: Math.round(progress?.progressPercentage ?? 0),
-    chapterLabel: progress?.pageNumber ? `Page ${progress.pageNumber}` : "Chapter 1",
-    durationSeconds: book.estimatedDurationSeconds || 3600,
+    chapterLabel: progress?.pageNumber
+      ? `Page ${progress.pageNumber}`
+      : book.totalChapters > 0
+        ? `${book.totalChapters} ${book.totalChapters === 1 ? "chapter" : "chapters"}`
+        : "Chapter 1",
+    durationSeconds:
+      book.estimatedDurationSeconds > 0
+        ? book.estimatedDurationSeconds
+        : book.totalPages > 0
+          ? book.totalPages * 90
+          : 0,
     isUploaded: true,
     processingStatus: book.processingStatus,
   };

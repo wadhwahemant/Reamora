@@ -345,4 +345,73 @@ describe('Sarvam Saaras Speech-to-Text (SpeechController, VoiceService, SaarasSe
       }),
     ).rejects.toThrow(UnprocessableEntityException);
   });
+
+  it('uses buildReadableBookWhere in VoiceService so published catalogue books are allowed while private books stay isolated', async () => {
+    const catalogueBookId = '44444444-4444-4444-8444-444444444444';
+    const privateOtherBookId = '55555555-5555-4555-8555-555555555555';
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue(
+        new Response(
+          JSON.stringify({
+            request_id: 'req-cat-1',
+            transcript: 'Who is Victor?',
+            language_code: 'en-IN',
+            language_probability: 0.98,
+          }),
+          { status: 200, headers: { 'Content-Type': 'application/json' } },
+        ),
+      ),
+    );
+
+    const findFirst = vi
+      .fn()
+      .mockResolvedValueOnce({ id: catalogueBookId })
+      .mockResolvedValueOnce(null);
+
+    const prismaWithBooks = {
+      ...mockPrisma,
+      book: { findFirst },
+    };
+
+    const cfg = makeConfig();
+    const http = new SarvamHttpService(cfg, prismaWithBooks as never);
+    const saaras = new SaarasService(http, cfg);
+    const voiceService = new VoiceService(prismaWithBooks as never, saaras, {} as never, undefined, cfg);
+
+    const ok = await voiceService.transcribe(
+      userId,
+      {
+        originalname: 'q.wav',
+        mimetype: 'audio/wav',
+        size: 16,
+        buffer: Buffer.from('RIFF-CATALOGUE'),
+      },
+      { mode: 'transcribe', bookId: catalogueBookId },
+    );
+
+    expect(ok.transcript).toBe('Who is Victor?');
+    expect(findFirst).toHaveBeenNthCalledWith(1, {
+      where: {
+        id: catalogueBookId,
+        isDeleted: false,
+        OR: [{ userId }, { source: 'CATALOGUE', catalogueStatus: 'PUBLISHED' }],
+      },
+      select: { id: true },
+    });
+
+    await expect(
+      voiceService.transcribe(
+        userId,
+        {
+          originalname: 'q.wav',
+          mimetype: 'audio/wav',
+          size: 16,
+          buffer: Buffer.from('RIFF-PRIVATE'),
+        },
+        { mode: 'transcribe', bookId: privateOtherBookId },
+      ),
+    ).rejects.toThrow('Referenced book not found.');
+  });
 });

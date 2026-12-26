@@ -475,7 +475,7 @@ export function SettingsView() {
               Reamora Documentation
             </DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              Stage 1: Frontend-Only Development
+              AI-Powered Literary Reading &amp; Narration Platform
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-2 text-sm text-muted-foreground">

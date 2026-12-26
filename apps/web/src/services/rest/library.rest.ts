@@ -32,6 +32,8 @@ interface ApiBookResponse {
   fileName: string;
   fileSize: number;
   totalPages: number | null;
+  totalChapters?: number;
+  estimatedDurationSeconds?: number;
   processingStatus: Book["processingStatus"];
   processingError: string | null;
   createdAt: string;
@@ -99,6 +101,14 @@ export interface GenerateNarrationResponse {
   streamUrl: string | null;
   expiresAt: string | null;
   cached: boolean;
+  emotion?: {
+    emotion: string;
+    intensity?: string;
+    delivery?: string;
+    isDialogue?: boolean;
+    speaker?: string | null;
+    source?: string;
+  } | null;
 }
 
 export interface DocAiFinalizeResponse {
@@ -113,6 +123,18 @@ export interface DocAiFinalizeResponse {
 }
 
 function mapApiBook(row: ApiBookResponse): Book {
+  const totalPages = row.totalPages ?? 0;
+  const totalChapters =
+    typeof row.totalChapters === "number" && row.totalChapters >= 0
+      ? row.totalChapters
+      : 0;
+  const estimatedDurationSeconds =
+    typeof row.estimatedDurationSeconds === "number" && row.estimatedDurationSeconds >= 0
+      ? row.estimatedDurationSeconds
+      : totalPages > 0
+        ? totalPages * 90
+        : 0;
+
   return {
     id: row.id,
     userId: row.userId,
@@ -122,12 +144,12 @@ function mapApiBook(row: ApiBookResponse): Book {
     isbn: row.isbn,
     publisher: row.publisher,
     language: row.language,
-    coverUrl: row.coverUrl ?? "/images/covers/atomic-habits.svg",
+    coverUrl: row.coverUrl,
     fileName: row.fileName,
     fileSize: row.fileSize,
-    totalPages: row.totalPages ?? 1,
-    totalChapters: 1,
-    estimatedDurationSeconds: 3600,
+    totalPages,
+    totalChapters,
+    estimatedDurationSeconds,
     processingStatus: row.processingStatus,
     processingError: row.processingError,
     categories: ["Uploaded"],

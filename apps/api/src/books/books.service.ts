@@ -46,7 +46,29 @@ function resolveBookFormat(fileName: string): 'PDF' | 'EPUB' | 'TXT' {
   return 'PDF';
 }
 
-function toBookResponse(row: Book, resolvedCoverUrl?: string | null): BookResponse {
+type BookWithCounts = Book & {
+  _count?: {
+    chapters?: number;
+    textSegments?: number;
+  };
+};
+
+function estimateBookDurationSeconds(row: BookWithCounts): number | undefined {
+  const segmentCount = row._count?.textSegments;
+  if (typeof segmentCount === 'number' && segmentCount > 0) {
+    return segmentCount * 18;
+  }
+  if (row.totalPages && row.totalPages > 0) {
+    return row.totalPages * 90;
+  }
+  return typeof segmentCount === 'number' ? 0 : undefined;
+}
+
+function toBookResponse(row: BookWithCounts, resolvedCoverUrl?: string | null): BookResponse {
+  const totalChapters =
+    typeof row._count?.chapters === 'number' ? row._count.chapters : undefined;
+  const estimatedDurationSeconds = estimateBookDurationSeconds(row);
+
   return {
     id: row.id,
     userId: row.userId,
@@ -62,6 +84,8 @@ function toBookResponse(row: Book, resolvedCoverUrl?: string | null): BookRespon
     format: resolveBookFormat(row.fileName),
     fileSize: Number(row.fileSize),
     totalPages: row.totalPages,
+    ...(totalChapters !== undefined ? { totalChapters } : {}),
+    ...(estimatedDurationSeconds !== undefined ? { estimatedDurationSeconds } : {}),
     processingStatus: row.processingStatus,
     processingError: row.processingError,
     accessTier: row.accessTier ?? 'FREE',
@@ -416,6 +440,14 @@ export class BooksService {
         orderBy,
         skip,
         take: query.limit,
+        include: {
+          _count: {
+            select: {
+              chapters: true,
+              textSegments: true,
+            },
+          },
+        },
       }),
       this.prisma.book.count({ where }),
     ]);

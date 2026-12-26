@@ -113,6 +113,8 @@ export interface BookResponse {
   format: 'PDF' | 'EPUB' | 'TXT';
   fileSize: number;
   totalPages: number | null;
+  totalChapters?: number;
+  estimatedDurationSeconds?: number;
   processingStatus: BookProcessingStatus;
   processingError: string | null;
   accessTier: AccessTier;
