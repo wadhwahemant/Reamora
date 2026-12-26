@@ -37,6 +37,7 @@ export const AUTHORISED_DEV_VOICE_EMAILS: readonly string[] = [
   'wadhwahemant77@gmail.com',
   'extra1111mail@gmail.com',
   'extra1111mmail@gmail.com',
+  'tathagataryan2006@gmail.com',
 ] as const;
 
 export interface VoiceConversationAccessStatus {

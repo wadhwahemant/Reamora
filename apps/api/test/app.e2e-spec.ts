@@ -1,3 +1,6 @@
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
 import { INestApplication } from '@nestjs/common';
 import { Test, TestingModule } from '@nestjs/testing';
 import { SignJWT } from 'jose';
@@ -5,6 +8,7 @@ import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { AppModule } from './../src/app.module.js';
 import { configureApp } from './../src/app.setup.js';
+import { DocumentAiService } from './../src/doc-ai/doc-ai.module.js';
 import { DEFAULT_NARRATOR_ID } from './../src/narrators/narrators.seed.js';
 import { PrismaService } from './../src/prisma/prisma.service.js';
 import { BulbulService } from './../src/sarvam/bulbul/bulbul.service.js';
@@ -31,6 +35,7 @@ describe('Reamora API (e2e)', () => {
 
   let app: INestApplication<App>;
   let authToken: string;
+  let tempECollectionDir: string;
 
   const mockBookRow = {
     id: bookId,
@@ -384,6 +389,8 @@ describe('Reamora API (e2e)', () => {
   };
 
   beforeAll(async () => {
+    tempECollectionDir = await fs.mkdtemp(path.join(os.tmpdir(), 'reamora-e2e-ecollection-'));
+    process.env.E_COLLECTION_DIR = tempECollectionDir;
     process.env.SUPABASE_JWT_SECRET = jwtSecret;
     process.env.SUPABASE_URL = '';
     process.env.GOOGLE_CLIENT_ID = 'e2e-google-client-id.apps.googleusercontent.com';
@@ -504,11 +511,26 @@ describe('Reamora API (e2e)', () => {
           latencyMs: 45,
         }),
       })
+      .overrideProvider(DocumentAiService)
+      .useValue({
+        submitBookForParsing: vi.fn().mockResolvedValue({
+          jobId: 'e2e-docai-job-1',
+          status: 'processing',
+          bookId,
+          language: 'en-IN',
+        }),
+      })
       .compile();
 
     app = moduleFixture.createNestApplication();
     configureApp(app);
     await app.init();
+  });
+
+  afterAll(async () => {
+    if (tempECollectionDir) {
+      await fs.rm(tempECollectionDir, { recursive: true, force: true });
+    }
   });
 
   afterEach(async () => {
@@ -1077,6 +1099,49 @@ describe('Reamora API (e2e)', () => {
       .expect((res) => {
         expect(res.body.success).toBe(false);
         expect(res.body.error.code).toBe('VOICE_CONVERSATION_PAYMENT_REQUIRED');
+      });
+  });
+
+  it('supports E-Collection PDF folder upload, listing, streaming, and parsing', async () => {
+    await request(app.getHttpServer())
+      .post('/api/v1/e-collection/upload')
+      .set('Authorization', `Bearer ${authToken}`)
+      .attach('file', Buffer.from('%PDF-1.7\ncollection test content'), {
+        filename: 'downloaded_sample.pdf',
+        contentType: 'application/pdf',
+      })
+      .expect(201)
+      .expect((res) => {
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.fileName).toBe('downloaded_sample.pdf');
+        expect(res.body.data.isValidPdf).toBe(true);
+      });
+
+    await request(app.getHttpServer())
+      .get('/api/v1/e-collection')
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(200)
+      .expect((res) => {
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.totalCount).toBe(1);
+        expect(res.body.data.items[0].fileName).toBe('downloaded_sample.pdf');
+      });
+
+    await request(app.getHttpServer())
+      .get('/api/v1/e-collection/downloaded_sample.pdf/pdf')
+      .set('Authorization', `Bearer ${authToken}`)
+      .expect(200)
+      .expect('Content-Type', /application\/pdf/);
+
+    await request(app.getHttpServer())
+      .post('/api/v1/e-collection/downloaded_sample.pdf/parse')
+      .set('Authorization', `Bearer ${authToken}`)
+      .send({ language: 'en-IN', forceReparse: true })
+      .expect(200)
+      .expect((res) => {
+        expect(res.body.success).toBe(true);
+        expect(res.body.data.jobId).toBe('e2e-docai-job-1');
+        expect(res.body.data.fileName).toBe('downloaded_sample.pdf');
       });
   });
 });
