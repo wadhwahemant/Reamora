@@ -226,6 +226,7 @@ export type UserWhereInput = {
   collections?: Prisma.CollectionListRelationFilter
   favouriteCollections?: Prisma.CollectionFavouriteListRelationFilter
   narratorReactions?: Prisma.NarratorReactionListRelationFilter
+  libraryEntries?: Prisma.UserLibraryBookListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -250,6 +251,7 @@ export type UserOrderByWithRelationInput = {
   collections?: Prisma.CollectionOrderByRelationAggregateInput
   favouriteCollections?: Prisma.CollectionFavouriteOrderByRelationAggregateInput
   narratorReactions?: Prisma.NarratorReactionOrderByRelationAggregateInput
+  libraryEntries?: Prisma.UserLibraryBookOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -277,6 +279,7 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   collections?: Prisma.CollectionListRelationFilter
   favouriteCollections?: Prisma.CollectionFavouriteListRelationFilter
   narratorReactions?: Prisma.NarratorReactionListRelationFilter
+  libraryEntries?: Prisma.UserLibraryBookListRelationFilter
 }, "id" | "email" | "googleId">
 
 export type UserOrderByWithAggregationInput = {
@@ -331,6 +334,7 @@ export type UserCreateInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -355,6 +359,7 @@ export type UserUncheckedCreateInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -379,6 +384,7 @@ export type UserUpdateInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -403,6 +409,7 @@ export type UserUncheckedUpdateInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -673,6 +680,20 @@ export type UserUpdateOneRequiredWithoutNarratorReactionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutNarratorReactionsInput, Prisma.UserUpdateWithoutNarratorReactionsInput>, Prisma.UserUncheckedUpdateWithoutNarratorReactionsInput>
 }
 
+export type UserCreateNestedOneWithoutLibraryEntriesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutLibraryEntriesInput, Prisma.UserUncheckedCreateWithoutLibraryEntriesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutLibraryEntriesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutLibraryEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutLibraryEntriesInput, Prisma.UserUncheckedCreateWithoutLibraryEntriesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutLibraryEntriesInput
+  upsert?: Prisma.UserUpsertWithoutLibraryEntriesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutLibraryEntriesInput, Prisma.UserUpdateWithoutLibraryEntriesInput>, Prisma.UserUncheckedUpdateWithoutLibraryEntriesInput>
+}
+
 export type UserCreateWithoutPreferencesInput = {
   id: string
   email: string
@@ -694,6 +715,7 @@ export type UserCreateWithoutPreferencesInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPreferencesInput = {
@@ -717,6 +739,7 @@ export type UserUncheckedCreateWithoutPreferencesInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPreferencesInput = {
@@ -756,6 +779,7 @@ export type UserUpdateWithoutPreferencesInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPreferencesInput = {
@@ -779,6 +803,7 @@ export type UserUncheckedUpdateWithoutPreferencesInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutBooksInput = {
@@ -802,6 +827,7 @@ export type UserCreateWithoutBooksInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutBooksInput = {
@@ -825,6 +851,7 @@ export type UserUncheckedCreateWithoutBooksInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutBooksInput = {
@@ -864,6 +891,7 @@ export type UserUpdateWithoutBooksInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBooksInput = {
@@ -887,6 +915,7 @@ export type UserUncheckedUpdateWithoutBooksInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutUserNarratorsInput = {
@@ -910,6 +939,7 @@ export type UserCreateWithoutUserNarratorsInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutUserNarratorsInput = {
@@ -933,6 +963,7 @@ export type UserUncheckedCreateWithoutUserNarratorsInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutUserNarratorsInput = {
@@ -972,6 +1003,7 @@ export type UserUpdateWithoutUserNarratorsInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUserNarratorsInput = {
@@ -995,6 +1027,7 @@ export type UserUncheckedUpdateWithoutUserNarratorsInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutReadingProgressInput = {
@@ -1018,6 +1051,7 @@ export type UserCreateWithoutReadingProgressInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReadingProgressInput = {
@@ -1041,6 +1075,7 @@ export type UserUncheckedCreateWithoutReadingProgressInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReadingProgressInput = {
@@ -1080,6 +1115,7 @@ export type UserUpdateWithoutReadingProgressInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReadingProgressInput = {
@@ -1103,6 +1139,7 @@ export type UserUncheckedUpdateWithoutReadingProgressInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutConversationsInput = {
@@ -1126,6 +1163,7 @@ export type UserCreateWithoutConversationsInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutConversationsInput = {
@@ -1149,6 +1187,7 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutConversationsInput = {
@@ -1188,6 +1227,7 @@ export type UserUpdateWithoutConversationsInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationsInput = {
@@ -1211,6 +1251,7 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutProcessingJobsInput = {
@@ -1234,6 +1275,7 @@ export type UserCreateWithoutProcessingJobsInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProcessingJobsInput = {
@@ -1257,6 +1299,7 @@ export type UserUncheckedCreateWithoutProcessingJobsInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProcessingJobsInput = {
@@ -1296,6 +1339,7 @@ export type UserUpdateWithoutProcessingJobsInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProcessingJobsInput = {
@@ -1319,6 +1363,7 @@ export type UserUncheckedUpdateWithoutProcessingJobsInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAiGenerationLogsInput = {
@@ -1342,6 +1387,7 @@ export type UserCreateWithoutAiGenerationLogsInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAiGenerationLogsInput = {
@@ -1365,6 +1411,7 @@ export type UserUncheckedCreateWithoutAiGenerationLogsInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAiGenerationLogsInput = {
@@ -1404,6 +1451,7 @@ export type UserUpdateWithoutAiGenerationLogsInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAiGenerationLogsInput = {
@@ -1427,6 +1475,7 @@ export type UserUncheckedUpdateWithoutAiGenerationLogsInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutVoiceConversationAccessInput = {
@@ -1450,6 +1499,7 @@ export type UserCreateWithoutVoiceConversationAccessInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutVoiceConversationAccessInput = {
@@ -1473,6 +1523,7 @@ export type UserUncheckedCreateWithoutVoiceConversationAccessInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutVoiceConversationAccessInput = {
@@ -1512,6 +1563,7 @@ export type UserUpdateWithoutVoiceConversationAccessInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVoiceConversationAccessInput = {
@@ -1535,6 +1587,7 @@ export type UserUncheckedUpdateWithoutVoiceConversationAccessInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutVoiceSessionsInput = {
@@ -1558,6 +1611,7 @@ export type UserCreateWithoutVoiceSessionsInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutVoiceSessionsInput = {
@@ -1581,6 +1635,7 @@ export type UserUncheckedCreateWithoutVoiceSessionsInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutVoiceSessionsInput = {
@@ -1620,6 +1675,7 @@ export type UserUpdateWithoutVoiceSessionsInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVoiceSessionsInput = {
@@ -1643,6 +1699,7 @@ export type UserUncheckedUpdateWithoutVoiceSessionsInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCollectionsInput = {
@@ -1666,6 +1723,7 @@ export type UserCreateWithoutCollectionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCollectionsInput = {
@@ -1689,6 +1747,7 @@ export type UserUncheckedCreateWithoutCollectionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCollectionsInput = {
@@ -1728,6 +1787,7 @@ export type UserUpdateWithoutCollectionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCollectionsInput = {
@@ -1751,6 +1811,7 @@ export type UserUncheckedUpdateWithoutCollectionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFavouriteCollectionsInput = {
@@ -1774,6 +1835,7 @@ export type UserCreateWithoutFavouriteCollectionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFavouriteCollectionsInput = {
@@ -1797,6 +1859,7 @@ export type UserUncheckedCreateWithoutFavouriteCollectionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFavouriteCollectionsInput = {
@@ -1836,6 +1899,7 @@ export type UserUpdateWithoutFavouriteCollectionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFavouriteCollectionsInput = {
@@ -1859,6 +1923,7 @@ export type UserUncheckedUpdateWithoutFavouriteCollectionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNarratorReactionsInput = {
@@ -1882,6 +1947,7 @@ export type UserCreateWithoutNarratorReactionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNarratorReactionsInput = {
@@ -1905,6 +1971,7 @@ export type UserUncheckedCreateWithoutNarratorReactionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNarratorReactionsInput = {
@@ -1944,6 +2011,7 @@ export type UserUpdateWithoutNarratorReactionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNarratorReactionsInput = {
@@ -1967,6 +2035,119 @@ export type UserUncheckedUpdateWithoutNarratorReactionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutLibraryEntriesInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
+  books?: Prisma.BookCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
+  collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
+  favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
+  narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutLibraryEntriesInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  role?: $Enums.UserRole
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+  books?: Prisma.BookUncheckedCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
+  collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
+  favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutLibraryEntriesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutLibraryEntriesInput, Prisma.UserUncheckedCreateWithoutLibraryEntriesInput>
+}
+
+export type UserUpsertWithoutLibraryEntriesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutLibraryEntriesInput, Prisma.UserUncheckedUpdateWithoutLibraryEntriesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutLibraryEntriesInput, Prisma.UserUncheckedCreateWithoutLibraryEntriesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutLibraryEntriesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutLibraryEntriesInput, Prisma.UserUncheckedUpdateWithoutLibraryEntriesInput>
+}
+
+export type UserUpdateWithoutLibraryEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
+  collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
+  favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
+  narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutLibraryEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUncheckedUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
+  collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
+  favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -1985,6 +2166,7 @@ export type UserCountOutputType = {
   collections: number
   favouriteCollections: number
   narratorReactions: number
+  libraryEntries: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1998,6 +2180,7 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   collections?: boolean | UserCountOutputTypeCountCollectionsArgs
   favouriteCollections?: boolean | UserCountOutputTypeCountFavouriteCollectionsArgs
   narratorReactions?: boolean | UserCountOutputTypeCountNarratorReactionsArgs
+  libraryEntries?: boolean | UserCountOutputTypeCountLibraryEntriesArgs
 }
 
 /**
@@ -2080,6 +2263,13 @@ export type UserCountOutputTypeCountNarratorReactionsArgs<ExtArgs extends runtim
   where?: Prisma.NarratorReactionWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountLibraryEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UserLibraryBookWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2103,6 +2293,7 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   collections?: boolean | Prisma.User$collectionsArgs<ExtArgs>
   favouriteCollections?: boolean | Prisma.User$favouriteCollectionsArgs<ExtArgs>
   narratorReactions?: boolean | Prisma.User$narratorReactionsArgs<ExtArgs>
+  libraryEntries?: boolean | Prisma.User$libraryEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2156,6 +2347,7 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   collections?: boolean | Prisma.User$collectionsArgs<ExtArgs>
   favouriteCollections?: boolean | Prisma.User$favouriteCollectionsArgs<ExtArgs>
   narratorReactions?: boolean | Prisma.User$narratorReactionsArgs<ExtArgs>
+  libraryEntries?: boolean | Prisma.User$libraryEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -2176,6 +2368,7 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     collections: Prisma.$CollectionPayload<ExtArgs>[]
     favouriteCollections: Prisma.$CollectionFavouritePayload<ExtArgs>[]
     narratorReactions: Prisma.$NarratorReactionPayload<ExtArgs>[]
+    libraryEntries: Prisma.$UserLibraryBookPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -2593,6 +2786,7 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   collections<T extends Prisma.User$collectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$collectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CollectionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   favouriteCollections<T extends Prisma.User$favouriteCollectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$favouriteCollectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CollectionFavouritePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   narratorReactions<T extends Prisma.User$narratorReactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$narratorReactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NarratorReactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  libraryEntries<T extends Prisma.User$libraryEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$libraryEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserLibraryBookPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3299,6 +3493,30 @@ export type User$narratorReactionsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.NarratorReactionScalarFieldEnum | Prisma.NarratorReactionScalarFieldEnum[]
+}
+
+/**
+ * User.libraryEntries
+ */
+export type User$libraryEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserLibraryBook
+   */
+  select?: Prisma.UserLibraryBookSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserLibraryBook
+   */
+  omit?: Prisma.UserLibraryBookOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserLibraryBookInclude<ExtArgs> | null
+  where?: Prisma.UserLibraryBookWhereInput
+  orderBy?: Prisma.UserLibraryBookOrderByWithRelationInput | Prisma.UserLibraryBookOrderByWithRelationInput[]
+  cursor?: Prisma.UserLibraryBookWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UserLibraryBookScalarFieldEnum | Prisma.UserLibraryBookScalarFieldEnum[]
 }
 
 /**

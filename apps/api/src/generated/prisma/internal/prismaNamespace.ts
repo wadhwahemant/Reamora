@@ -419,7 +419,8 @@ export const ModelName = {
   Collection: 'Collection',
   CollectionBook: 'CollectionBook',
   CollectionFavourite: 'CollectionFavourite',
-  NarratorReaction: 'NarratorReaction'
+  NarratorReaction: 'NarratorReaction',
+  UserLibraryBook: 'UserLibraryBook'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -435,7 +436,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userPreference" | "book" | "chapter" | "page" | "textSegment" | "narrator" | "userNarrator" | "audioSegment" | "readingProgress" | "conversation" | "message" | "companionContext" | "bookEmbedding" | "processingJob" | "translation" | "aiGenerationLog" | "voiceConversationAccess" | "voiceConversationSession" | "collection" | "collectionBook" | "collectionFavourite" | "narratorReaction"
+    modelProps: "user" | "userPreference" | "book" | "chapter" | "page" | "textSegment" | "narrator" | "userNarrator" | "audioSegment" | "readingProgress" | "conversation" | "message" | "companionContext" | "bookEmbedding" | "processingJob" | "translation" | "aiGenerationLog" | "voiceConversationAccess" | "voiceConversationSession" | "collection" | "collectionBook" | "collectionFavourite" | "narratorReaction" | "userLibraryBook"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2125,6 +2126,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    UserLibraryBook: {
+      payload: Prisma.$UserLibraryBookPayload<ExtArgs>
+      fields: Prisma.UserLibraryBookFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UserLibraryBookFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserLibraryBookPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UserLibraryBookFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserLibraryBookPayload>
+        }
+        findFirst: {
+          args: Prisma.UserLibraryBookFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserLibraryBookPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UserLibraryBookFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserLibraryBookPayload>
+        }
+        findMany: {
+          args: Prisma.UserLibraryBookFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserLibraryBookPayload>[]
+        }
+        create: {
+          args: Prisma.UserLibraryBookCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserLibraryBookPayload>
+        }
+        createMany: {
+          args: Prisma.UserLibraryBookCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UserLibraryBookCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserLibraryBookPayload>[]
+        }
+        delete: {
+          args: Prisma.UserLibraryBookDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserLibraryBookPayload>
+        }
+        update: {
+          args: Prisma.UserLibraryBookUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserLibraryBookPayload>
+        }
+        deleteMany: {
+          args: Prisma.UserLibraryBookDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UserLibraryBookUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UserLibraryBookUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserLibraryBookPayload>[]
+        }
+        upsert: {
+          args: Prisma.UserLibraryBookUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserLibraryBookPayload>
+        }
+        aggregate: {
+          args: Prisma.UserLibraryBookAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUserLibraryBook>
+        }
+        groupBy: {
+          args: Prisma.UserLibraryBookGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserLibraryBookGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UserLibraryBookCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserLibraryBookCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2215,6 +2290,16 @@ export const BookScalarFieldEnum = {
   processingStatus: 'processingStatus',
   processingError: 'processingError',
   accessTier: 'accessTier',
+  source: 'source',
+  catalogueStatus: 'catalogueStatus',
+  genre: 'genre',
+  tags: 'tags',
+  sourceName: 'sourceName',
+  sourceUrl: 'sourceUrl',
+  licenseInfo: 'licenseInfo',
+  isFeatured: 'isFeatured',
+  publishedAt: 'publishedAt',
+  publishedById: 'publishedById',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -2528,6 +2613,17 @@ export const NarratorReactionScalarFieldEnum = {
 export type NarratorReactionScalarFieldEnum = (typeof NarratorReactionScalarFieldEnum)[keyof typeof NarratorReactionScalarFieldEnum]
 
 
+export const UserLibraryBookScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  isFavourite: 'isFavourite',
+  addedAt: 'addedAt'
+} as const
+
+export type UserLibraryBookScalarFieldEnum = (typeof UserLibraryBookScalarFieldEnum)[keyof typeof UserLibraryBookScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -2733,6 +2829,34 @@ export type EnumAccessTierFieldRefInput<$PrismaModel> = FieldRefInputType<$Prism
  * Reference to a field of type 'AccessTier[]'
  */
 export type ListEnumAccessTierFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccessTier[]'>
+    
+
+
+/**
+ * Reference to a field of type 'BookSource'
+ */
+export type EnumBookSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BookSource'>
+    
+
+
+/**
+ * Reference to a field of type 'BookSource[]'
+ */
+export type ListEnumBookSourceFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BookSource[]'>
+    
+
+
+/**
+ * Reference to a field of type 'CatalogueStatus'
+ */
+export type EnumCatalogueStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CatalogueStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'CatalogueStatus[]'
+ */
+export type ListEnumCatalogueStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CatalogueStatus[]'>
     
 
 
@@ -3021,6 +3145,7 @@ export type GlobalOmitConfig = {
   collectionBook?: Prisma.CollectionBookOmit
   collectionFavourite?: Prisma.CollectionFavouriteOmit
   narratorReaction?: Prisma.NarratorReactionOmit
+  userLibraryBook?: Prisma.UserLibraryBookOmit
 }
 
 /* Types for Logging */

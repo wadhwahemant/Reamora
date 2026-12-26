@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { buildReadableBookWhere } from '../books/book-access.util.js';
 import { CacheService } from '../cache/cache.module.js';
 import { cleanBlockText } from '../doc-ai/markdown-parser.util.js';
 import type { AudioSegment } from '../generated/prisma/client.js';
@@ -54,7 +55,7 @@ export class NarrationService {
     this.prisma.ensureConfigured();
 
     const book = await this.prisma.book.findFirst({
-      where: { id: bookId, userId, isDeleted: false },
+      where: buildReadableBookWhere(userId, bookId),
       select: { id: true, title: true, userId: true, language: true },
     });
 
@@ -129,7 +130,7 @@ export class NarrationService {
       cached.audioStorageKey &&
       signatureCompatible
     ) {
-      this.storage.assertUserOwnsStorageKey(userId, cached.audioStorageKey);
+      this.storage.assertUserOwnsStorageKey(book.userId, cached.audioStorageKey);
       const signed = await this.storage.createSignedDownloadUrl({
         key: cached.audioStorageKey,
       });
@@ -197,7 +198,7 @@ export class NarrationService {
       });
 
       const uploaded = await this.storage.uploadAudioFile({
-        userId,
+        userId: book.userId,
         bookId: book.id,
         audioId: activeRow.id,
         body: tts.audioBuffer,
@@ -391,7 +392,7 @@ export class NarrationService {
     this.prisma.ensureConfigured();
 
     const book = await this.prisma.book.findFirst({
-      where: { id: bookId, userId, isDeleted: false },
+      where: buildReadableBookWhere(userId, bookId),
       select: { id: true, title: true },
     });
 
@@ -581,7 +582,7 @@ export class NarrationService {
     }
 
     const book = await this.prisma.book.findFirst({
-      where: { id: bookId, userId, isDeleted: false },
+      where: buildReadableBookWhere(userId, bookId),
       select: { id: true },
     });
 
@@ -635,7 +636,7 @@ export class NarrationService {
     }
 
     const book = await this.prisma.book.findFirst({
-      where: { id: bookId, userId, isDeleted: false },
+      where: buildReadableBookWhere(userId, bookId),
       select: { id: true, title: true },
     });
 
@@ -697,7 +698,7 @@ export class NarrationService {
     this.prisma.ensureConfigured();
 
     const book = await this.prisma.book.findFirst({
-      where: { id: bookId, userId, isDeleted: false },
+      where: buildReadableBookWhere(userId, bookId),
       select: { id: true, title: true, language: true },
     });
 

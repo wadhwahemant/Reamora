@@ -115,6 +115,23 @@ export const AccessTier = {
 export type AccessTier = (typeof AccessTier)[keyof typeof AccessTier]
 
 
+export const BookSource = {
+  PERSONAL: 'PERSONAL',
+  CATALOGUE: 'CATALOGUE'
+} as const
+
+export type BookSource = (typeof BookSource)[keyof typeof BookSource]
+
+
+export const CatalogueStatus = {
+  DRAFT: 'DRAFT',
+  PUBLISHED: 'PUBLISHED',
+  UNPUBLISHED: 'UNPUBLISHED'
+} as const
+
+export type CatalogueStatus = (typeof CatalogueStatus)[keyof typeof CatalogueStatus]
+
+
 export const NarratorChattiness = {
   NONE: 'NONE',
   MEDIUM: 'MEDIUM',

@@ -8,6 +8,7 @@ import { AudioModule } from './audio/audio.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BooksModule } from './books/books.module.js';
 import { CacheModule } from './cache/cache.module.js';
+import { CatalogueModule } from './catalogue/catalogue.module.js';
 import { CollectionsModule } from './collections/collections.module.js';
 import { CompanionModule } from './companion/companion.module.js';
 import { validateEnv } from './config/env.schema.js';
@@ -50,6 +51,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     NarratorsModule,
     AudioModule,
     BooksModule,
+    CatalogueModule,
     CollectionsModule,
     DocumentAiModule,
     ECollectionModule,

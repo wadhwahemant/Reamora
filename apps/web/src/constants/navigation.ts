@@ -16,6 +16,7 @@ export const ROUTES = {
   PLAYER: (bookId: string) => `/player/${bookId}`,
   SETTINGS: "/settings",
   PROFILE: "/profile",
+  ADMIN: "/admin",
 } as const;
 
 export interface NavItem {

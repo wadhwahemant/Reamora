@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AudioPlayer } from "@/components/layout/AudioPlayer";
 import { LibraryRestService } from "@/services/rest/library.rest";
+import { useLibraryStore, usePlayerStore } from "@/stores";
 import { UploadDialog } from "./UploadDialog";
+import { YourLibrarySection } from "./YourLibrarySection";
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
@@ -124,5 +127,99 @@ describe("UploadDialog multi-format support (PDF, EPUB, TXT)", () => {
         coverUrl: "https://storage.local/signed-cover.png",
       })
     );
+  });
+
+  it("renders 'Add a Book' wording in YourLibrarySection and '--:-- / --:--' in AudioPlayer until audio metadata loads", () => {
+    useLibraryStore.setState({
+      books: [
+        {
+          id: "b-1",
+          title: "Frankenstein; or, The Modern Prometheus",
+          author: "Mary Shelley",
+          genre: "EPUB",
+          coverUrl: "https://storage.local/cover.png",
+          progressPercentage: 0,
+          chapterLabel: "Chapter 1",
+          durationSeconds: 3600,
+          isUploaded: true,
+        },
+      ],
+    });
+    usePlayerStore.setState({ activeBookId: "b-1", isPlaying: false });
+
+    render(
+      <>
+        <YourLibrarySection
+          books={useLibraryStore.getState().books}
+          favouriteBookIds={[]}
+          filter="Recently Added"
+          onFilterChange={vi.fn()}
+          activeBookId="b-1"
+          isPlaying={false}
+          onTogglePlay={vi.fn()}
+          onOpenBook={vi.fn()}
+          onToggleFavourite={vi.fn()}
+          onViewAll={vi.fn()}
+          onUploadBook={vi.fn()}
+        />
+        <AudioPlayer onOpenUpload={vi.fn()} />
+      </>
+    );
+
+    expect(screen.getByText("Add a Book")).toBeInTheDocument();
+    expect(screen.getByText("PDF, EPUB, and TXT supported")).toBeInTheDocument();
+    expect(screen.getByText("--:-- / --:--")).toBeInTheDocument();
+    expect(screen.queryByText("0:00 / 0:00")).not.toBeInTheDocument();
+
+    const audioEl = document.querySelector("audio") as HTMLAudioElement;
+    Object.defineProperty(audioEl, "duration", { configurable: true, value: 18 });
+    fireEvent(audioEl, new Event("loadedmetadata"));
+
+    expect(screen.getByText("0:00 / 0:18")).toBeInTheDocument();
+  });
+
+  it("surfaces meaningful backend error messages on EPUB upload failure", async () => {
+    vi.spyOn(LibraryRestService.prototype, "inspectBookMetadata").mockResolvedValue({
+      format: "EPUB",
+      title: "Frankenstein; or, The modern Prometheus",
+      author: "Mary Wollstonecraft Shelley",
+      language: "en-IN",
+      publisher: null,
+      description: null,
+      pageCount: 12,
+      coverDataUrl: "data:image/png;base64,iVBORw0KGgo=",
+      coverSource: "embedded",
+      hasExtractableText: true,
+    });
+
+    vi.spyOn(LibraryRestService.prototype, "uploadBook").mockRejectedValue(
+      new Error(
+        "Database schema is out of date. Please apply pending database migrations and try again."
+      )
+    );
+
+    render(
+      <UploadDialog open={true} onOpenChange={vi.fn()} onBookUploaded={vi.fn()} />
+    );
+
+    const input = document.querySelector('input[type="file"]') as HTMLInputElement;
+    const epubFile = new File(["PK\x03\x04epub-data"], "pg84-images-3.epub", {
+      type: "application/epub+zip",
+    });
+    fireEvent.change(input, { target: { files: [epubFile] } });
+
+    await waitFor(() => {
+      expect((screen.getByLabelText(/Book title/i) as HTMLInputElement).value).toBe(
+        "Frankenstein; or, The modern Prometheus"
+      );
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: /Start Parsing/i }));
+
+    expect(
+      await screen.findByText(
+        "Database schema is out of date. Please apply pending database migrations and try again."
+      )
+    ).toBeInTheDocument();
   });
 });

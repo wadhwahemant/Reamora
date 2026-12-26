@@ -1,5 +1,6 @@
 import { Controller, Get, Injectable, NotFoundException, Param, Query } from '@nestjs/common';
 import { z } from 'zod';
+import { buildReadableBookWhere } from '../books/book-access.util.js';
 import { CompanionService } from '../companion/companion.service.js';
 import {
   type AuthenticatedUser,
@@ -55,7 +56,7 @@ export class SearchService {
     this.prisma.ensureConfigured();
 
     const book = await this.prisma.book.findFirst({
-      where: { id: bookId, userId, isDeleted: false },
+      where: buildReadableBookWhere(userId, bookId),
       select: { id: true },
     });
 

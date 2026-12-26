@@ -26,6 +26,7 @@ const envSchema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().trim().optional(),
   GOOGLE_CALLBACK_URL: z.string().trim().url().optional(),
   AUTH_COOKIE_SECRET: z.string().trim().optional(),
+  ADMIN_EMAILS: z.string().trim().optional(),
 
   // Sarvam AI (server-side only; never expose to frontend)
   SARVAM_API_KEY: z.string().trim().optional(),

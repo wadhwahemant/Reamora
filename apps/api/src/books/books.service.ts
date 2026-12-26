@@ -14,6 +14,7 @@ import {
   inspectBookFile,
 } from '../doc-ai/book-text-extractor.util.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { buildReadableBookWhere } from './book-access.util.js';
 import {
   type SignedDownloadResult,
   type SignedUploadResult,
@@ -375,8 +376,20 @@ export class BooksService {
     this.prisma.ensureConfigured();
 
     const where: Prisma.BookWhereInput = {
-      userId,
       isDeleted: false,
+      OR: [
+        { userId, source: 'PERSONAL' },
+        {
+          userId,
+          source: 'CATALOGUE',
+          catalogueStatus: 'PUBLISHED',
+        },
+        {
+          source: 'CATALOGUE',
+          catalogueStatus: 'PUBLISHED',
+          libraryEntries: { some: { userId } },
+        },
+      ],
       ...(query.status ? { processingStatus: query.status } : {}),
       ...(query.search
         ? {
@@ -420,7 +433,7 @@ export class BooksService {
   }
 
   async getBook(userId: string, bookId: string): Promise<BookResponse> {
-    const book = await this.findOwnedBook(userId, bookId);
+    const book = await this.findReadableBook(userId, bookId);
     return this.resolveBookResponse(book);
   }
 
@@ -535,7 +548,7 @@ export class BooksService {
     userId: string,
     bookId: string,
   ): Promise<SignedDownloadResult & { bookId: string }> {
-    const book = await this.findOwnedBook(userId, bookId);
+    const book = await this.findReadableBook(userId, bookId);
     const signed = await this.storage.createSignedDownloadUrl({
       key: book.originalFileKey,
     });
@@ -547,9 +560,9 @@ export class BooksService {
   }
 
   async streamBookPdf(userId: string, bookId: string): Promise<StreamableFile> {
-    const book = await this.findOwnedBook(userId, bookId);
+    const book = await this.findReadableBook(userId, bookId);
     const { stream, contentType, contentLength } = await this.storage.streamOwnedObject(
-      userId,
+      book.userId,
       book.originalFileKey,
     );
 
@@ -566,7 +579,7 @@ export class BooksService {
     bookId: string,
     audioSegmentId: string,
   ): Promise<StreamableFile> {
-    await this.findOwnedBook(userId, bookId);
+    const book = await this.findReadableBook(userId, bookId);
 
     const audioSegment = await this.prisma.audioSegment.findFirst({
       where: {
@@ -587,7 +600,7 @@ export class BooksService {
     }
 
     const { stream, contentType, contentLength } = await this.storage.streamOwnedObject(
-      userId,
+      book.userId,
       audioSegment.audioStorageKey,
     );
 
@@ -638,6 +651,23 @@ export class BooksService {
     }
 
     return { id: book.id, deleted: true };
+  }
+
+  private async findReadableBook(userId: string, bookId: string): Promise<Book> {
+    this.prisma.ensureConfigured();
+
+    const book = await this.prisma.book.findFirst({
+      where: buildReadableBookWhere(userId, bookId),
+    });
+
+    if (!book) {
+      throw new NotFoundException({
+        code: 'BOOK_NOT_FOUND',
+        message: 'The requested book was not found.',
+      });
+    }
+
+    return book;
   }
 
   private async findOwnedBook(userId: string, bookId: string): Promise<Book> {

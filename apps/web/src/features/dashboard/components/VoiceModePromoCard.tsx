@@ -134,7 +134,7 @@ export function VoiceModePromoCard({
               {hasAccess
                 ? targetBookId
                   ? `Ready to talk about "${targetBookTitle || "your book"}"`
-                  : "Upload a PDF to start live voice conversation."
+                  : "Upload a PDF, EPUB, or TXT book to start live voice conversation."
                 : `Selected: ${selectedPlan.label} (₹${selectedPlan.priceInr}) · Online checkout coming soon`}
             </span>
 

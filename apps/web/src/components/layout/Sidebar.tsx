@@ -10,18 +10,20 @@ import {
   Home,
   Info,
   Settings,
+  ShieldCheck,
 } from "lucide-react";
 import { toast } from "sonner";
 import { Logo } from "@/components/shared/Logo";
 import { UserMenu } from "@/components/shared/UserMenu";
 import { ROUTES } from "@/constants";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores";
 
 export interface SidebarNavItem {
   id: string;
   label: string;
   href: string;
-  icon: "home" | "explore" | "ecollection" | "library" | "narrators" | "settings" | "about";
+  icon: "home" | "explore" | "ecollection" | "library" | "narrators" | "settings" | "about" | "admin";
   implemented?: boolean;
 }
 
@@ -74,6 +76,8 @@ function NavIcon({ icon, active }: { icon: SidebarNavItem["icon"]; active: boole
       return <Settings {...props} />;
     case "about":
       return <Info {...props} />;
+    case "admin":
+      return <ShieldCheck {...props} />;
   }
 }
 
@@ -93,6 +97,7 @@ export function SidebarContent({
   userAvatarUrl,
 }: SidebarContentProps) {
   const pathname = usePathname();
+  const isAdmin = useAuthStore((s) => s.user?.role === "ADMIN");
 
   const isItemActive = (item: SidebarNavItem) => {
     if (activeItemId) return item.id === activeItemId;
@@ -177,6 +182,14 @@ export function SidebarContent({
 
         <nav aria-label="Main navigation" className="flex flex-col gap-1.5">
           {PRIMARY_SIDEBAR_ITEMS.map(renderItem)}
+          {isAdmin &&
+            renderItem({
+              id: "admin",
+              label: "Admin Dashboard",
+              href: ROUTES.ADMIN,
+              icon: "admin",
+              implemented: true,
+            })}
         </nav>
       </div>
 

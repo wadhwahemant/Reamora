@@ -359,7 +359,11 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
       if (err instanceof DOMException && err.name === "AbortError") {
         return;
       }
-      const msg = err instanceof Error ? err.message : "Document AI parsing failed.";
+      const rawMsg = err instanceof Error ? err.message : "";
+      const msg =
+        !rawMsg || rawMsg === "Internal server error"
+          ? "Book upload failed due to a server error. Please try again shortly."
+          : rawMsg;
       setPhase("error");
       setJobStatus("failed");
       setErrorMessage(msg);

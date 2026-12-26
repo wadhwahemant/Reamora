@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { buildReadableBookWhere } from '../books/book-access.util.js';
 import type { ReadingProgress } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type {
@@ -136,7 +137,7 @@ export class ProgressService {
     this.prisma.ensureConfigured();
 
     const book = await this.prisma.book.findFirst({
-      where: { id: bookId, userId, isDeleted: false },
+      where: buildReadableBookWhere(userId, bookId),
       select: { id: true },
     });
 

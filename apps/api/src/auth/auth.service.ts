@@ -75,6 +75,15 @@ interface GoogleTokenEndpointResponse {
 const GOOGLE_JWKS = createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'));
 const GOOGLE_ISSUERS = ['https://accounts.google.com', 'accounts.google.com'];
 
+/**
+ * Existing authorized administrator identities for Reamora.
+ * Verified server-side against Supabase JWT `email` claims and optional `ADMIN_EMAILS`.
+ */
+export const AUTHORISED_ADMIN_EMAILS: readonly string[] = [
+  'wadhwahemant77@gmail.com',
+  'tathagataryan2006@gmail.com',
+] as const;
+
 @Injectable()
 export class AuthService {
   private adminClient: SupabaseClient | null = null;
@@ -482,12 +491,15 @@ export class AuthService {
     googleId: string;
     wasExistingEmailAccount: boolean;
   }): Promise<AuthenticatedUser> {
+    const isAdminEmail = this.isAllowlistedAdminEmail(params.email);
+
     if (!this.prisma.isDatabaseConfigured()) {
       return {
         id: params.id,
         email: params.email,
         displayName: params.displayName,
         avatarUrl: params.avatarUrl,
+        role: isAdminEmail ? 'ADMIN' : 'USER',
       };
     }
 
@@ -502,10 +514,12 @@ export class AuthService {
         avatarUrl: params.avatarUrl,
         googleId: params.googleId,
         authProvider,
+        ...(isAdminEmail ? { role: 'ADMIN' } : {}),
       },
       update: {
         googleId: params.googleId,
         authProvider,
+        ...(isAdminEmail ? { role: 'ADMIN' } : {}),
         ...(params.avatarUrl ? { avatarUrl: params.avatarUrl } : {}),
         ...(params.displayName ? { displayName: params.displayName } : {}),
       },
@@ -514,6 +528,7 @@ export class AuthService {
         email: true,
         displayName: true,
         avatarUrl: true,
+        role: true,
       },
     });
   }
@@ -735,17 +750,34 @@ export class AuthService {
     }
   }
 
+  isAllowlistedAdminEmail(email: string): boolean {
+    const normalized = email.trim().toLowerCase();
+    if (!normalized) return false;
+    if (AUTHORISED_ADMIN_EMAILS.includes(normalized)) {
+      return true;
+    }
+    const envAdmins = this.configService.get('ADMIN_EMAILS', { infer: true })?.trim();
+    if (!envAdmins) return false;
+    return envAdmins
+      .split(',')
+      .map((item) => item.trim().toLowerCase())
+      .filter(Boolean)
+      .includes(normalized);
+  }
+
   /**
    * Ensures an application user row exists for a verified Supabase Auth UUID.
    */
   async ensureUserFromClaims(claims: SupabaseVerifiedClaims): Promise<AuthenticatedUser> {
+    const isAdminEmail = this.isAllowlistedAdminEmail(claims.email);
+
     if (!this.prisma.isDatabaseConfigured()) {
       return {
         id: claims.sub,
         email: claims.email,
         displayName: claims.displayName,
         avatarUrl: claims.avatarUrl,
-        role: 'USER',
+        role: isAdminEmail ? 'ADMIN' : 'USER',
       };
     }
 
@@ -756,8 +788,9 @@ export class AuthService {
         email: claims.email,
         displayName: claims.displayName,
         avatarUrl: claims.avatarUrl,
+        ...(isAdminEmail ? { role: 'ADMIN' } : {}),
       },
-      update: {},
+      update: isAdminEmail ? { role: 'ADMIN' } : {},
       select: {
         id: true,
         email: true,

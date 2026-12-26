@@ -125,6 +125,10 @@ interface LibraryStoreState {
   reorderPlaylistBooks: (playlistId: string, bookIds: string[]) => void;
   resetLibrary: () => void;
   addUploadedBook: (book: AppBook) => void;
+  updateBookDetails: (
+    bookId: string,
+    patch: Partial<Pick<AppBook, "title" | "author" | "coverUrl">>
+  ) => void;
   removeBook: (bookId: string) => void;
   saveParsedBook: (parsed: StoredParsedBook) => void;
   saveReadingPosition: (pos: StoredReadingPosition) => void;
@@ -258,6 +262,20 @@ export const useLibraryStore = create<LibraryStoreState>((set) => ({
   addUploadedBook: (book) =>
     set((state) => ({
       books: [book, ...state.books.filter((b) => b.id !== book.id)],
+    })),
+  updateBookDetails: (bookId, patch) =>
+    set((state) => ({
+      books: state.books.map((b) => (b.id === bookId ? { ...b, ...patch } : b)),
+      parsedBooks: state.parsedBooks[bookId]
+        ? {
+            ...state.parsedBooks,
+            [bookId]: {
+              ...state.parsedBooks[bookId],
+              ...(patch.title !== undefined ? { title: patch.title } : {}),
+              ...(patch.author !== undefined ? { author: patch.author } : {}),
+            },
+          }
+        : state.parsedBooks,
     })),
   removeBook: (bookId) =>
     set((state) => {

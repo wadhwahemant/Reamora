@@ -4,6 +4,7 @@ import {
   extractTxtBook,
   generateFallbackCoverSvg,
   inspectBookFile,
+  normalizeAuthorDisplayName,
 } from '../doc-ai/book-text-extractor.util.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { StorageService } from '../storage/storage.service.js';
@@ -370,5 +371,60 @@ describe('Complete Book Upload, Metadata Extraction & Cover Persistence', () => 
     ).rejects.toThrow('DB write failure');
 
     expect(deleteSpy).toHaveBeenCalledTimes(1);
+  });
+
+  it('normalizes author display names without hardcoding and updates metadata via updateBookMetadata', async () => {
+    expect(normalizeAuthorDisplayName('Shelley, Mary')).toBe('Mary Shelley');
+    expect(normalizeAuthorDisplayName('Mary Wollstonecraft Shelley (1797-1851)')).toBe(
+      'Mary Wollstonecraft Shelley',
+    );
+    expect(normalizeAuthorDisplayName('Martin Luther King, Jr.')).toBe(
+      'Martin Luther King, Jr.',
+    );
+
+    const storage = makeStorageMock();
+    const now = new Date('2026-12-26T00:00:00.000Z');
+    const existingRow = {
+      id: 'book-edit-1',
+      userId,
+      title: 'Frankenstein; or, The Modern Prometheus',
+      author: 'Mary Wollstonecraft Shelley',
+      description: null,
+      isbn: null,
+      publisher: null,
+      language: 'en-IN',
+      coverUrl: `private/users/${userId}/covers/book-edit-1/cover.svg`,
+      originalFileKey: `private/users/${userId}/books/book-edit-1/pg84.epub`,
+      fileName: 'pg84.epub',
+      fileSize: BigInt(1000),
+      totalPages: 10,
+      processingStatus: 'READY',
+      processingError: null,
+      accessTier: 'FREE',
+      isDeleted: false,
+      createdAt: now,
+      updatedAt: now,
+    };
+
+    const prisma = {
+      ensureConfigured: vi.fn(),
+      book: {
+        findFirst: vi.fn().mockResolvedValue(existingRow),
+        update: vi.fn().mockImplementation(async ({ data }) => ({
+          ...existingRow,
+          ...data,
+        })),
+      },
+    } as unknown as PrismaService;
+
+    const service = new BooksService(prisma, storage);
+    const updated = await service.updateBookMetadata(userId, 'book-edit-1', {
+      title: 'Frankenstein',
+      author: 'Mary Shelley',
+    });
+
+    expect(updated.title).toBe('Frankenstein');
+    expect(updated.author).toBe('Mary Shelley');
+    expect(updated.coverUrl).toContain('https://storage.local/signed/');
   });
 });

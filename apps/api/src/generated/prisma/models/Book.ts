@@ -53,6 +53,15 @@ export type BookMinAggregateOutputType = {
   processingStatus: $Enums.BookProcessingStatus | null
   processingError: string | null
   accessTier: $Enums.AccessTier | null
+  source: $Enums.BookSource | null
+  catalogueStatus: $Enums.CatalogueStatus | null
+  genre: string | null
+  sourceName: string | null
+  sourceUrl: string | null
+  licenseInfo: string | null
+  isFeatured: boolean | null
+  publishedAt: Date | null
+  publishedById: string | null
   isDeleted: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -75,6 +84,15 @@ export type BookMaxAggregateOutputType = {
   processingStatus: $Enums.BookProcessingStatus | null
   processingError: string | null
   accessTier: $Enums.AccessTier | null
+  source: $Enums.BookSource | null
+  catalogueStatus: $Enums.CatalogueStatus | null
+  genre: string | null
+  sourceName: string | null
+  sourceUrl: string | null
+  licenseInfo: string | null
+  isFeatured: boolean | null
+  publishedAt: Date | null
+  publishedById: string | null
   isDeleted: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
@@ -97,6 +115,16 @@ export type BookCountAggregateOutputType = {
   processingStatus: number
   processingError: number
   accessTier: number
+  source: number
+  catalogueStatus: number
+  genre: number
+  tags: number
+  sourceName: number
+  sourceUrl: number
+  licenseInfo: number
+  isFeatured: number
+  publishedAt: number
+  publishedById: number
   isDeleted: number
   createdAt: number
   updatedAt: number
@@ -131,6 +159,15 @@ export type BookMinAggregateInputType = {
   processingStatus?: true
   processingError?: true
   accessTier?: true
+  source?: true
+  catalogueStatus?: true
+  genre?: true
+  sourceName?: true
+  sourceUrl?: true
+  licenseInfo?: true
+  isFeatured?: true
+  publishedAt?: true
+  publishedById?: true
   isDeleted?: true
   createdAt?: true
   updatedAt?: true
@@ -153,6 +190,15 @@ export type BookMaxAggregateInputType = {
   processingStatus?: true
   processingError?: true
   accessTier?: true
+  source?: true
+  catalogueStatus?: true
+  genre?: true
+  sourceName?: true
+  sourceUrl?: true
+  licenseInfo?: true
+  isFeatured?: true
+  publishedAt?: true
+  publishedById?: true
   isDeleted?: true
   createdAt?: true
   updatedAt?: true
@@ -175,6 +221,16 @@ export type BookCountAggregateInputType = {
   processingStatus?: true
   processingError?: true
   accessTier?: true
+  source?: true
+  catalogueStatus?: true
+  genre?: true
+  tags?: true
+  sourceName?: true
+  sourceUrl?: true
+  licenseInfo?: true
+  isFeatured?: true
+  publishedAt?: true
+  publishedById?: true
   isDeleted?: true
   createdAt?: true
   updatedAt?: true
@@ -284,6 +340,16 @@ export type BookGroupByOutputType = {
   processingStatus: $Enums.BookProcessingStatus
   processingError: string | null
   accessTier: $Enums.AccessTier
+  source: $Enums.BookSource
+  catalogueStatus: $Enums.CatalogueStatus | null
+  genre: string | null
+  tags: string[]
+  sourceName: string | null
+  sourceUrl: string | null
+  licenseInfo: string | null
+  isFeatured: boolean
+  publishedAt: Date | null
+  publishedById: string | null
   isDeleted: boolean
   createdAt: Date
   updatedAt: Date
@@ -329,6 +395,16 @@ export type BookWhereInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFilter<"Book"> | $Enums.BookProcessingStatus
   processingError?: Prisma.StringNullableFilter<"Book"> | string | null
   accessTier?: Prisma.EnumAccessTierFilter<"Book"> | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFilter<"Book"> | $Enums.BookSource
+  catalogueStatus?: Prisma.EnumCatalogueStatusNullableFilter<"Book"> | $Enums.CatalogueStatus | null
+  genre?: Prisma.StringNullableFilter<"Book"> | string | null
+  tags?: Prisma.StringNullableListFilter<"Book">
+  sourceName?: Prisma.StringNullableFilter<"Book"> | string | null
+  sourceUrl?: Prisma.StringNullableFilter<"Book"> | string | null
+  licenseInfo?: Prisma.StringNullableFilter<"Book"> | string | null
+  isFeatured?: Prisma.BoolFilter<"Book"> | boolean
+  publishedAt?: Prisma.DateTimeNullableFilter<"Book"> | Date | string | null
+  publishedById?: Prisma.UuidNullableFilter<"Book"> | string | null
   isDeleted?: Prisma.BoolFilter<"Book"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Book"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Book"> | Date | string
@@ -345,6 +421,7 @@ export type BookWhereInput = {
   voiceSessions?: Prisma.VoiceConversationSessionListRelationFilter
   collectionBooks?: Prisma.CollectionBookListRelationFilter
   narratorReactions?: Prisma.NarratorReactionListRelationFilter
+  libraryEntries?: Prisma.UserLibraryBookListRelationFilter
 }
 
 export type BookOrderByWithRelationInput = {
@@ -364,6 +441,16 @@ export type BookOrderByWithRelationInput = {
   processingStatus?: Prisma.SortOrder
   processingError?: Prisma.SortOrderInput | Prisma.SortOrder
   accessTier?: Prisma.SortOrder
+  source?: Prisma.SortOrder
+  catalogueStatus?: Prisma.SortOrderInput | Prisma.SortOrder
+  genre?: Prisma.SortOrderInput | Prisma.SortOrder
+  tags?: Prisma.SortOrder
+  sourceName?: Prisma.SortOrderInput | Prisma.SortOrder
+  sourceUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  licenseInfo?: Prisma.SortOrderInput | Prisma.SortOrder
+  isFeatured?: Prisma.SortOrder
+  publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  publishedById?: Prisma.SortOrderInput | Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -380,6 +467,7 @@ export type BookOrderByWithRelationInput = {
   voiceSessions?: Prisma.VoiceConversationSessionOrderByRelationAggregateInput
   collectionBooks?: Prisma.CollectionBookOrderByRelationAggregateInput
   narratorReactions?: Prisma.NarratorReactionOrderByRelationAggregateInput
+  libraryEntries?: Prisma.UserLibraryBookOrderByRelationAggregateInput
 }
 
 export type BookWhereUniqueInput = Prisma.AtLeast<{
@@ -402,6 +490,16 @@ export type BookWhereUniqueInput = Prisma.AtLeast<{
   processingStatus?: Prisma.EnumBookProcessingStatusFilter<"Book"> | $Enums.BookProcessingStatus
   processingError?: Prisma.StringNullableFilter<"Book"> | string | null
   accessTier?: Prisma.EnumAccessTierFilter<"Book"> | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFilter<"Book"> | $Enums.BookSource
+  catalogueStatus?: Prisma.EnumCatalogueStatusNullableFilter<"Book"> | $Enums.CatalogueStatus | null
+  genre?: Prisma.StringNullableFilter<"Book"> | string | null
+  tags?: Prisma.StringNullableListFilter<"Book">
+  sourceName?: Prisma.StringNullableFilter<"Book"> | string | null
+  sourceUrl?: Prisma.StringNullableFilter<"Book"> | string | null
+  licenseInfo?: Prisma.StringNullableFilter<"Book"> | string | null
+  isFeatured?: Prisma.BoolFilter<"Book"> | boolean
+  publishedAt?: Prisma.DateTimeNullableFilter<"Book"> | Date | string | null
+  publishedById?: Prisma.UuidNullableFilter<"Book"> | string | null
   isDeleted?: Prisma.BoolFilter<"Book"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Book"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Book"> | Date | string
@@ -418,6 +516,7 @@ export type BookWhereUniqueInput = Prisma.AtLeast<{
   voiceSessions?: Prisma.VoiceConversationSessionListRelationFilter
   collectionBooks?: Prisma.CollectionBookListRelationFilter
   narratorReactions?: Prisma.NarratorReactionListRelationFilter
+  libraryEntries?: Prisma.UserLibraryBookListRelationFilter
 }, "id">
 
 export type BookOrderByWithAggregationInput = {
@@ -437,6 +536,16 @@ export type BookOrderByWithAggregationInput = {
   processingStatus?: Prisma.SortOrder
   processingError?: Prisma.SortOrderInput | Prisma.SortOrder
   accessTier?: Prisma.SortOrder
+  source?: Prisma.SortOrder
+  catalogueStatus?: Prisma.SortOrderInput | Prisma.SortOrder
+  genre?: Prisma.SortOrderInput | Prisma.SortOrder
+  tags?: Prisma.SortOrder
+  sourceName?: Prisma.SortOrderInput | Prisma.SortOrder
+  sourceUrl?: Prisma.SortOrderInput | Prisma.SortOrder
+  licenseInfo?: Prisma.SortOrderInput | Prisma.SortOrder
+  isFeatured?: Prisma.SortOrder
+  publishedAt?: Prisma.SortOrderInput | Prisma.SortOrder
+  publishedById?: Prisma.SortOrderInput | Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -467,6 +576,16 @@ export type BookScalarWhereWithAggregatesInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusWithAggregatesFilter<"Book"> | $Enums.BookProcessingStatus
   processingError?: Prisma.StringNullableWithAggregatesFilter<"Book"> | string | null
   accessTier?: Prisma.EnumAccessTierWithAggregatesFilter<"Book"> | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceWithAggregatesFilter<"Book"> | $Enums.BookSource
+  catalogueStatus?: Prisma.EnumCatalogueStatusNullableWithAggregatesFilter<"Book"> | $Enums.CatalogueStatus | null
+  genre?: Prisma.StringNullableWithAggregatesFilter<"Book"> | string | null
+  tags?: Prisma.StringNullableListFilter<"Book">
+  sourceName?: Prisma.StringNullableWithAggregatesFilter<"Book"> | string | null
+  sourceUrl?: Prisma.StringNullableWithAggregatesFilter<"Book"> | string | null
+  licenseInfo?: Prisma.StringNullableWithAggregatesFilter<"Book"> | string | null
+  isFeatured?: Prisma.BoolWithAggregatesFilter<"Book"> | boolean
+  publishedAt?: Prisma.DateTimeNullableWithAggregatesFilter<"Book"> | Date | string | null
+  publishedById?: Prisma.UuidNullableWithAggregatesFilter<"Book"> | string | null
   isDeleted?: Prisma.BoolWithAggregatesFilter<"Book"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"Book"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"Book"> | Date | string
@@ -488,6 +607,16 @@ export type BookCreateInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -504,6 +633,7 @@ export type BookCreateInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateInput = {
@@ -523,6 +653,16 @@ export type BookUncheckedCreateInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -538,6 +678,7 @@ export type BookUncheckedCreateInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookUpdateInput = {
@@ -556,6 +697,16 @@ export type BookUpdateInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -572,6 +723,7 @@ export type BookUpdateInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateInput = {
@@ -591,6 +743,16 @@ export type BookUncheckedUpdateInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -606,6 +768,7 @@ export type BookUncheckedUpdateInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateManyInput = {
@@ -625,6 +788,16 @@ export type BookCreateManyInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -646,6 +819,16 @@ export type BookUpdateManyMutationInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -668,6 +851,16 @@ export type BookUncheckedUpdateManyInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -681,6 +874,14 @@ export type BookListRelationFilter = {
 
 export type BookOrderByRelationAggregateInput = {
   _count?: Prisma.SortOrder
+}
+
+export type StringNullableListFilter<$PrismaModel = never> = {
+  equals?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel> | null
+  has?: string | Prisma.StringFieldRefInput<$PrismaModel> | null
+  hasEvery?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  hasSome?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
+  isEmpty?: boolean
 }
 
 export type BookCountOrderByAggregateInput = {
@@ -700,6 +901,16 @@ export type BookCountOrderByAggregateInput = {
   processingStatus?: Prisma.SortOrder
   processingError?: Prisma.SortOrder
   accessTier?: Prisma.SortOrder
+  source?: Prisma.SortOrder
+  catalogueStatus?: Prisma.SortOrder
+  genre?: Prisma.SortOrder
+  tags?: Prisma.SortOrder
+  sourceName?: Prisma.SortOrder
+  sourceUrl?: Prisma.SortOrder
+  licenseInfo?: Prisma.SortOrder
+  isFeatured?: Prisma.SortOrder
+  publishedAt?: Prisma.SortOrder
+  publishedById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -727,6 +938,15 @@ export type BookMaxOrderByAggregateInput = {
   processingStatus?: Prisma.SortOrder
   processingError?: Prisma.SortOrder
   accessTier?: Prisma.SortOrder
+  source?: Prisma.SortOrder
+  catalogueStatus?: Prisma.SortOrder
+  genre?: Prisma.SortOrder
+  sourceName?: Prisma.SortOrder
+  sourceUrl?: Prisma.SortOrder
+  licenseInfo?: Prisma.SortOrder
+  isFeatured?: Prisma.SortOrder
+  publishedAt?: Prisma.SortOrder
+  publishedById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -749,6 +969,15 @@ export type BookMinOrderByAggregateInput = {
   processingStatus?: Prisma.SortOrder
   processingError?: Prisma.SortOrder
   accessTier?: Prisma.SortOrder
+  source?: Prisma.SortOrder
+  catalogueStatus?: Prisma.SortOrder
+  genre?: Prisma.SortOrder
+  sourceName?: Prisma.SortOrder
+  sourceUrl?: Prisma.SortOrder
+  licenseInfo?: Prisma.SortOrder
+  isFeatured?: Prisma.SortOrder
+  publishedAt?: Prisma.SortOrder
+  publishedById?: Prisma.SortOrder
   isDeleted?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
@@ -811,6 +1040,10 @@ export type BookUncheckedUpdateManyWithoutUserNestedInput = {
   deleteMany?: Prisma.BookScalarWhereInput | Prisma.BookScalarWhereInput[]
 }
 
+export type BookCreatetagsInput = {
+  set: string[]
+}
+
 export type BigIntFieldUpdateOperationsInput = {
   set?: bigint | number
   increment?: bigint | number
@@ -833,6 +1066,23 @@ export type EnumBookProcessingStatusFieldUpdateOperationsInput = {
 
 export type EnumAccessTierFieldUpdateOperationsInput = {
   set?: $Enums.AccessTier
+}
+
+export type EnumBookSourceFieldUpdateOperationsInput = {
+  set?: $Enums.BookSource
+}
+
+export type NullableEnumCatalogueStatusFieldUpdateOperationsInput = {
+  set?: $Enums.CatalogueStatus | null
+}
+
+export type BookUpdatetagsInput = {
+  set?: string[]
+  push?: string | string[]
+}
+
+export type NullableDateTimeFieldUpdateOperationsInput = {
+  set?: Date | string | null
 }
 
 export type BookCreateNestedOneWithoutChaptersInput = {
@@ -999,6 +1249,20 @@ export type BookUpdateOneRequiredWithoutNarratorReactionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.BookUpdateToOneWithWhereWithoutNarratorReactionsInput, Prisma.BookUpdateWithoutNarratorReactionsInput>, Prisma.BookUncheckedUpdateWithoutNarratorReactionsInput>
 }
 
+export type BookCreateNestedOneWithoutLibraryEntriesInput = {
+  create?: Prisma.XOR<Prisma.BookCreateWithoutLibraryEntriesInput, Prisma.BookUncheckedCreateWithoutLibraryEntriesInput>
+  connectOrCreate?: Prisma.BookCreateOrConnectWithoutLibraryEntriesInput
+  connect?: Prisma.BookWhereUniqueInput
+}
+
+export type BookUpdateOneRequiredWithoutLibraryEntriesNestedInput = {
+  create?: Prisma.XOR<Prisma.BookCreateWithoutLibraryEntriesInput, Prisma.BookUncheckedCreateWithoutLibraryEntriesInput>
+  connectOrCreate?: Prisma.BookCreateOrConnectWithoutLibraryEntriesInput
+  upsert?: Prisma.BookUpsertWithoutLibraryEntriesInput
+  connect?: Prisma.BookWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BookUpdateToOneWithWhereWithoutLibraryEntriesInput, Prisma.BookUpdateWithoutLibraryEntriesInput>, Prisma.BookUncheckedUpdateWithoutLibraryEntriesInput>
+}
+
 export type BookCreateWithoutUserInput = {
   id?: string
   title: string
@@ -1015,6 +1279,16 @@ export type BookCreateWithoutUserInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1030,6 +1304,7 @@ export type BookCreateWithoutUserInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutUserInput = {
@@ -1048,6 +1323,16 @@ export type BookUncheckedCreateWithoutUserInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1063,6 +1348,7 @@ export type BookUncheckedCreateWithoutUserInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutUserInput = {
@@ -1111,6 +1397,16 @@ export type BookScalarWhereInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFilter<"Book"> | $Enums.BookProcessingStatus
   processingError?: Prisma.StringNullableFilter<"Book"> | string | null
   accessTier?: Prisma.EnumAccessTierFilter<"Book"> | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFilter<"Book"> | $Enums.BookSource
+  catalogueStatus?: Prisma.EnumCatalogueStatusNullableFilter<"Book"> | $Enums.CatalogueStatus | null
+  genre?: Prisma.StringNullableFilter<"Book"> | string | null
+  tags?: Prisma.StringNullableListFilter<"Book">
+  sourceName?: Prisma.StringNullableFilter<"Book"> | string | null
+  sourceUrl?: Prisma.StringNullableFilter<"Book"> | string | null
+  licenseInfo?: Prisma.StringNullableFilter<"Book"> | string | null
+  isFeatured?: Prisma.BoolFilter<"Book"> | boolean
+  publishedAt?: Prisma.DateTimeNullableFilter<"Book"> | Date | string | null
+  publishedById?: Prisma.UuidNullableFilter<"Book"> | string | null
   isDeleted?: Prisma.BoolFilter<"Book"> | boolean
   createdAt?: Prisma.DateTimeFilter<"Book"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Book"> | Date | string
@@ -1132,6 +1428,16 @@ export type BookCreateWithoutChaptersInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1147,6 +1453,7 @@ export type BookCreateWithoutChaptersInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutChaptersInput = {
@@ -1166,6 +1473,16 @@ export type BookUncheckedCreateWithoutChaptersInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1180,6 +1497,7 @@ export type BookUncheckedCreateWithoutChaptersInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutChaptersInput = {
@@ -1214,6 +1532,16 @@ export type BookUpdateWithoutChaptersInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1229,6 +1557,7 @@ export type BookUpdateWithoutChaptersInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutChaptersInput = {
@@ -1248,6 +1577,16 @@ export type BookUncheckedUpdateWithoutChaptersInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1262,6 +1601,7 @@ export type BookUncheckedUpdateWithoutChaptersInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutPagesInput = {
@@ -1280,6 +1620,16 @@ export type BookCreateWithoutPagesInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1295,6 +1645,7 @@ export type BookCreateWithoutPagesInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutPagesInput = {
@@ -1314,6 +1665,16 @@ export type BookUncheckedCreateWithoutPagesInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1328,6 +1689,7 @@ export type BookUncheckedCreateWithoutPagesInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutPagesInput = {
@@ -1362,6 +1724,16 @@ export type BookUpdateWithoutPagesInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1377,6 +1749,7 @@ export type BookUpdateWithoutPagesInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutPagesInput = {
@@ -1396,6 +1769,16 @@ export type BookUncheckedUpdateWithoutPagesInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1410,6 +1793,7 @@ export type BookUncheckedUpdateWithoutPagesInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutTextSegmentsInput = {
@@ -1428,6 +1812,16 @@ export type BookCreateWithoutTextSegmentsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1443,6 +1837,7 @@ export type BookCreateWithoutTextSegmentsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutTextSegmentsInput = {
@@ -1462,6 +1857,16 @@ export type BookUncheckedCreateWithoutTextSegmentsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1476,6 +1881,7 @@ export type BookUncheckedCreateWithoutTextSegmentsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutTextSegmentsInput = {
@@ -1510,6 +1916,16 @@ export type BookUpdateWithoutTextSegmentsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1525,6 +1941,7 @@ export type BookUpdateWithoutTextSegmentsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutTextSegmentsInput = {
@@ -1544,6 +1961,16 @@ export type BookUncheckedUpdateWithoutTextSegmentsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1558,6 +1985,7 @@ export type BookUncheckedUpdateWithoutTextSegmentsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutAudioSegmentsInput = {
@@ -1576,6 +2004,16 @@ export type BookCreateWithoutAudioSegmentsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1591,6 +2029,7 @@ export type BookCreateWithoutAudioSegmentsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutAudioSegmentsInput = {
@@ -1610,6 +2049,16 @@ export type BookUncheckedCreateWithoutAudioSegmentsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1624,6 +2073,7 @@ export type BookUncheckedCreateWithoutAudioSegmentsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutAudioSegmentsInput = {
@@ -1658,6 +2108,16 @@ export type BookUpdateWithoutAudioSegmentsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1673,6 +2133,7 @@ export type BookUpdateWithoutAudioSegmentsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutAudioSegmentsInput = {
@@ -1692,6 +2153,16 @@ export type BookUncheckedUpdateWithoutAudioSegmentsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1706,6 +2177,7 @@ export type BookUncheckedUpdateWithoutAudioSegmentsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutReadingProgressInput = {
@@ -1724,6 +2196,16 @@ export type BookCreateWithoutReadingProgressInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1739,6 +2221,7 @@ export type BookCreateWithoutReadingProgressInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutReadingProgressInput = {
@@ -1758,6 +2241,16 @@ export type BookUncheckedCreateWithoutReadingProgressInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1772,6 +2265,7 @@ export type BookUncheckedCreateWithoutReadingProgressInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutReadingProgressInput = {
@@ -1806,6 +2300,16 @@ export type BookUpdateWithoutReadingProgressInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1821,6 +2325,7 @@ export type BookUpdateWithoutReadingProgressInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutReadingProgressInput = {
@@ -1840,6 +2345,16 @@ export type BookUncheckedUpdateWithoutReadingProgressInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1854,6 +2369,7 @@ export type BookUncheckedUpdateWithoutReadingProgressInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutConversationsInput = {
@@ -1872,6 +2388,16 @@ export type BookCreateWithoutConversationsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1887,6 +2413,7 @@ export type BookCreateWithoutConversationsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutConversationsInput = {
@@ -1906,6 +2433,16 @@ export type BookUncheckedCreateWithoutConversationsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -1920,6 +2457,7 @@ export type BookUncheckedCreateWithoutConversationsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutConversationsInput = {
@@ -1954,6 +2492,16 @@ export type BookUpdateWithoutConversationsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -1969,6 +2517,7 @@ export type BookUpdateWithoutConversationsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutConversationsInput = {
@@ -1988,6 +2537,16 @@ export type BookUncheckedUpdateWithoutConversationsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2002,6 +2561,7 @@ export type BookUncheckedUpdateWithoutConversationsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutBookEmbeddingsInput = {
@@ -2020,6 +2580,16 @@ export type BookCreateWithoutBookEmbeddingsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2035,6 +2605,7 @@ export type BookCreateWithoutBookEmbeddingsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutBookEmbeddingsInput = {
@@ -2054,6 +2625,16 @@ export type BookUncheckedCreateWithoutBookEmbeddingsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2068,6 +2649,7 @@ export type BookUncheckedCreateWithoutBookEmbeddingsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutBookEmbeddingsInput = {
@@ -2102,6 +2684,16 @@ export type BookUpdateWithoutBookEmbeddingsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2117,6 +2709,7 @@ export type BookUpdateWithoutBookEmbeddingsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutBookEmbeddingsInput = {
@@ -2136,6 +2729,16 @@ export type BookUncheckedUpdateWithoutBookEmbeddingsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2150,6 +2753,7 @@ export type BookUncheckedUpdateWithoutBookEmbeddingsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutProcessingJobsInput = {
@@ -2168,6 +2772,16 @@ export type BookCreateWithoutProcessingJobsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2183,6 +2797,7 @@ export type BookCreateWithoutProcessingJobsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutProcessingJobsInput = {
@@ -2202,6 +2817,16 @@ export type BookUncheckedCreateWithoutProcessingJobsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2216,6 +2841,7 @@ export type BookUncheckedCreateWithoutProcessingJobsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutProcessingJobsInput = {
@@ -2250,6 +2876,16 @@ export type BookUpdateWithoutProcessingJobsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2265,6 +2901,7 @@ export type BookUpdateWithoutProcessingJobsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutProcessingJobsInput = {
@@ -2284,6 +2921,16 @@ export type BookUncheckedUpdateWithoutProcessingJobsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2298,6 +2945,7 @@ export type BookUncheckedUpdateWithoutProcessingJobsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutAiGenerationLogsInput = {
@@ -2316,6 +2964,16 @@ export type BookCreateWithoutAiGenerationLogsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2331,6 +2989,7 @@ export type BookCreateWithoutAiGenerationLogsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutAiGenerationLogsInput = {
@@ -2350,6 +3009,16 @@ export type BookUncheckedCreateWithoutAiGenerationLogsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2364,6 +3033,7 @@ export type BookUncheckedCreateWithoutAiGenerationLogsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutAiGenerationLogsInput = {
@@ -2398,6 +3068,16 @@ export type BookUpdateWithoutAiGenerationLogsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2413,6 +3093,7 @@ export type BookUpdateWithoutAiGenerationLogsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutAiGenerationLogsInput = {
@@ -2432,6 +3113,16 @@ export type BookUncheckedUpdateWithoutAiGenerationLogsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2446,6 +3137,7 @@ export type BookUncheckedUpdateWithoutAiGenerationLogsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutVoiceSessionsInput = {
@@ -2464,6 +3156,16 @@ export type BookCreateWithoutVoiceSessionsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2479,6 +3181,7 @@ export type BookCreateWithoutVoiceSessionsInput = {
   aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutVoiceSessionsInput = {
@@ -2498,6 +3201,16 @@ export type BookUncheckedCreateWithoutVoiceSessionsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2512,6 +3225,7 @@ export type BookUncheckedCreateWithoutVoiceSessionsInput = {
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutVoiceSessionsInput = {
@@ -2546,6 +3260,16 @@ export type BookUpdateWithoutVoiceSessionsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2561,6 +3285,7 @@ export type BookUpdateWithoutVoiceSessionsInput = {
   aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutVoiceSessionsInput = {
@@ -2580,6 +3305,16 @@ export type BookUncheckedUpdateWithoutVoiceSessionsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2594,6 +3329,7 @@ export type BookUncheckedUpdateWithoutVoiceSessionsInput = {
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutCollectionBooksInput = {
@@ -2612,6 +3348,16 @@ export type BookCreateWithoutCollectionBooksInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2627,6 +3373,7 @@ export type BookCreateWithoutCollectionBooksInput = {
   aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutCollectionBooksInput = {
@@ -2646,6 +3393,16 @@ export type BookUncheckedCreateWithoutCollectionBooksInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2660,6 +3417,7 @@ export type BookUncheckedCreateWithoutCollectionBooksInput = {
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutCollectionBooksInput = {
@@ -2694,6 +3452,16 @@ export type BookUpdateWithoutCollectionBooksInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2709,6 +3477,7 @@ export type BookUpdateWithoutCollectionBooksInput = {
   aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutCollectionBooksInput = {
@@ -2728,6 +3497,16 @@ export type BookUncheckedUpdateWithoutCollectionBooksInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2742,6 +3521,7 @@ export type BookUncheckedUpdateWithoutCollectionBooksInput = {
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutNarratorReactionsInput = {
@@ -2760,6 +3540,16 @@ export type BookCreateWithoutNarratorReactionsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2775,6 +3565,7 @@ export type BookCreateWithoutNarratorReactionsInput = {
   aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutNarratorReactionsInput = {
@@ -2794,6 +3585,16 @@ export type BookUncheckedCreateWithoutNarratorReactionsInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2808,6 +3609,7 @@ export type BookUncheckedCreateWithoutNarratorReactionsInput = {
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutNarratorReactionsInput = {
@@ -2842,6 +3644,16 @@ export type BookUpdateWithoutNarratorReactionsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2857,6 +3669,7 @@ export type BookUpdateWithoutNarratorReactionsInput = {
   aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutNarratorReactionsInput = {
@@ -2876,6 +3689,16 @@ export type BookUncheckedUpdateWithoutNarratorReactionsInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2890,6 +3713,199 @@ export type BookUncheckedUpdateWithoutNarratorReactionsInput = {
   aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+}
+
+export type BookCreateWithoutLibraryEntriesInput = {
+  id?: string
+  title: string
+  author?: string | null
+  description?: string | null
+  isbn?: string | null
+  publisher?: string | null
+  language?: string
+  coverUrl?: string | null
+  originalFileKey: string
+  fileName: string
+  fileSize: bigint | number
+  totalPages?: number | null
+  processingStatus?: $Enums.BookProcessingStatus
+  processingError?: string | null
+  accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutBooksInput
+  chapters?: Prisma.ChapterCreateNestedManyWithoutBookInput
+  pages?: Prisma.PageCreateNestedManyWithoutBookInput
+  textSegments?: Prisma.TextSegmentCreateNestedManyWithoutBookInput
+  audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutBookInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutBookInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutBookInput
+  bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutBookInput
+  processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
+  collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
+  narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+}
+
+export type BookUncheckedCreateWithoutLibraryEntriesInput = {
+  id?: string
+  userId: string
+  title: string
+  author?: string | null
+  description?: string | null
+  isbn?: string | null
+  publisher?: string | null
+  language?: string
+  coverUrl?: string | null
+  originalFileKey: string
+  fileName: string
+  fileSize: bigint | number
+  totalPages?: number | null
+  processingStatus?: $Enums.BookProcessingStatus
+  processingError?: string | null
+  accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  chapters?: Prisma.ChapterUncheckedCreateNestedManyWithoutBookInput
+  pages?: Prisma.PageUncheckedCreateNestedManyWithoutBookInput
+  textSegments?: Prisma.TextSegmentUncheckedCreateNestedManyWithoutBookInput
+  audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutBookInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutBookInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutBookInput
+  bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutBookInput
+  processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
+  collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+}
+
+export type BookCreateOrConnectWithoutLibraryEntriesInput = {
+  where: Prisma.BookWhereUniqueInput
+  create: Prisma.XOR<Prisma.BookCreateWithoutLibraryEntriesInput, Prisma.BookUncheckedCreateWithoutLibraryEntriesInput>
+}
+
+export type BookUpsertWithoutLibraryEntriesInput = {
+  update: Prisma.XOR<Prisma.BookUpdateWithoutLibraryEntriesInput, Prisma.BookUncheckedUpdateWithoutLibraryEntriesInput>
+  create: Prisma.XOR<Prisma.BookCreateWithoutLibraryEntriesInput, Prisma.BookUncheckedCreateWithoutLibraryEntriesInput>
+  where?: Prisma.BookWhereInput
+}
+
+export type BookUpdateToOneWithWhereWithoutLibraryEntriesInput = {
+  where?: Prisma.BookWhereInput
+  data: Prisma.XOR<Prisma.BookUpdateWithoutLibraryEntriesInput, Prisma.BookUncheckedUpdateWithoutLibraryEntriesInput>
+}
+
+export type BookUpdateWithoutLibraryEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isbn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publisher?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFileKey?: Prisma.StringFieldUpdateOperationsInput | string
+  fileName?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSize?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  totalPages?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
+  processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutBooksNestedInput
+  chapters?: Prisma.ChapterUpdateManyWithoutBookNestedInput
+  pages?: Prisma.PageUpdateManyWithoutBookNestedInput
+  textSegments?: Prisma.TextSegmentUpdateManyWithoutBookNestedInput
+  audioSegments?: Prisma.AudioSegmentUpdateManyWithoutBookNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutBookNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutBookNestedInput
+  bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutBookNestedInput
+  processingJobs?: Prisma.ProcessingJobUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
+  collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
+  narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+}
+
+export type BookUncheckedUpdateWithoutLibraryEntriesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isbn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publisher?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFileKey?: Prisma.StringFieldUpdateOperationsInput | string
+  fileName?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSize?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  totalPages?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
+  processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  chapters?: Prisma.ChapterUncheckedUpdateManyWithoutBookNestedInput
+  pages?: Prisma.PageUncheckedUpdateManyWithoutBookNestedInput
+  textSegments?: Prisma.TextSegmentUncheckedUpdateManyWithoutBookNestedInput
+  audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutBookNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutBookNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutBookNestedInput
+  bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutBookNestedInput
+  processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
+  collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateManyUserInput = {
@@ -2908,6 +3924,16 @@ export type BookCreateManyUserInput = {
   processingStatus?: $Enums.BookProcessingStatus
   processingError?: string | null
   accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
   isDeleted?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
@@ -2929,6 +3955,16 @@ export type BookUpdateWithoutUserInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2944,6 +3980,7 @@ export type BookUpdateWithoutUserInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutUserInput = {
@@ -2962,6 +3999,16 @@ export type BookUncheckedUpdateWithoutUserInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -2977,6 +4024,7 @@ export type BookUncheckedUpdateWithoutUserInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateManyWithoutUserInput = {
@@ -2995,6 +4043,16 @@ export type BookUncheckedUpdateManyWithoutUserInput = {
   processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
   processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
@@ -3018,6 +4076,7 @@ export type BookCountOutputType = {
   voiceSessions: number
   collectionBooks: number
   narratorReactions: number
+  libraryEntries: number
 }
 
 export type BookCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3033,6 +4092,7 @@ export type BookCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   voiceSessions?: boolean | BookCountOutputTypeCountVoiceSessionsArgs
   collectionBooks?: boolean | BookCountOutputTypeCountCollectionBooksArgs
   narratorReactions?: boolean | BookCountOutputTypeCountNarratorReactionsArgs
+  libraryEntries?: boolean | BookCountOutputTypeCountLibraryEntriesArgs
 }
 
 /**
@@ -3129,6 +4189,13 @@ export type BookCountOutputTypeCountNarratorReactionsArgs<ExtArgs extends runtim
   where?: Prisma.NarratorReactionWhereInput
 }
 
+/**
+ * BookCountOutputType without action
+ */
+export type BookCountOutputTypeCountLibraryEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.UserLibraryBookWhereInput
+}
+
 
 export type BookSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -3147,6 +4214,16 @@ export type BookSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   processingStatus?: boolean
   processingError?: boolean
   accessTier?: boolean
+  source?: boolean
+  catalogueStatus?: boolean
+  genre?: boolean
+  tags?: boolean
+  sourceName?: boolean
+  sourceUrl?: boolean
+  licenseInfo?: boolean
+  isFeatured?: boolean
+  publishedAt?: boolean
+  publishedById?: boolean
   isDeleted?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -3163,6 +4240,7 @@ export type BookSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   voiceSessions?: boolean | Prisma.Book$voiceSessionsArgs<ExtArgs>
   collectionBooks?: boolean | Prisma.Book$collectionBooksArgs<ExtArgs>
   narratorReactions?: boolean | Prisma.Book$narratorReactionsArgs<ExtArgs>
+  libraryEntries?: boolean | Prisma.Book$libraryEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.BookCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["book"]>
 
@@ -3183,6 +4261,16 @@ export type BookSelectCreateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   processingStatus?: boolean
   processingError?: boolean
   accessTier?: boolean
+  source?: boolean
+  catalogueStatus?: boolean
+  genre?: boolean
+  tags?: boolean
+  sourceName?: boolean
+  sourceUrl?: boolean
+  licenseInfo?: boolean
+  isFeatured?: boolean
+  publishedAt?: boolean
+  publishedById?: boolean
   isDeleted?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -3206,6 +4294,16 @@ export type BookSelectUpdateManyAndReturn<ExtArgs extends runtime.Types.Extensio
   processingStatus?: boolean
   processingError?: boolean
   accessTier?: boolean
+  source?: boolean
+  catalogueStatus?: boolean
+  genre?: boolean
+  tags?: boolean
+  sourceName?: boolean
+  sourceUrl?: boolean
+  licenseInfo?: boolean
+  isFeatured?: boolean
+  publishedAt?: boolean
+  publishedById?: boolean
   isDeleted?: boolean
   createdAt?: boolean
   updatedAt?: boolean
@@ -3229,12 +4327,22 @@ export type BookSelectScalar = {
   processingStatus?: boolean
   processingError?: boolean
   accessTier?: boolean
+  source?: boolean
+  catalogueStatus?: boolean
+  genre?: boolean
+  tags?: boolean
+  sourceName?: boolean
+  sourceUrl?: boolean
+  licenseInfo?: boolean
+  isFeatured?: boolean
+  publishedAt?: boolean
+  publishedById?: boolean
   isDeleted?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type BookOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "title" | "author" | "description" | "isbn" | "publisher" | "language" | "coverUrl" | "originalFileKey" | "fileName" | "fileSize" | "totalPages" | "processingStatus" | "processingError" | "accessTier" | "isDeleted" | "createdAt" | "updatedAt", ExtArgs["result"]["book"]>
+export type BookOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "title" | "author" | "description" | "isbn" | "publisher" | "language" | "coverUrl" | "originalFileKey" | "fileName" | "fileSize" | "totalPages" | "processingStatus" | "processingError" | "accessTier" | "source" | "catalogueStatus" | "genre" | "tags" | "sourceName" | "sourceUrl" | "licenseInfo" | "isFeatured" | "publishedAt" | "publishedById" | "isDeleted" | "createdAt" | "updatedAt", ExtArgs["result"]["book"]>
 export type BookInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   chapters?: boolean | Prisma.Book$chaptersArgs<ExtArgs>
@@ -3249,6 +4357,7 @@ export type BookInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   voiceSessions?: boolean | Prisma.Book$voiceSessionsArgs<ExtArgs>
   collectionBooks?: boolean | Prisma.Book$collectionBooksArgs<ExtArgs>
   narratorReactions?: boolean | Prisma.Book$narratorReactionsArgs<ExtArgs>
+  libraryEntries?: boolean | Prisma.Book$libraryEntriesArgs<ExtArgs>
   _count?: boolean | Prisma.BookCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type BookIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -3274,6 +4383,7 @@ export type $BookPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     voiceSessions: Prisma.$VoiceConversationSessionPayload<ExtArgs>[]
     collectionBooks: Prisma.$CollectionBookPayload<ExtArgs>[]
     narratorReactions: Prisma.$NarratorReactionPayload<ExtArgs>[]
+    libraryEntries: Prisma.$UserLibraryBookPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3292,6 +4402,16 @@ export type $BookPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     processingStatus: $Enums.BookProcessingStatus
     processingError: string | null
     accessTier: $Enums.AccessTier
+    source: $Enums.BookSource
+    catalogueStatus: $Enums.CatalogueStatus | null
+    genre: string | null
+    tags: string[]
+    sourceName: string | null
+    sourceUrl: string | null
+    licenseInfo: string | null
+    isFeatured: boolean
+    publishedAt: Date | null
+    publishedById: string | null
     isDeleted: boolean
     createdAt: Date
     updatedAt: Date
@@ -3702,6 +4822,7 @@ export interface Prisma__BookClient<T, Null = never, ExtArgs extends runtime.Typ
   voiceSessions<T extends Prisma.Book$voiceSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Book$voiceSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VoiceConversationSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   collectionBooks<T extends Prisma.Book$collectionBooksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Book$collectionBooksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CollectionBookPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   narratorReactions<T extends Prisma.Book$narratorReactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Book$narratorReactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NarratorReactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  libraryEntries<T extends Prisma.Book$libraryEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Book$libraryEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserLibraryBookPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -3747,6 +4868,16 @@ export interface BookFieldRefs {
   readonly processingStatus: Prisma.FieldRef<"Book", 'BookProcessingStatus'>
   readonly processingError: Prisma.FieldRef<"Book", 'String'>
   readonly accessTier: Prisma.FieldRef<"Book", 'AccessTier'>
+  readonly source: Prisma.FieldRef<"Book", 'BookSource'>
+  readonly catalogueStatus: Prisma.FieldRef<"Book", 'CatalogueStatus'>
+  readonly genre: Prisma.FieldRef<"Book", 'String'>
+  readonly tags: Prisma.FieldRef<"Book", 'String[]'>
+  readonly sourceName: Prisma.FieldRef<"Book", 'String'>
+  readonly sourceUrl: Prisma.FieldRef<"Book", 'String'>
+  readonly licenseInfo: Prisma.FieldRef<"Book", 'String'>
+  readonly isFeatured: Prisma.FieldRef<"Book", 'Boolean'>
+  readonly publishedAt: Prisma.FieldRef<"Book", 'DateTime'>
+  readonly publishedById: Prisma.FieldRef<"Book", 'String'>
   readonly isDeleted: Prisma.FieldRef<"Book", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"Book", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"Book", 'DateTime'>
@@ -4436,6 +5567,30 @@ export type Book$narratorReactionsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.NarratorReactionScalarFieldEnum | Prisma.NarratorReactionScalarFieldEnum[]
+}
+
+/**
+ * Book.libraryEntries
+ */
+export type Book$libraryEntriesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserLibraryBook
+   */
+  select?: Prisma.UserLibraryBookSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserLibraryBook
+   */
+  omit?: Prisma.UserLibraryBookOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserLibraryBookInclude<ExtArgs> | null
+  where?: Prisma.UserLibraryBookWhereInput
+  orderBy?: Prisma.UserLibraryBookOrderByWithRelationInput | Prisma.UserLibraryBookOrderByWithRelationInput[]
+  cursor?: Prisma.UserLibraryBookWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.UserLibraryBookScalarFieldEnum | Prisma.UserLibraryBookScalarFieldEnum[]
 }
 
 /**
