@@ -145,7 +145,6 @@ export function ProfileView() {
               <span>Sign out</span>
             </Button>
           </div>
-          </div>
         </section>
 
         <div className="grid grid-cols-1 gap-5 lg:grid-cols-[1.2fr_1fr]">
