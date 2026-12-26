@@ -29,3 +29,7 @@ pnpm-debug.log*
 .DS_Store
 Thumbs.db
 *.pem
+
+# Local downloaded PDFs placed in the E-Collection folder
+collections/*.pdf
+collections/**/*.pdf

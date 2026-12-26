@@ -278,6 +278,19 @@ Response:
 
 ---
 
+## 4.4 E-Collection Folder APIs
+
+Local workspace folder (`E_COLLECTION_DIR`, defaulting to `<repo-root>/collections`) for downloaded PDFs displayed and parsed on `/e-collection`:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/e-collection` | List downloaded PDFs in `collections/` matched with user parsing status |
+| POST | `/e-collection/upload` | Upload `.pdf` file (`multipart/form-data`) directly into `collections/` |
+| POST | `/e-collection/:fileName/parse` | Import PDF into Supabase Storage & start Sarvam Document AI parsing |
+| GET | `/e-collection/:fileName/pdf` | Stream inline PDF preview safely from `collections/` |
+
+---
+
 # 5. Book Upload and Processing APIs
 
 ## 5.1 Upload initiation

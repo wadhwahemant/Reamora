@@ -1,4 +1,5 @@
-import { apiFetch } from "@/lib/api/client";
+import { apiFetch, getApiBaseUrl } from "@/lib/api/client";
+import { getSupabaseAccessToken } from "@/lib/supabase/client";
 import type {
   Book,
   Chapter,
@@ -6,7 +7,15 @@ import type {
   DocumentAiStatusResponse,
   TextSegment,
 } from "@/types";
-import type { ILibraryService, ListBooksParams, UploadBookInput } from "../interfaces/library.service";
+import type {
+  ECollectionItem,
+  ECollectionListResponse,
+  ILibraryService,
+  ListBooksParams,
+  ParseECollectionInput,
+  ParseECollectionResult,
+  UploadBookInput,
+} from "../interfaces/library.service";
 
 interface ApiBookResponse {
   id: string;
@@ -210,6 +219,54 @@ export class LibraryRestService implements ILibraryService {
     await apiFetch<{ id: string; deleted: boolean }>(`/books/${encodeURIComponent(bookId)}`, {
       method: "DELETE",
     });
+  }
+
+  async listECollection(): Promise<ECollectionListResponse> {
+    return apiFetch<ECollectionListResponse>("/e-collection");
+  }
+
+  async uploadToECollection(file: File): Promise<ECollectionItem> {
+    const formData = new FormData();
+    formData.append("file", file, file.name);
+    return apiFetch<ECollectionItem>("/e-collection/upload", {
+      method: "POST",
+      body: formData,
+    });
+  }
+
+  async parseECollectionPdf(
+    fileName: string,
+    options?: ParseECollectionInput
+  ): Promise<ParseECollectionResult> {
+    return apiFetch<ParseECollectionResult>(
+      `/e-collection/${encodeURIComponent(fileName)}/parse`,
+      {
+        method: "POST",
+        body: {
+          language: options?.language ?? "en-IN",
+          ...(options?.title ? { title: options.title } : {}),
+          ...(options?.author ? { author: options.author } : {}),
+          forceReparse: Boolean(options?.forceReparse),
+        },
+      }
+    );
+  }
+
+  async fetchECollectionPdfUrl(fileName: string): Promise<string> {
+    const token = await getSupabaseAccessToken();
+    const res = await fetch(
+      `${getApiBaseUrl()}/e-collection/${encodeURIComponent(fileName)}/pdf`,
+      {
+        method: "GET",
+        credentials: "include",
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+      }
+    );
+    if (!res.ok) {
+      throw new Error("Could not load PDF preview from E-Collection folder.");
+    }
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
   }
 
   async submitParseJob(

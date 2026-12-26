@@ -2,8 +2,12 @@ import { AppError } from "@/lib/errors";
 import { mockBooks, mockChapters, mockTextSegments } from "@/mocks";
 import type { Book, Chapter, TextSegment } from "@/types";
 import type {
+  ECollectionItem,
+  ECollectionListResponse,
   ILibraryService,
   ListBooksParams,
+  ParseECollectionInput,
+  ParseECollectionResult,
   UploadBookInput,
 } from "../interfaces/library.service";
 
@@ -91,5 +95,54 @@ export class MockLibraryService implements ILibraryService {
       throw new AppError("Book not found.", "NOT_FOUND", 404);
     }
     this.books = this.books.filter((b) => b.id !== bookId);
+  }
+
+  async listECollection(): Promise<ECollectionListResponse> {
+    await delay(100);
+    return {
+      folderPath: "collections",
+      totalCount: 0,
+      items: [],
+    };
+  }
+
+  async uploadToECollection(file: File): Promise<ECollectionItem> {
+    await delay(150);
+    return {
+      fileName: file.name,
+      title: file.name.replace(/\.pdf$/i, ""),
+      fileSize: file.size,
+      modifiedAt: new Date().toISOString(),
+      isValidPdf: true,
+      bookId: null,
+      author: null,
+      language: "en-IN",
+      processingStatus: null,
+      processingError: null,
+      totalPages: null,
+      segmentsCount: 0,
+      isParsed: false,
+    };
+  }
+
+  async parseECollectionPdf(
+    fileName: string,
+    options?: ParseECollectionInput
+  ): Promise<ParseECollectionResult> {
+    await delay(150);
+    return {
+      alreadyParsed: false,
+      bookId: `book-${Date.now()}`,
+      jobId: `job-${Date.now()}`,
+      status: "processing",
+      fileName,
+      title: options?.title || fileName.replace(/\.pdf$/i, ""),
+      language: options?.language ?? "en-IN",
+    };
+  }
+
+  async fetchECollectionPdfUrl(fileName: string): Promise<string> {
+    await delay(50);
+    return `/api/v1/e-collection/${encodeURIComponent(fileName)}/pdf`;
   }
 }

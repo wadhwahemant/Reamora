@@ -6,6 +6,7 @@ import {
   AudioLines,
   BookOpen,
   Compass,
+  FolderOpen,
   Home,
   Info,
   Settings,
@@ -20,13 +21,20 @@ export interface SidebarNavItem {
   id: string;
   label: string;
   href: string;
-  icon: "home" | "explore" | "library" | "narrators" | "settings" | "about";
+  icon: "home" | "explore" | "ecollection" | "library" | "narrators" | "settings" | "about";
   implemented?: boolean;
 }
 
 export const PRIMARY_SIDEBAR_ITEMS: SidebarNavItem[] = [
   { id: "home", label: "Home", href: ROUTES.APP_HOME, icon: "home", implemented: true },
   { id: "explore", label: "Explore", href: ROUTES.EXPLORE, icon: "explore", implemented: true },
+  {
+    id: "ecollection",
+    label: "E-Collection",
+    href: ROUTES.E_COLLECTION,
+    icon: "ecollection",
+    implemented: true,
+  },
   { id: "library", label: "Library", href: ROUTES.LIBRARY, icon: "library", implemented: true },
   {
     id: "narrators",
@@ -53,6 +61,8 @@ function NavIcon({ icon, active }: { icon: SidebarNavItem["icon"]; active: boole
       return <Home {...props} />;
     case "explore":
       return <Compass {...props} />;
+    case "ecollection":
+      return <FolderOpen {...props} />;
     case "library":
       return <BookOpen {...props} />;
     case "narrators":

@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowRight, BookOpen, CloudUpload, Heart, Pause, Play } from "lucide-react";
+import { ArrowRight, BookOpen, CloudUpload, FolderOpen, Heart, Pause, Play } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -85,14 +85,24 @@ export function ExploreView() {
             variant="dark"
           />
 
-          <button
-            type="button"
-            onClick={() => setUploadDialogOpen(true)}
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-[var(--reamora-accent-hover)]"
-          >
-            <CloudUpload className="h-4 w-4" strokeWidth={1.8} />
-            <span>Upload a Book</span>
-          </button>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link
+              href={ROUTES.E_COLLECTION}
+              className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
+            >
+              <FolderOpen className="h-4 w-4 text-primary" strokeWidth={1.8} />
+              <span>E-Collection</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setUploadDialogOpen(true)}
+              className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2 text-[13px] font-medium text-primary-foreground transition-colors hover:bg-[var(--reamora-accent-hover)]"
+            >
+              <CloudUpload className="h-4 w-4" strokeWidth={1.8} />
+              <span>Upload a Book</span>
+            </button>
+          </div>
         </div>
 
         {/* Popular Picks */}

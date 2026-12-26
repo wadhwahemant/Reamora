@@ -4,6 +4,7 @@ const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'production', 'test']).default('development'),
   PORT: z.coerce.number().int().positive().default(5000),
   WEB_URL: z.string().trim().min(1).default('http://localhost:3000'),
+  E_COLLECTION_DIR: z.string().trim().optional(),
 
   // PostgreSQL (Supabase)
   DATABASE_URL: z.string().trim().optional(),

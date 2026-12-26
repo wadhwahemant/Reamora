@@ -1,6 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { DEFAULT_NARRATOR_ID } from '../narrators/narrators.seed.js';
+import { AUTHORISED_DEV_VOICE_EMAILS } from './voice-conversation.schemas.js';
 import { VoiceConversationService } from './voice-conversation.service.js';
 
 describe('VoiceConversationService (Paid Mode + Saaras -> 105B -> Bulbul)', () => {
@@ -50,6 +51,8 @@ describe('VoiceConversationService (Paid Mode + Saaras -> 105B -> Bulbul)', () =
 
     const guestStatus = await service.getAccessStatus(otherUser as never);
     expect(guestStatus.hasAccess).toBe(false);
+
+    expect(AUTHORISED_DEV_VOICE_EMAILS).toContain('tathagataryan2006@gmail.com');
 
     await expect(
       service.startSession(otherUser as never, { bookId, spoilerPermission: false }),
