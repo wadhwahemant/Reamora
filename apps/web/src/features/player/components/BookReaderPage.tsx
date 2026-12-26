@@ -1,10 +1,335 @@
 "use client";
 
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { useEffect, useRef } from "react";
-import { Button } from "@/components/ui/button";
+import { ChevronLeft, ChevronRight, Sparkles } from "lucide-react";
+import {
+  type CSSProperties,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { BookNarrationSegment } from "@/lib/book-parser";
 import { cn } from "@/lib/utils";
+import {
+  type ResolvedReaderTypography,
+  resolveReaderTypography,
+} from "../config/reader-typography";
+import {
+  formatTableAsSliceText,
+  parseStructuredBlock,
+} from "../utils/structured-content";
+
+export interface BookPageItem {
+  segment: BookNarrationSegment;
+  globalIndex: number;
+  sliceText: string;
+  isContinuation: boolean;
+  continuesToNextPage: boolean;
+}
+
+export interface ReaderPageData {
+  pageIndex: number;
+  displayPageNumber: number;
+  items: BookPageItem[];
+  sectionTitle: string;
+}
+
+export interface PaginationBudget {
+  maxLinesPerPage: number;
+  firstPageReservedLines: number;
+  charsPerLine: number;
+  paragraphGapLines: number;
+}
+
+const DEFAULT_BUDGET: PaginationBudget = {
+  maxLinesPerPage: 16,
+  firstPageReservedLines: 6,
+  charsPerLine: 70,
+  paragraphGapLines: 0.42,
+};
+
+function estimateTextLines(
+  text: string,
+  charsPerLine: number,
+  isHeading: boolean
+): number {
+  const safeCharsPerLine = Math.max(30, charsPerLine);
+  if (isHeading) {
+    return Math.max(1.8, Math.ceil(text.length / Math.max(20, safeCharsPerLine * 0.65)) + 0.6);
+  }
+  const block = parseStructuredBlock(text);
+  if (block.kind === "table") {
+    return 2.2 + block.rows.length * 1.65;
+  }
+  if (block.kind === "list") {
+    return block.items.reduce(
+      (sum, item) => sum + Math.max(1, Math.ceil(item.length / Math.max(24, safeCharsPerLine - 4))) + 0.25,
+      0.5
+    );
+  }
+  return Math.max(1, Math.ceil(text.length / safeCharsPerLine));
+}
+
+function splitTextForLines(
+  text: string,
+  maxLines: number,
+  charsPerLine: number
+): { head: string; tail: string } | null {
+  if (maxLines < 2) return null;
+  const maxChars = Math.floor(maxLines * charsPerLine * 0.9);
+  if (maxChars <= 36 || maxChars >= text.length) return null;
+
+  const searchWindow = text.slice(0, maxChars);
+  const minAcceptable = Math.floor(maxChars * 0.5);
+
+  const sentenceEnd = Math.max(
+    searchWindow.lastIndexOf(". "),
+    searchWindow.lastIndexOf("! "),
+    searchWindow.lastIndexOf("? "),
+    searchWindow.lastIndexOf('." '),
+    searchWindow.lastIndexOf(".” ")
+  );
+
+  let splitAt = -1;
+  if (sentenceEnd >= minAcceptable) {
+    splitAt = sentenceEnd + 1;
+  } else {
+    const lastSpace = searchWindow.lastIndexOf(" ");
+    if (lastSpace >= minAcceptable) {
+      splitAt = lastSpace;
+    }
+  }
+
+  if (splitAt <= 0) return null;
+
+  const head = text.slice(0, splitAt).trimEnd();
+  const tail = text.slice(splitAt).trimStart();
+  if (!head || !tail) return null;
+  return { head, tail };
+}
+
+/**
+ * Splits narration segments into balanced, overflow-safe pages sized to the viewport.
+ * Supports multi-page tables (repeating headers), lists, headings, and paragraph flow
+ * without duplicating or skipping any text.
+ */
+export function paginateBookSegments(
+  segments: BookNarrationSegment[],
+  budget: PaginationBudget = DEFAULT_BUDGET,
+  hiddenSegmentIndices?: Set<number>
+): ReaderPageData[] {
+  if (segments.length === 0) return [];
+
+  const pages: ReaderPageData[] = [];
+  let currentItems: BookPageItem[] = [];
+  let currentLines = 0;
+
+  const getLineLimit = (pageIdx: number) =>
+    pageIdx === 0
+      ? Math.max(6, budget.maxLinesPerPage - budget.firstPageReservedLines)
+      : budget.maxLinesPerPage;
+
+  const flushPage = () => {
+    if (currentItems.length === 0) return;
+    const firstSeg = currentItems[0].segment;
+    const firstPageNum = firstSeg.pageNumber ?? 0;
+    pages.push({
+      pageIndex: pages.length,
+      displayPageNumber: firstPageNum > 0 ? firstPageNum + pages.length : pages.length + 1,
+      items: currentItems,
+      sectionTitle: firstSeg.sectionTitle || "Chapter",
+    });
+    currentItems = [];
+    currentLines = 0;
+  };
+
+  for (let i = 0; i < segments.length; i++) {
+    if (hiddenSegmentIndices?.has(i)) continue;
+    const seg = segments[i];
+    const prevSeg = i > 0 ? segments[i - 1] : null;
+    const isHeading = seg.type === "heading";
+    const startsNewSection = Boolean(prevSeg && seg.sectionIndex !== prevSeg.sectionIndex);
+
+    if (
+      currentItems.length > 0 &&
+      startsNewSection &&
+      currentLines >= getLineLimit(pages.length) * 0.65
+    ) {
+      flushPage();
+    }
+
+    const structured = !isHeading ? parseStructuredBlock(seg.text) : null;
+
+    // Split multi-row tables cleanly across pages, repeating headers on continuation pages
+    if (structured && structured.kind === "table" && structured.rows.length > 1) {
+      let remainingRows = [...structured.rows];
+      let isContinuation = false;
+
+      while (remainingRows.length > 0) {
+        const lineLimit = getLineLimit(pages.length);
+        const gap = currentItems.length > 0 ? budget.paragraphGapLines : 0;
+        const availableLines = lineLimit - currentLines - gap;
+        const headerLines = 2.4;
+        const rowHeightLines = 1.65;
+        const maxRowsHere = Math.floor((availableLines - headerLines) / rowHeightLines);
+
+        if (maxRowsHere < 1 && currentItems.length > 0) {
+          flushPage();
+          continue;
+        }
+
+        const takeCount = Math.max(1, Math.min(remainingRows.length, maxRowsHere));
+        const chunkRows = remainingRows.slice(0, takeCount);
+        remainingRows = remainingRows.slice(takeCount);
+
+        const sliceText = formatTableAsSliceText(structured.headers, chunkRows);
+        currentItems.push({
+          segment: seg,
+          globalIndex: i,
+          sliceText,
+          isContinuation,
+          continuesToNextPage: remainingRows.length > 0,
+        });
+        currentLines += gap + headerLines + chunkRows.length * rowHeightLines;
+        isContinuation = true;
+
+        if (remainingRows.length > 0) {
+          flushPage();
+        }
+      }
+      continue;
+    }
+
+    let remainingText = seg.text;
+    let isContinuation = false;
+
+    while (remainingText.length > 0) {
+      const lineLimit = getLineLimit(pages.length);
+      const gap = currentItems.length > 0 ? budget.paragraphGapLines : 0;
+      const availableLines = lineLimit - currentLines - gap;
+      const neededLines = estimateTextLines(remainingText, budget.charsPerLine, isHeading);
+
+      if (isHeading && currentItems.length > 0 && availableLines < neededLines + 2.5) {
+        flushPage();
+        continue;
+      }
+
+      if (neededLines <= availableLines || (currentItems.length === 0 && availableLines <= 2)) {
+        currentItems.push({
+          segment: seg,
+          globalIndex: i,
+          sliceText: remainingText,
+          isContinuation,
+          continuesToNextPage: false,
+        });
+        currentLines += gap + neededLines;
+        remainingText = "";
+      } else {
+        const split = !isHeading
+          ? splitTextForLines(remainingText, availableLines, budget.charsPerLine)
+          : null;
+
+        if (split) {
+          currentItems.push({
+            segment: seg,
+            globalIndex: i,
+            sliceText: split.head,
+            isContinuation,
+            continuesToNextPage: true,
+          });
+          flushPage();
+          remainingText = split.tail;
+          isContinuation = true;
+        } else if (currentItems.length > 0) {
+          flushPage();
+        } else {
+          currentItems.push({
+            segment: seg,
+            globalIndex: i,
+            sliceText: remainingText,
+            isContinuation,
+            continuesToNextPage: false,
+          });
+          currentLines += neededLines;
+          remainingText = "";
+        }
+      }
+    }
+  }
+
+  flushPage();
+
+  const basePage = Math.max(1, segments[0]?.pageNumber ?? 1);
+  return pages.map((p, idx) => ({
+    ...p,
+    displayPageNumber: basePage + idx,
+  }));
+}
+
+function splitIntoSentences(text: string): string[] {
+  const matches = text.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g);
+  return matches && matches.length > 0 ? matches : [text];
+}
+
+function HighlightedSegmentText({
+  text,
+  isActive,
+  currentTime,
+  duration,
+}: {
+  text: string;
+  isActive: boolean;
+  currentTime: number;
+  duration: number;
+}) {
+  if (!isActive) {
+    return <>{text}</>;
+  }
+
+  const sentences = splitIntoSentences(text);
+  if (sentences.length <= 1 || duration <= 0) {
+    return (
+      <span
+        className="rounded px-1 py-0.5 box-decoration-clone"
+        style={{
+          backgroundColor: "var(--reamora-reader-highlight-bg, rgba(203, 183, 212, 0.65))",
+          color: "var(--reamora-reader-highlight-fg, #211620)",
+        }}
+      >
+        {text}
+      </span>
+    );
+  }
+
+  const progress = Math.min(0.999, Math.max(0, currentTime / duration));
+  const activeSentenceIdx = Math.min(
+    sentences.length - 1,
+    Math.floor(progress * sentences.length)
+  );
+
+  return (
+    <>
+      {sentences.map((sentence, idx) =>
+        idx === activeSentenceIdx ? (
+          <span
+            key={idx}
+            className="rounded px-1 py-0.5 box-decoration-clone transition-colors duration-200"
+            style={{
+              backgroundColor:
+                "var(--reamora-reader-highlight-bg, rgba(203, 183, 212, 0.7))",
+              color: "var(--reamora-reader-highlight-fg, #211620)",
+            }}
+          >
+            {sentence}
+          </span>
+        ) : (
+          <span key={idx}>{sentence}</span>
+        )
+      )}
+    </>
+  );
+}
 
 interface BookReaderPageProps {
   title: string;
@@ -12,6 +337,12 @@ interface BookReaderPageProps {
   segments: BookNarrationSegment[];
   currentSegmentIndex: number;
   pageCount: number | null;
+  currentTime?: number;
+  duration?: number;
+  fullScreen?: boolean;
+  typography?: ResolvedReaderTypography;
+  hiddenSegmentIndices?: Set<number>;
+  onPageInfoChange?: (info: { currentPage: number; totalPages: number }) => void;
   onSelectSegment: (index: number) => void;
 }
 
@@ -20,115 +351,501 @@ export function BookReaderPage({
   author,
   segments,
   currentSegmentIndex,
-  pageCount,
+  currentTime = 0,
+  duration = 0,
+  fullScreen = false,
+  typography,
+  hiddenSegmentIndices,
+  onPageInfoChange,
   onSelectSegment,
 }: BookReaderPageProps) {
+  const resolvedTypography = useMemo(
+    () => typography ?? resolveReaderTypography(),
+    [typography]
+  );
   const activeRef = useRef<HTMLButtonElement | null>(null);
+  const articleRef = useRef<HTMLElement | null>(null);
+  const leftContentRef = useRef<HTMLDivElement | null>(null);
+  const rightContentRef = useRef<HTMLDivElement | null>(null);
+  const mobileContentRef = useRef<HTMLDivElement | null>(null);
+
+  const [containerSize, setContainerSize] = useState<{ width: number; height: number } | null>(
+    null
+  );
+  const [overflowReductionLines, setOverflowReductionLines] = useState(0);
 
   useEffect(() => {
-    activeRef.current?.scrollIntoView({
+    const el = articleRef.current;
+    if (!el || typeof ResizeObserver === "undefined") return;
+
+    const observer = new ResizeObserver((entries) => {
+      const entry = entries[0];
+      if (!entry) return;
+      const width = Math.round(entry.contentRect.width);
+      const height = Math.round(entry.contentRect.height);
+      if (width <= 0 || height <= 0) return;
+      setContainerSize((prev) =>
+        prev && prev.width === width && prev.height === height ? prev : { width, height }
+      );
+      setOverflowReductionLines(0);
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
+  // Reset overflow reduction when typography or segments change
+  const typoKey = `${resolvedTypography.bodySizePx}-${resolvedTypography.lineHeight}-${resolvedTypography.fontOption.id}-${segments.length}`;
+  const [lastTypoKey, setLastTypoKey] = useState(typoKey);
+  if (lastTypoKey !== typoKey) {
+    setLastTypoKey(typoKey);
+    if (overflowReductionLines !== 0) {
+      setOverflowReductionLines(0);
+    }
+  }
+
+  const budget = useMemo<PaginationBudget>(() => {
+    const bodySize = resolvedTypography.bodySizePx;
+    const lineHeight = resolvedTypography.lineHeight;
+    const charWidthFactor =
+      resolvedTypography.fontOption.id === "merriweather"
+        ? 0.45
+        : resolvedTypography.fontOption.id === "system"
+          ? 0.43
+          : 0.415;
+    const avgCharWidth = bodySize * charWidthFactor;
+    const linePx = bodySize * lineHeight;
+    const paragraphGapLines = Math.max(0.28, 14 / linePx);
+
+    if (!containerSize) {
+      return {
+        maxLinesPerPage: Math.max(6, Math.floor(480 / linePx) - overflowReductionLines),
+        firstPageReservedLines: 6,
+        charsPerLine: Math.max(30, Math.floor(520 / avgCharWidth)),
+        paragraphGapLines,
+      };
+    }
+
+    const isDesktopSpread = containerSize.width >= 960;
+    const columnWidth = isDesktopSpread
+      ? containerSize.width / 2 - 96
+      : containerSize.width - 56;
+    const charsPerLine = Math.max(28, Math.floor(columnWidth / avgCharWidth));
+    // Reserve outer frame (26px) + page vertical padding (56px) + footer (52px) + safety margin (14px)
+    const availableContentHeight = Math.max(200, containerSize.height - 148);
+    const baseMaxLines = Math.max(6, Math.floor(availableContentHeight / linePx));
+    const maxLinesPerPage = Math.max(5, baseMaxLines - overflowReductionLines);
+
+    return {
+      maxLinesPerPage,
+      firstPageReservedLines: 6,
+      charsPerLine,
+      paragraphGapLines,
+    };
+  }, [
+    containerSize,
+    resolvedTypography.bodySizePx,
+    resolvedTypography.lineHeight,
+    resolvedTypography.fontOption.id,
+    overflowReductionLines,
+  ]);
+
+  const pages = useMemo(
+    () => paginateBookSegments(segments, budget, hiddenSegmentIndices),
+    [segments, budget, hiddenSegmentIndices]
+  );
+
+  const activePageIndexFromSegment = useMemo(() => {
+    const found = pages.findIndex((p) =>
+      p.items.some((item) => item.globalIndex === currentSegmentIndex)
+    );
+    return found >= 0 ? found : 0;
+  }, [pages, currentSegmentIndex]);
+
+  const [manualPageIndex, setManualPageIndex] = useState<number | null>(null);
+  const [lastSyncedSegment, setLastSyncedSegment] = useState(currentSegmentIndex);
+
+  if (lastSyncedSegment !== currentSegmentIndex) {
+    setLastSyncedSegment(currentSegmentIndex);
+    if (manualPageIndex !== null) {
+      setManualPageIndex(null);
+    }
+  }
+
+  const effectivePageIndex = Math.min(
+    Math.max(0, manualPageIndex ?? activePageIndexFromSegment),
+    Math.max(0, pages.length - 1)
+  );
+
+  const spreadIndex = Math.floor(effectivePageIndex / 2);
+  const leftPage = pages[spreadIndex * 2] ?? null;
+  const rightPage = pages[spreadIndex * 2 + 1] ?? null;
+  const mobilePage = pages[effectivePageIndex] ?? null;
+
+  // DOM overflow detection: if any visible page content exceeds its container height,
+  // reduce maxLinesPerPage and repaginate so text never clips or overlaps the footer.
+  useLayoutEffect(() => {
+    if (overflowReductionLines >= 10) return;
+    const refs = [leftContentRef.current, rightContentRef.current, mobileContentRef.current];
+    const hasOverflow = refs.some(
+      (el) => el !== null && el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 2
+    );
+    if (hasOverflow) {
+      const id = requestAnimationFrame(() => {
+        setOverflowReductionLines((prev) => Math.min(10, prev + 1));
+      });
+      return () => cancelAnimationFrame(id);
+    }
+  }, [pages, effectivePageIndex, overflowReductionLines]);
+
+  useEffect(() => {
+    activeRef.current?.scrollIntoView?.({
       behavior: "smooth",
-      block: "center",
+      block: "nearest",
     });
   }, [currentSegmentIndex]);
 
-  const activeSegment = segments[currentSegmentIndex];
-
-  // Determine section boundaries for Previous / Next section navigation
-  const sectionStarts = segments.reduce<number[]>((acc, seg, idx) => {
-    if (idx === 0 || seg.sectionIndex !== segments[idx - 1].sectionIndex) {
-      acc.push(idx);
+  useEffect(() => {
+    if (onPageInfoChange && pages.length > 0) {
+      onPageInfoChange({
+        currentPage: effectivePageIndex + 1,
+        totalPages: pages.length,
+      });
     }
-    return acc;
-  }, []);
+  }, [onPageInfoChange, effectivePageIndex, pages.length]);
 
-  const currentSectionPos = sectionStarts.findLastIndex((start) => start <= currentSegmentIndex);
-  const prevSectionStart = currentSectionPos > 0 ? sectionStarts[currentSectionPos - 1] : null;
-  const nextSectionStart =
-    currentSectionPos >= 0 && currentSectionPos + 1 < sectionStarts.length
-      ? sectionStarts[currentSectionPos + 1]
-      : null;
+  const canGoPrevSpread = spreadIndex > 0;
+  const canGoNextSpread = (spreadIndex + 1) * 2 < pages.length;
+  const canGoPrevMobile = effectivePageIndex > 0;
+  const canGoNextMobile = effectivePageIndex + 1 < pages.length;
 
-  return (
-    <article className="mx-auto w-full min-w-0 max-w-[74ch] overflow-x-hidden rounded-xl border border-border bg-card px-6 py-8 sm:px-12 sm:py-11">
-      {/* Book Title & Metadata Header */}
-      <header className="mb-8 border-b border-border/80 pb-6 text-center">
-        <p className="text-[11px] font-medium uppercase tracking-[0.2em] text-muted-foreground">
-          {activeSegment?.sectionTitle || title}
-          {activeSegment?.pageNumber
-            ? ` · Page ${activeSegment.pageNumber}${pageCount ? ` of ${pageCount}` : ""}`
-            : ""}
-        </p>
-        <h1 className="mt-2 font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-4xl">
-          {title}
-        </h1>
-        {author && (
-          <p className="mt-1 font-serif text-base italic text-primary">by {author}</p>
+  const renderSegmentBody = (
+    item: BookPageItem,
+    isActive: boolean
+  ) => {
+    const { segment, sliceText } = item;
+    if (segment.type === "heading") {
+      return (
+        <div className="py-1.5 text-center">
+          <h2
+            className="font-[family-name:var(--reader-heading-font)] font-medium leading-[1.28] text-[var(--reader-heading-color)] [overflow-wrap:anywhere]"
+            style={{ fontSize: "var(--reader-heading-size)" }}
+          >
+            <HighlightedSegmentText
+              text={sliceText}
+              isActive={isActive}
+              currentTime={currentTime}
+              duration={duration}
+            />
+          </h2>
+        </div>
+      );
+    }
+
+    const structured = parseStructuredBlock(sliceText);
+
+    if (structured.kind === "table") {
+      return (
+        <div
+          className={cn(
+            "w-full overflow-x-auto rounded-lg border border-[var(--reader-page-border)]",
+            isActive && "ring-2 ring-[#cbb7d4]"
+          )}
+        >
+          <table className="w-full border-collapse text-left font-[family-name:var(--reader-ui-font)] text-[12.5px] leading-snug text-[var(--reader-body-color)]">
+            <thead>
+              <tr className="border-b border-[var(--reader-page-border)] bg-black/[0.04]">
+                {structured.headers.map((header, hIdx) => (
+                  <th
+                    key={hIdx}
+                    scope="col"
+                    className="px-2.5 py-1.5 font-semibold text-[var(--reader-heading-color)]"
+                  >
+                    {header}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {structured.rows.map((row, rIdx) => (
+                <tr
+                  key={rIdx}
+                  className={cn(
+                    "border-b border-[var(--reader-page-border)]/70 last:border-b-0",
+                    rIdx % 2 === 1 && "bg-black/[0.015]"
+                  )}
+                >
+                  {row.map((cell, cIdx) => (
+                    <td key={cIdx} className="px-2.5 py-1.5 align-top">
+                      {cell}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+
+    if (structured.kind === "list") {
+      const ListTag = structured.ordered ? "ol" : "ul";
+      return (
+        <ListTag
+          className={cn(
+            "space-y-1.5 pl-5 font-[family-name:var(--reader-font-family)] text-[var(--reader-body-color)]",
+            structured.ordered ? "list-decimal" : "list-disc"
+          )}
+          style={{
+            fontSize: "var(--reader-body-size)",
+            lineHeight: "var(--reader-body-line-height)",
+          }}
+        >
+          {structured.items.map((listItem, lIdx) => (
+            <li key={lIdx}>
+              <HighlightedSegmentText
+                text={listItem}
+                isActive={isActive}
+                currentTime={currentTime}
+                duration={duration}
+              />
+            </li>
+          ))}
+        </ListTag>
+      );
+    }
+
+    if (structured.kind === "blockquote") {
+      return (
+        <blockquote
+          className="border-l-2 border-[#5b3f63]/50 pl-4 font-[family-name:var(--reader-font-family)] italic text-[var(--reader-body-color)]"
+          style={{
+            fontSize: "var(--reader-body-size)",
+            lineHeight: "var(--reader-body-line-height)",
+          }}
+        >
+          <HighlightedSegmentText
+            text={structured.text}
+            isActive={isActive}
+            currentTime={currentTime}
+            duration={duration}
+          />
+        </blockquote>
+      );
+    }
+
+    const isDialogue = /^[“"']/.test(sliceText.trim());
+    return (
+      <p
+        className={cn(
+          "font-[family-name:var(--reader-font-family)] font-normal text-[var(--reader-body-color)] [overflow-wrap:anywhere]",
+          isDialogue && "pl-0.5"
         )}
-      </header>
+        style={{
+          fontSize: "var(--reader-body-size)",
+          lineHeight: "var(--reader-body-line-height)",
+        }}
+      >
+        <HighlightedSegmentText
+          text={sliceText}
+          isActive={isActive}
+          currentTime={currentTime}
+          duration={duration}
+        />
+      </p>
+    );
+  };
 
-      {/* Extracted Book Content */}
-      <div className="space-y-4">
-        {segments.map((segment, index) => {
-          const isActive = index === currentSegmentIndex;
-          const isHeading = segment.type === "heading";
+  const renderPageContent = (
+    page: ReaderPageData,
+    side: "left" | "right" | "single",
+    contentRef: React.RefObject<HTMLDivElement | null>
+  ) => {
+    const isVeryFirstPage = page.pageIndex === 0;
 
-          return (
-            <button
-              key={segment.id}
-              ref={isActive ? activeRef : undefined}
-              type="button"
-              onClick={() => onSelectSegment(index)}
-              aria-current={isActive ? "true" : undefined}
-              className={cn(
-                "block w-full rounded-r-md text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                isActive
-                  ? "border-l-2 border-primary bg-secondary/65 px-3.5 py-2 -mx-3.5"
-                  : "px-1 py-0.5 hover:bg-muted/50"
-              )}
-            >
-              {isHeading ? (
-                <h2 className="font-serif text-2xl font-medium leading-snug text-foreground [overflow-wrap:anywhere]">
-                  {segment.text}
-                </h2>
-              ) : (
-                <p className="font-serif text-[18.5px] leading-[1.8] text-foreground/95 [overflow-wrap:anywhere]">
-                  {segment.text}
+    return (
+      <div
+        className={cn(
+          "relative flex h-full min-h-0 flex-col justify-between overflow-hidden bg-[var(--reader-page-color)] px-6 py-5 text-[var(--reader-body-color)] transition-colors duration-200 sm:px-9 sm:py-6 lg:px-11 lg:py-7",
+          side === "left" &&
+            "rounded-l-[10px] border-r border-[var(--reader-page-border)] shadow-[inset_-18px_0_28px_-18px_rgba(45,25,38,0.16)]",
+          side === "right" &&
+            "rounded-r-[10px] shadow-[inset_18px_0_28px_-18px_rgba(45,25,38,0.16)]",
+          side === "single" && "rounded-[10px]"
+        )}
+      >
+        <div
+          ref={contentRef}
+          data-testid={`reader-page-content-${side}`}
+          className="min-h-0 flex-1 space-y-3.5 overflow-hidden"
+        >
+          {isVeryFirstPage && (
+            <header className="mb-4 border-b border-[var(--reader-page-border)] pb-4 text-center">
+              <div className="flex items-center justify-center gap-3 font-[family-name:var(--reader-ui-font)] text-[11px] font-medium uppercase tracking-[0.22em] text-[var(--reader-muted-color)]">
+                <span className="h-px w-8 bg-[var(--reader-page-border)]" />
+                <span>{page.sectionTitle}</span>
+                <span className="h-px w-8 bg-[var(--reader-page-border)]" />
+              </div>
+              <h1
+                className="mt-2 font-[family-name:var(--reader-heading-font)] font-semibold leading-[1.15] tracking-[-0.015em] text-[var(--reader-heading-color)]"
+                style={{ fontSize: "var(--reader-title-size)" }}
+              >
+                {title}
+              </h1>
+              {author && (
+                <p className="mt-1 font-[family-name:var(--reader-heading-font)] text-sm italic text-[var(--reader-muted-color)]">
+                  by {author}
                 </p>
               )}
-            </button>
-          );
-        })}
-      </div>
+              <div className="mt-2.5 flex items-center justify-center gap-2 text-[#5b3f63]/65">
+                <span className="h-px w-10 bg-[var(--reader-page-border)]" />
+                <Sparkles className="h-3 w-3" />
+                <span className="h-px w-10 bg-[var(--reader-page-border)]" />
+              </div>
+            </header>
+          )}
 
-      {/* Section Navigation */}
-      {(prevSectionStart !== null || nextSectionStart !== null) && (
-        <footer className="mt-10 flex items-center justify-between border-t border-border/80 pt-5">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={prevSectionStart === null}
-            onClick={() => prevSectionStart !== null && onSelectSegment(prevSectionStart)}
-            className="rounded-full"
-          >
-            <ChevronLeft className="mr-1 h-4 w-4" />
-            <span>Previous Section</span>
-          </Button>
+          {page.items.map((item, itemIdx) => {
+            const { segment, globalIndex, isContinuation } = item;
+            const isActive = globalIndex === currentSegmentIndex;
+            const isHeading = segment.type === "heading";
+            const prevSeg = globalIndex > 0 ? segments[globalIndex - 1] : null;
+            const isNewSection = Boolean(
+              !isContinuation && prevSeg && segment.sectionIndex !== prevSeg.sectionIndex
+            );
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={nextSectionStart === null}
-            onClick={() => nextSectionStart !== null && onSelectSegment(nextSectionStart)}
-            className="rounded-full"
-          >
-            <span>Next Section</span>
-            <ChevronRight className="ml-1 h-4 w-4" />
-          </Button>
+            return (
+              <div key={`${segment.id}-${itemIdx}`} className="space-y-3">
+                {isNewSection && !isHeading && (
+                  <div className="pb-1 pt-2 text-center">
+                    <div className="flex items-center justify-center gap-3 font-[family-name:var(--reader-ui-font)] text-[11px] font-medium uppercase tracking-[0.2em] text-[var(--reader-muted-color)]">
+                      <span className="h-px w-8 bg-[var(--reader-page-border)]" />
+                      <span>{segment.sectionTitle}</span>
+                      <span className="h-px w-8 bg-[var(--reader-page-border)]" />
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  ref={isActive && !isContinuation ? activeRef : undefined}
+                  type="button"
+                  onClick={() => onSelectSegment(globalIndex)}
+                  aria-current={isActive ? "true" : undefined}
+                  className="block w-full rounded-md text-left transition-colors hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b3f63]"
+                >
+                  {renderSegmentBody(item, isActive)}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Dedicated Reserved Footer Area */}
+        <footer
+          data-testid={`reader-page-footer-${side}`}
+          className="mt-3 flex shrink-0 items-center justify-between border-t border-[var(--reader-page-border)]/50 pt-2.5 font-[family-name:var(--reader-ui-font)] text-[12.5px] tabular-nums text-[var(--reader-muted-color)]"
+        >
+          {side === "left" ? (
+            <>
+              <button
+                type="button"
+                disabled={!canGoPrevSpread}
+                onClick={() => setManualPageIndex(Math.max(0, (spreadIndex - 1) * 2))}
+                aria-label="Previous page"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-medium text-[var(--reader-muted-color)] transition-colors hover:bg-black/[0.05] disabled:pointer-events-none disabled:opacity-30"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>{page.displayPageNumber}</span>
+              </button>
+              <span className="text-[12px] text-[var(--reader-muted-color)]">
+                {page.sectionTitle}
+              </span>
+            </>
+          ) : side === "right" ? (
+            <>
+              <span className="text-[12px] text-[var(--reader-muted-color)]">
+                {author || title}
+              </span>
+              <button
+                type="button"
+                disabled={!canGoNextSpread}
+                onClick={() => setManualPageIndex((spreadIndex + 1) * 2)}
+                aria-label="Next page"
+                className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-medium text-[var(--reader-muted-color)] transition-colors hover:bg-black/[0.05] disabled:pointer-events-none disabled:opacity-30"
+              >
+                <span>{page.displayPageNumber}</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                disabled={!canGoPrevMobile}
+                onClick={() => setManualPageIndex(Math.max(0, effectivePageIndex - 1))}
+                aria-label="Previous page"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--reader-muted-color)] hover:bg-black/[0.05] disabled:opacity-30"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                <span>Prev</span>
+              </button>
+              <span>Page {page.displayPageNumber}</span>
+              <button
+                type="button"
+                disabled={!canGoNextMobile}
+                onClick={() =>
+                  setManualPageIndex(Math.min(pages.length - 1, effectivePageIndex + 1))
+                }
+                aria-label="Next page"
+                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--reader-muted-color)] hover:bg-black/[0.05] disabled:opacity-30"
+              >
+                <span>Next</span>
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </>
+          )}
         </footer>
+      </div>
+    );
+  };
+
+  return (
+    <article
+      ref={articleRef}
+      aria-label={`${title} open book reader`}
+      style={resolvedTypography.cssVariables as CSSProperties}
+      className={cn(
+        "mx-auto flex h-full min-h-0 w-full flex-col rounded-[18px] bg-[#2a1f28] p-2 shadow-[0_26px_64px_-16px_rgba(10,4,16,0.75)] ring-1 ring-white/10 selection:bg-[var(--reamora-reader-selection-bg,rgba(203,183,212,0.65))] selection:text-[var(--reamora-reader-highlight-fg,#211620)] sm:p-2.5",
+        fullScreen ? "flex-1" : "max-w-[1160px] sm:p-3"
       )}
+    >
+      {/* Subtle stacked paper-edge border */}
+      <div className="flex min-h-0 flex-1 flex-col rounded-[12px] bg-[var(--reader-edge-color)] p-[3px] shadow-inner">
+        {/* Desktop Two-Page Spread */}
+        <div className="relative hidden min-h-0 flex-1 lg:grid lg:grid-cols-2">
+          {leftPage ? (
+            renderPageContent(leftPage, "left", leftContentRef)
+          ) : (
+            <div className="rounded-l-[10px] bg-[var(--reader-page-color)]" />
+          )}
+          {rightPage ? (
+            renderPageContent(rightPage, "right", rightContentRef)
+          ) : (
+            <div className="flex h-full min-h-0 items-center justify-center rounded-r-[10px] bg-[var(--reader-page-color)] font-[family-name:var(--reader-ui-font)] text-xs italic text-[var(--reader-muted-color)] shadow-[inset_18px_0_28px_-18px_rgba(45,25,38,0.16)]">
+              End of book
+            </div>
+          )}
+          {/* Refined central spine crease */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-y-0 left-1/2 w-6 -translate-x-1/2 bg-gradient-to-r from-transparent via-[#cbb7a8]/45 to-transparent"
+          />
+        </div>
+
+        {/* Mobile / Tablet Single-Page Layout */}
+        <div className="flex min-h-0 flex-1 flex-col lg:hidden">
+          {mobilePage && renderPageContent(mobilePage, "single", mobileContentRef)}
+        </div>
+      </div>
     </article>
   );
 }

@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { Logo } from "@/components/shared/Logo";
-import { ReamoraFooter } from "@/components/shared/ReamoraFooter";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { ROUTES } from "@/constants";
 import { useAuthStore } from "@/stores";
@@ -62,8 +61,4 @@ export function PublicHeader() {
       </div>
     </header>
   );
-}
-
-export function PublicFooter() {
-  return <ReamoraFooter />;
 }

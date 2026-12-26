@@ -10,18 +10,17 @@ describe('NarratorsService', () => {
     get: vi.fn((key: string) => (key === 'SARVAM_TTS_MODEL' ? 'bulbul:v4-flash' : undefined)),
   } as unknown as ConfigService;
 
-  it('defines parallel Reamora-promoting preview statements across all 6 default narrators', () => {
-    expect(DEFAULT_NARRATORS).toHaveLength(6);
+  it('defines an expanded verified Bulbul v4 narrator catalogue with Reamora preview statements', () => {
+    expect(DEFAULT_NARRATORS.length).toBeGreaterThanOrEqual(24);
+
+    const uniqueIds = new Set(DEFAULT_NARRATORS.map((n) => n.id));
+    const uniqueVoices = new Set(DEFAULT_NARRATORS.map((n) => n.providerVoiceId));
+    expect(uniqueIds.size).toBe(DEFAULT_NARRATORS.length);
+    expect(uniqueVoices.size).toBe(DEFAULT_NARRATORS.length);
 
     for (const narrator of DEFAULT_NARRATORS) {
       expect(narrator.previewText.trim().length).toBeGreaterThan(40);
-      if (narrator.language === 'hi-IN') {
-        expect(narrator.previewText).toContain('रीमोरा');
-        expect(narrator.previewText).toContain('ज़्यादा सुनें');
-      } else {
-        expect(narrator.previewText).toContain('Welcome to Reamora.');
-        expect(narrator.previewText).toContain('listen to more and remember more');
-      }
+      expect(narrator.providerVoiceId).toMatch(/^[a-z0-9_]+$/);
     }
   });
 

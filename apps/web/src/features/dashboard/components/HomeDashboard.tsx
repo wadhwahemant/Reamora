@@ -6,13 +6,11 @@ import { toast } from "sonner";
 import { AppShell } from "@/components/layout";
 import { ROUTES } from "@/constants";
 import { useLibraryStore, usePlayerStore, type AppBook } from "@/stores";
-import { dailyQuotesMock, recommendedBooksMock } from "../mocks/dashboard.mock";
 import { ContinueListening, selectContinueListeningItem } from "./ContinueListening";
-import { DailyQuoteCard } from "./DailyQuoteCard";
+import { HeroSanctuary } from "./HeroSanctuary";
 import { RecentlyPlayedSection } from "./RecentlyPlayedSection";
-import { RecommendedSection } from "./RecommendedSection";
-import { VoiceModePromoCard } from "./VoiceModePromoCard";
 import { type LibraryFilter, YourLibrarySection } from "./YourLibrarySection";
+import { YourNarratorCard } from "./YourNarratorCard";
 
 export function HomeDashboard() {
   const router = useRouter();
@@ -104,8 +102,11 @@ export function HomeDashboard() {
   return (
     <AppShell searchQuery={searchQuery} onSearchChange={setSearchQuery}>
       <div className="space-y-6">
-        {/* Top Row: Continue Listening + Daily Literary Quote */}
-        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[1.25fr_1fr]">
+        {/* Atmospheric Literary Hero */}
+        <HeroSanctuary />
+
+        {/* Continue Reading + Your Narrator */}
+        <div className="grid grid-cols-1 items-stretch gap-5 lg:grid-cols-[1.35fr_1fr]">
           <ContinueListening
             item={continueItem}
             isPlaying={Boolean(continueItem && isPlaying && activeBookId === continueItem.bookId)}
@@ -115,20 +116,10 @@ export function HomeDashboard() {
             onUploadBook={() => setUploadDialogOpen(true)}
           />
 
-          <DailyQuoteCard item={dailyQuotesMock[0]} />
+          <YourNarratorCard />
         </div>
 
-        {/* Paid Interactive Voice & Reading Mode Showcase + Pricing */}
-        <VoiceModePromoCard
-          targetBookId={continueItem?.bookId ?? books[0]?.id ?? null}
-          targetBookTitle={continueItem?.title ?? books[0]?.title ?? null}
-          onOpenVoiceInPlayer={(bookId) =>
-            router.push(`${ROUTES.PLAYER(bookId)}?voice=1`)
-          }
-          onUploadBook={() => setUploadDialogOpen(true)}
-        />
-
-        {/* Middle Row: Your Library Grid with Filters */}
+        {/* Your Library Shelf */}
         <YourLibrarySection
           books={libraryBooks}
           filter={libraryFilter}
@@ -143,26 +134,16 @@ export function HomeDashboard() {
           }}
           onOpenBook={handleOpenBook}
           onViewAll={() => router.push(ROUTES.LIBRARY)}
+          onUploadBook={() => setUploadDialogOpen(true)}
         />
 
-        {/* Dynamic Listening History (from readingPositions) */}
+        {/* Listening History */}
         {recentItems.length > 0 && (
           <RecentlyPlayedSection
             items={recentItems}
             onSelectBook={(item) => router.push(ROUTES.PLAYER(item.bookId))}
           />
         )}
-
-        {/* Bottom Row: Recommended for You */}
-        <RecommendedSection
-          items={recommendedBooksMock}
-          onSelectBook={(item) =>
-            toast.info(`"${item.title}" by ${item.author}`, {
-              description: `${item.genre} · Upload your copy anytime to listen`,
-            })
-          }
-          onViewAll={() => router.push(ROUTES.EXPLORE)}
-        />
       </div>
     </AppShell>
   );

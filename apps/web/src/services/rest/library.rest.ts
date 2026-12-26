@@ -1,5 +1,7 @@
 import { apiFetch, getApiBaseUrl } from "@/lib/api/client";
+import { isDevPreviewSession } from "@/lib/dev-preview-session";
 import { getSupabaseAccessToken } from "@/lib/supabase/client";
+import { mockBooks, mockChapters, mockTextSegments } from "@/mocks";
 import type {
   Book,
   Chapter,
@@ -70,6 +72,19 @@ interface ApiSegmentResponse {
   characterCount: number;
 }
 
+export interface InspectBookMetadataResult {
+  format: "PDF" | "EPUB" | "TXT";
+  title: string | null;
+  author: string | null;
+  language: string | null;
+  publisher: string | null;
+  description: string | null;
+  pageCount: number | null;
+  coverDataUrl: string | null;
+  coverSource: "embedded" | "generated" | "none";
+  hasExtractableText: boolean;
+}
+
 export interface GenerateNarrationResponse {
   id: string;
   bookId: string;
@@ -124,6 +139,14 @@ function mapApiBook(row: ApiBookResponse): Book {
 
 export class LibraryRestService implements ILibraryService {
   async listBooks(params?: ListBooksParams): Promise<Book[]> {
+    if (isDevPreviewSession()) {
+      if (!params?.search) return [...mockBooks];
+      const q = params.search.toLowerCase();
+      return mockBooks.filter(
+        (b) => b.title.toLowerCase().includes(q) || b.author.toLowerCase().includes(q)
+      );
+    }
+
     const searchParams = new URLSearchParams();
     searchParams.set("limit", "50");
     if (params?.search) {
@@ -135,11 +158,19 @@ export class LibraryRestService implements ILibraryService {
   }
 
   async getBookById(bookId: string): Promise<Book> {
+    if (isDevPreviewSession()) {
+      const found = mockBooks.find((b) => b.id === bookId);
+      if (!found) throw new Error("Book not found in Dev Preview.");
+      return { ...found };
+    }
     const res = await apiFetch<ApiBookResponse>(`/books/${encodeURIComponent(bookId)}`);
     return mapApiBook(res);
   }
 
   async getBookChapters(bookId: string): Promise<Chapter[]> {
+    if (isDevPreviewSession()) {
+      return mockChapters.filter((ch) => ch.bookId === bookId);
+    }
     const rows = await apiFetch<ApiChapterResponse[]>(
       `/books/${encodeURIComponent(bookId)}/chapters`
     );
@@ -157,6 +188,11 @@ export class LibraryRestService implements ILibraryService {
   }
 
   async getBookSegments(bookId: string, chapterId?: string): Promise<TextSegment[]> {
+    if (isDevPreviewSession()) {
+      return mockTextSegments.filter(
+        (seg) => seg.bookId === bookId && (!chapterId || seg.chapterId === chapterId)
+      );
+    }
     const qs = chapterId ? `?chapterId=${encodeURIComponent(chapterId)}` : "";
     const rows = await apiFetch<ApiSegmentResponse[]>(
       `/books/${encodeURIComponent(bookId)}/segments${qs}`
@@ -172,6 +208,19 @@ export class LibraryRestService implements ILibraryService {
       characterCount: seg.characterCount,
       estimatedDurationSeconds: Math.max(4, Math.round(seg.wordCount / 2.5)),
     }));
+  }
+
+  async inspectBookMetadata(
+    file: File,
+    signal?: AbortSignal
+  ): Promise<InspectBookMetadataResult> {
+    const formData = new FormData();
+    formData.append("file", file, file.name);
+    return apiFetch<InspectBookMetadataResult>("/books/inspect", {
+      method: "POST",
+      body: formData,
+      signal,
+    });
   }
 
   async uploadBook(
@@ -203,8 +252,8 @@ export class LibraryRestService implements ILibraryService {
       method: "POST",
       body: {
         id: signed.bookId,
-        title: input.title || input.fileName.replace(/\.pdf$/i, ""),
-        author: input.author || "Uploaded PDF",
+        title: input.title || input.fileName.replace(/\.(pdf|epub|txt)$/i, ""),
+        author: input.author || null,
         language: input.language || "en-IN",
         originalFileKey: signed.storageKey,
         fileName: input.fileName,
@@ -216,6 +265,7 @@ export class LibraryRestService implements ILibraryService {
   }
 
   async deleteBook(bookId: string): Promise<void> {
+    if (isDevPreviewSession()) return;
     await apiFetch<{ id: string; deleted: boolean }>(`/books/${encodeURIComponent(bookId)}`, {
       method: "DELETE",
     });
@@ -247,6 +297,10 @@ export class LibraryRestService implements ILibraryService {
           ...(options?.title ? { title: options.title } : {}),
           ...(options?.author ? { author: options.author } : {}),
           forceReparse: Boolean(options?.forceReparse),
+          ...(options?.contentType ? { contentType: options.contentType } : {}),
+          ...(typeof options?.digitalText === "boolean"
+            ? { digitalText: options.digitalText }
+            : {}),
         },
       }
     );
@@ -271,13 +325,23 @@ export class LibraryRestService implements ILibraryService {
 
   async submitParseJob(
     bookId: string,
-    language: DocumentAiLanguage
+    language: DocumentAiLanguage,
+    ocrOptions?: {
+      contentType?: "printed" | "handwritten" | "mixed";
+      digitalText?: boolean;
+    }
   ): Promise<{ jobId: string; status: string; bookId: string }> {
     return apiFetch<{ jobId: string; status: string; bookId: string }>(
       `/books/${encodeURIComponent(bookId)}/parse`,
       {
         method: "POST",
-        body: { language },
+        body: {
+          language,
+          ...(ocrOptions?.contentType ? { contentType: ocrOptions.contentType } : {}),
+          ...(typeof ocrOptions?.digitalText === "boolean"
+            ? { digitalText: ocrOptions.digitalText }
+            : {}),
+        },
       }
     );
   }
@@ -303,6 +367,15 @@ export class LibraryRestService implements ILibraryService {
     );
   }
 
+  async processTextBook(
+    bookId: string
+  ): Promise<DocAiFinalizeResponse & { author?: string | null }> {
+    return apiFetch<DocAiFinalizeResponse & { author?: string | null }>(
+      `/books/${encodeURIComponent(bookId)}/process-text`,
+      { method: "POST" }
+    );
+  }
+
   async saveManualSegments(
     bookId: string,
     segments: Array<{
@@ -322,9 +395,14 @@ export class LibraryRestService implements ILibraryService {
 
   async generateSegmentNarration(
     bookId: string,
-    params: { textSegmentId: string; narratorId?: string; speed?: number },
+    params: { textSegmentId: string; narratorId?: string; speed?: number; language?: string },
     signal?: AbortSignal
   ): Promise<GenerateNarrationResponse> {
+    if (isDevPreviewSession()) {
+      throw new Error(
+        "Live Sarvam AI narration requires backend authentication (unavailable in Dev Preview)."
+      );
+    }
     return apiFetch<GenerateNarrationResponse>(
       `/books/${encodeURIComponent(bookId)}/narration`,
       {
@@ -333,6 +411,48 @@ export class LibraryRestService implements ILibraryService {
         signal,
       }
     );
+  }
+
+  async preparePredictiveNarration(
+    bookId: string,
+    params: {
+      currentSegmentId: string;
+      narratorId?: string;
+      speed?: number;
+      language?: string;
+      lookaheadWindow?: number;
+      pregenerateAudio?: boolean;
+      pregenerateCount?: number;
+    },
+    signal?: AbortSignal
+  ): Promise<{
+    scheduled: boolean;
+    epoch: number;
+    lookaheadSegmentIds: string[];
+    pregenSegmentIds: string[];
+    skippedDuplicateIds: string[];
+  } | null> {
+    if (isDevPreviewSession()) {
+      return null;
+    }
+    return apiFetch(`/books/${encodeURIComponent(bookId)}/narration/predictive/prepare`, {
+      method: "POST",
+      body: params,
+      signal,
+    });
+  }
+
+  async cancelPredictiveNarration(
+    bookId: string,
+    reason = "navigation"
+  ): Promise<{ cancelled: number } | null> {
+    if (isDevPreviewSession()) {
+      return null;
+    }
+    return apiFetch(`/books/${encodeURIComponent(bookId)}/narration/predictive/cancel`, {
+      method: "POST",
+      body: { reason },
+    });
   }
 
   async explainSegment(
@@ -348,6 +468,51 @@ export class LibraryRestService implements ILibraryService {
     return apiFetch(`/books/${encodeURIComponent(bookId)}/segments/${encodeURIComponent(segmentId)}/explain`, {
       method: "POST",
       body: narratorId ? { narratorId } : {},
+    });
+  }
+
+  async evaluateNarratorReaction(
+    bookId: string,
+    params: {
+      textSegmentId: string;
+      narratorId?: string;
+      chattiness?: "NONE" | "MEDIUM" | "MORE";
+      speed?: number;
+    }
+  ): Promise<{
+    eligible: boolean;
+    chattiness: "NONE" | "MEDIUM" | "MORE";
+    reason: string;
+    cached: boolean;
+    reaction: {
+      id: string;
+      bookId: string;
+      textSegmentId: string;
+      segmentIndex: number;
+      narratorId: string;
+      chattinessLevel: "NONE" | "MEDIUM" | "MORE";
+      reactionType: string;
+      importance: number;
+      reactionText: string;
+      emotion: string;
+      recommendedTiming: string;
+      audioUrl: string | null;
+      expiresAt: string | null;
+      createdAt: string;
+    } | null;
+  }> {
+    if (isDevPreviewSession()) {
+      return {
+        eligible: false,
+        chattiness: params.chattiness ?? "MEDIUM",
+        reason: "DEV_PREVIEW_OFFLINE",
+        cached: false,
+        reaction: null,
+      };
+    }
+    return apiFetch(`/books/${encodeURIComponent(bookId)}/reactions/evaluate`, {
+      method: "POST",
+      body: params,
     });
   }
 }

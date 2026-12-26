@@ -15,6 +15,7 @@ function toPreferencesResponse(row: UserPreference): UserPreferencesResponse {
     companionPersonality: row.companionPersonality,
     companionMode: row.companionMode,
     companionVoiceEnabled: row.companionVoiceEnabled,
+    narratorChattiness: row.narratorChattiness ?? 'MEDIUM',
     spoilerMode: row.spoilerMode,
     language: row.language,
     theme: row.theme,
@@ -67,6 +68,9 @@ export class UsersService {
       ...(input.companionMode !== undefined ? { companionMode: input.companionMode } : {}),
       ...(input.companionVoiceEnabled !== undefined
         ? { companionVoiceEnabled: input.companionVoiceEnabled }
+        : {}),
+      ...(input.narratorChattiness !== undefined
+        ? { narratorChattiness: input.narratorChattiness }
         : {}),
       ...(input.spoilerMode !== undefined ? { spoilerMode: input.spoilerMode } : {}),
       ...(input.language !== undefined ? { language: input.language } : {}),

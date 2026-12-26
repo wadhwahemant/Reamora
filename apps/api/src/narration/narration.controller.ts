@@ -8,6 +8,8 @@ import { ResponseMessage } from '../common/decorators/response-message.decorator
 import {
   type BatchNarrationInput,
   batchNarrationSchema,
+  type CancelPredictiveInput,
+  cancelPredictiveSchema,
   type GenerateNarrationInput,
   generateNarrationSchema,
   type IngestBookSegmentsInput,
@@ -15,12 +17,30 @@ import {
   type IngestSegmentsResult,
   narrationBookIdParamSchema,
   type NarrationSegmentResult,
+  type PreparePredictiveInput,
+  preparePredictiveSchema,
 } from './narration.schemas.js';
+import {
+  type EvaluateReactionInput,
+  evaluateReactionBodySchema,
+  type EvaluateReactionResponse,
+  type NarratorReactionResponse,
+} from './living-narrator.schemas.js';
+import { LivingNarratorService } from './living-narrator.service.js';
 import { NarrationService } from './narration.service.js';
+import {
+  type PredictiveMetricsSnapshot,
+  PredictiveNarrationService,
+  type PreparePredictiveResponse,
+} from './predictive-narration.service.js';
 
 @Controller('books/:bookId')
 export class NarrationController {
-  constructor(private readonly narrationService: NarrationService) {}
+  constructor(
+    private readonly narrationService: NarrationService,
+    private readonly livingNarratorService: LivingNarratorService,
+    private readonly predictiveNarrationService: PredictiveNarrationService,
+  ) {}
 
   @Post('narration')
   @HttpCode(HttpStatus.OK)
@@ -89,5 +109,58 @@ export class NarrationController {
       segmentId,
       body.narratorId,
     );
+  }
+
+  @Post('reactions/evaluate')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Living narrator reaction evaluated')
+  evaluateReaction(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('bookId', { schema: narrationBookIdParamSchema }) bookId: string,
+    @Body({ schema: evaluateReactionBodySchema }) body: EvaluateReactionInput,
+  ): Promise<EvaluateReactionResponse> {
+    return this.livingNarratorService.evaluateAndGenerateReaction(user.id, bookId, body);
+  }
+
+  @Get('reactions')
+  @ResponseMessage('Book narrator reactions retrieved successfully')
+  listReactions(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('bookId', { schema: narrationBookIdParamSchema }) bookId: string,
+  ): Promise<NarratorReactionResponse[]> {
+    return this.livingNarratorService.listBookReactions(user.id, bookId);
+  }
+
+  @Post('narration/predictive/prepare')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @ResponseMessage('Predictive narration preparation scheduled')
+  preparePredictive(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('bookId', { schema: narrationBookIdParamSchema }) bookId: string,
+    @Body({ schema: preparePredictiveSchema }) body: PreparePredictiveInput,
+  ): Promise<PreparePredictiveResponse> {
+    return this.predictiveNarrationService.prepareUpcoming(user.id, bookId, body);
+  }
+
+  @Post('narration/predictive/cancel')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Predictive narration jobs cancelled')
+  cancelPredictive(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('bookId', { schema: narrationBookIdParamSchema }) bookId: string,
+    @Body({ schema: cancelPredictiveSchema }) body: CancelPredictiveInput,
+  ): { cancelled: number } {
+    const cancelled = this.predictiveNarrationService.cancelForBook(
+      user.id,
+      bookId,
+      body.reason,
+    );
+    return { cancelled };
+  }
+
+  @Get('narration/predictive/metrics')
+  @ResponseMessage('Predictive narration metrics retrieved')
+  getPredictiveMetrics(): PredictiveMetricsSnapshot {
+    return this.predictiveNarrationService.getMetrics();
   }
 }

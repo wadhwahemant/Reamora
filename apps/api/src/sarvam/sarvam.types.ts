@@ -36,6 +36,7 @@ export interface BulbulSynthesizeInput {
   pitch?: number;
   loudness?: number;
   temperature?: number;
+  enablePreprocessing?: boolean;
   speechSampleRate?: number;
   model?: string;
   userId?: string;

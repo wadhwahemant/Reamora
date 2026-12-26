@@ -28,6 +28,10 @@ import { SarvamModule } from '../sarvam/sarvam.module.js';
 import { StorageModule } from '../storage/storage.module.js';
 import { StorageService } from '../storage/storage.service.js';
 import {
+  extractEpubBook,
+  extractTxtBook,
+} from './book-text-extractor.util.js';
+import {
   parseMarkdownToBookSegments,
   sanitizeExtractedMarkdown,
 } from './markdown-parser.util.js';
@@ -37,9 +41,20 @@ const docAiBookIdParamSchema = z.uuid({
   message: 'bookId must be a valid UUID.',
 });
 
-const parseBookBodySchema = z.object({
+export const docAiContentTypeSchema = z.enum(['printed', 'handwritten', 'mixed']);
+
+export const parseBookBodySchema = z.object({
   language: z.string().trim().min(2).max(32).default('en-IN'),
+  contentType: docAiContentTypeSchema.optional(),
+  digitalText: z.boolean().optional(),
 });
+
+export type DocAiContentType = z.infer<typeof docAiContentTypeSchema>;
+
+export interface SubmitBookForParsingOptions {
+  contentType?: DocAiContentType;
+  digitalText?: boolean;
+}
 
 const finalizeParseBodySchema = z.object({
   bookId: z.uuid({ message: 'bookId must be a valid UUID.' }),
@@ -98,6 +113,7 @@ export class DocumentAiService {
     userId: string,
     bookId: string,
     language: string,
+    options?: SubmitBookForParsingOptions,
   ): Promise<{ jobId: string; status: DocAiJobStatus; bookId: string; language: string }> {
     this.prisma.ensureConfigured();
 
@@ -124,6 +140,13 @@ export class DocumentAiService {
       });
     }
 
+    if (!book.fileName.toLowerCase().endsWith('.pdf')) {
+      throw new BadRequestException({
+        code: 'NON_PDF_BOOK',
+        message: 'Only PDF books are submitted to Sarvam Document AI. Use /process-text for EPUB and TXT books.',
+      });
+    }
+
     const formData = new FormData();
     formData.append(
       'file',
@@ -132,6 +155,12 @@ export class DocumentAiService {
     );
     formData.append('language', language || book.language || 'en-IN');
     formData.append('output_format', 'md');
+    if (options?.contentType) {
+      formData.append('content_type', options.contentType);
+    }
+    if (typeof options?.digitalText === 'boolean') {
+      formData.append('digital_text', String(options.digitalText));
+    }
 
     const startedAt = Date.now();
     const payload = await this.sarvamHttp.postFormData<Record<string, unknown>>(
@@ -188,6 +217,110 @@ export class DocumentAiService {
     };
   }
 
+  /**
+   * Processes EPUB (.epub) or plain-text (.txt) books directly without Sarvam Document AI.
+   */
+  async processTextOrEpubBook(
+    userId: string,
+    bookId: string,
+    generateEmbeddings = true,
+  ): Promise<{
+    jobId: string;
+    bookId: string;
+    title: string;
+    author: string | null;
+    markdown: string;
+    pageCount: number;
+    sectionCount: number;
+    segmentsSaved: number;
+    embeddingsGenerated: number;
+  }> {
+    this.prisma.ensureConfigured();
+
+    const book = await this.prisma.book.findFirst({
+      where: { id: bookId, userId, isDeleted: false },
+    });
+
+    if (!book) {
+      throw new NotFoundException({
+        code: 'BOOK_NOT_FOUND',
+        message: 'Book not found.',
+      });
+    }
+
+    const lowerName = book.fileName.toLowerCase();
+    const isEpub = lowerName.endsWith('.epub');
+    const isTxt = lowerName.endsWith('.txt');
+
+    if (!isEpub && !isTxt) {
+      throw new BadRequestException({
+        code: 'UNSUPPORTED_TEXT_EXTRACTION',
+        message: 'Only EPUB (.epub) and TXT (.txt) files use direct text extraction.',
+      });
+    }
+
+    const { data } = await this.storage.downloadOwnedObject(
+      userId,
+      book.originalFileKey,
+    );
+
+    if (data.length === 0) {
+      throw new BadRequestException({
+        code: 'EMPTY_BOOK_FILE',
+        message: 'Stored book file is empty.',
+      });
+    }
+
+    const extracted = isEpub
+      ? extractEpubBook(data, book.title)
+      : extractTxtBook(data, book.title);
+
+    const ingested = await this.narrationService.ingestBookSegments(userId, book.id, {
+      segments: extracted.segments.map((s) => ({
+        segmentIndex: s.segmentIndex,
+        text: s.text,
+        pageNumber: s.pageNumber,
+        chapterNumber: s.chapterNumber,
+        chapterTitle: s.chapterTitle,
+      })),
+      generateEmbeddings,
+      asyncEmbeddings: true,
+    });
+
+    const resolvedTitle =
+      book.title === book.fileName.replace(/\.(epub|txt)$/i, '').replace(/[-_]+/g, ' ').trim() &&
+      extracted.title
+        ? extracted.title
+        : book.title;
+    const resolvedAuthor = book.author || extracted.author || null;
+
+    await this.prisma.book.update({
+      where: { id: book.id },
+      data: {
+        title: resolvedTitle,
+        author: resolvedAuthor,
+        ...(extracted.language && !book.language ? { language: extracted.language } : {}),
+        ...(extracted.publisher && !book.publisher ? { publisher: extracted.publisher } : {}),
+        ...(extracted.description && !book.description ? { description: extracted.description } : {}),
+        totalPages: extracted.pageCount,
+        processingStatus: 'READY',
+        processingError: null,
+      },
+    });
+
+    return {
+      jobId: `direct-${book.id}`,
+      bookId: book.id,
+      title: resolvedTitle,
+      author: resolvedAuthor,
+      markdown: extracted.markdown,
+      pageCount: extracted.pageCount,
+      sectionCount: extracted.sectionCount,
+      segmentsSaved: ingested.segmentsSaved,
+      embeddingsGenerated: ingested.embeddingsGenerated,
+    };
+  }
+
   async getJobStatus(
     userId: string,
     jobId: string,
@@ -201,7 +334,7 @@ export class DocumentAiService {
   }> {
     const ownedJob = await this.prisma.processingJob.findFirst({
       where: { userId, externalJobId: jobId },
-      select: { id: true },
+      select: { id: true, bookId: true, status: true },
     });
 
     if (!ownedJob) {
@@ -232,9 +365,39 @@ export class DocumentAiService {
       });
     }
 
+    const status = normalizeStatus(typeof payload.status === 'string' ? payload.status : undefined);
+    const errorMessage =
+      typeof payload.error_message === 'string'
+        ? payload.error_message
+        : typeof payload.error === 'string'
+          ? payload.error
+          : undefined;
+
+    if ((status === 'failed' || status === 'rejected') && ownedJob.status !== 'FAILED') {
+      const failureText =
+        errorMessage || `Sarvam Document AI ${status} this document.`;
+      await Promise.all([
+        this.prisma.book.update({
+          where: { id: ownedJob.bookId },
+          data: {
+            processingStatus: 'FAILED',
+            processingError: failureText,
+          },
+        }),
+        this.prisma.processingJob.update({
+          where: { id: ownedJob.id },
+          data: {
+            status: 'FAILED',
+            errorMessage: failureText,
+            completedAt: new Date(),
+          },
+        }),
+      ]);
+    }
+
     return {
       jobId,
-      status: normalizeStatus(typeof payload.status === 'string' ? payload.status : undefined),
+      status,
       progressPercentage:
         typeof payload.progress === 'number'
           ? payload.progress
@@ -244,12 +407,7 @@ export class DocumentAiService {
       totalPages: typeof payload.total_pages === 'number' ? payload.total_pages : undefined,
       processedPages:
         typeof payload.processed_pages === 'number' ? payload.processed_pages : undefined,
-      errorMessage:
-        typeof payload.error_message === 'string'
-          ? payload.error_message
-          : typeof payload.error === 'string'
-            ? payload.error
-            : undefined,
+      errorMessage,
     };
   }
 
@@ -283,7 +441,7 @@ export class DocumentAiService {
 
     const ownedJob = await this.prisma.processingJob.findFirst({
       where: { userId, bookId: book.id, externalJobId: jobId },
-      select: { id: true },
+      select: { id: true, status: true },
     });
 
     if (!ownedJob) {
@@ -293,58 +451,105 @@ export class DocumentAiService {
       });
     }
 
-    const extracted = await this.fetchParsedMarkdown(jobId, book.title);
-    const cleanedMarkdown = sanitizeExtractedMarkdown(extracted.markdown);
-    const segments = parseMarkdownToBookSegments(cleanedMarkdown, extracted.title || book.title);
-
-    let segmentsSaved = 0;
-    let embeddingsGenerated = 0;
-
-    if (segments.length > 0) {
-      const ingested = await this.narrationService.ingestBookSegments(userId, book.id, {
-        segments: segments.map((s) => ({
-          segmentIndex: s.segmentIndex,
-          text: s.text,
-          pageNumber: s.pageNumber,
-          chapterNumber: s.chapterNumber,
-          chapterTitle: s.chapterTitle,
-        })),
-        generateEmbeddings,
-        asyncEmbeddings: true,
+    if (book.processingStatus === 'READY' && ownedJob.status === 'COMPLETED') {
+      const existingSegments = await this.prisma.textSegment.findMany({
+        where: { bookId: book.id },
+        orderBy: { segmentIndex: 'asc' },
+        select: { text: true, chapterId: true },
       });
-      segmentsSaved = ingested.segmentsSaved;
-      embeddingsGenerated = ingested.embeddingsGenerated;
+
+      if (existingSegments.length > 0) {
+        const distinctChapters = new Set(
+          existingSegments.map((s) => s.chapterId).filter(Boolean),
+        );
+        return {
+          jobId,
+          bookId: book.id,
+          title: book.title,
+          markdown: existingSegments.map((s) => s.text).join('\n\n'),
+          pageCount: book.totalPages,
+          sectionCount: distinctChapters.size || 1,
+          segmentsSaved: existingSegments.length,
+          embeddingsGenerated: 0,
+        };
+      }
     }
 
-    await Promise.all([
-      this.prisma.book.update({
-        where: { id: book.id },
-        data: {
-          processingStatus: 'READY',
-          processingError: null,
-          ...(extracted.pageCount ? { totalPages: extracted.pageCount } : {}),
-        },
-      }),
-      this.prisma.processingJob.update({
-        where: { id: ownedJob.id },
-        data: {
-          status: 'COMPLETED',
-          progressPercentage: 100,
-          completedAt: new Date(),
-        },
-      }),
-    ]);
+    try {
+      const extracted = await this.fetchParsedMarkdown(jobId, book.title);
+      const cleanedMarkdown = sanitizeExtractedMarkdown(extracted.markdown);
+      const segments = parseMarkdownToBookSegments(cleanedMarkdown, extracted.title || book.title);
 
-    return {
-      jobId,
-      bookId: book.id,
-      title: extracted.title || book.title,
-      markdown: cleanedMarkdown,
-      pageCount: extracted.pageCount,
-      sectionCount: extracted.sectionCount,
-      segmentsSaved,
-      embeddingsGenerated,
-    };
+      let segmentsSaved = 0;
+      let embeddingsGenerated = 0;
+
+      if (segments.length > 0) {
+        const ingested = await this.narrationService.ingestBookSegments(userId, book.id, {
+          segments: segments.map((s) => ({
+            segmentIndex: s.segmentIndex,
+            text: s.text,
+            pageNumber: s.pageNumber,
+            chapterNumber: s.chapterNumber,
+            chapterTitle: s.chapterTitle,
+          })),
+          generateEmbeddings,
+          asyncEmbeddings: true,
+        });
+        segmentsSaved = ingested.segmentsSaved;
+        embeddingsGenerated = ingested.embeddingsGenerated;
+      }
+
+      await Promise.all([
+        this.prisma.book.update({
+          where: { id: book.id },
+          data: {
+            processingStatus: 'READY',
+            processingError: null,
+            ...(extracted.pageCount ? { totalPages: extracted.pageCount } : {}),
+          },
+        }),
+        this.prisma.processingJob.update({
+          where: { id: ownedJob.id },
+          data: {
+            status: 'COMPLETED',
+            progressPercentage: 100,
+            completedAt: new Date(),
+          },
+        }),
+      ]);
+
+      return {
+        jobId,
+        bookId: book.id,
+        title: extracted.title || book.title,
+        markdown: cleanedMarkdown,
+        pageCount: extracted.pageCount,
+        sectionCount: extracted.sectionCount,
+        segmentsSaved,
+        embeddingsGenerated,
+      };
+    } catch (err) {
+      const failureText =
+        err instanceof Error ? err.message : 'Document AI finalization failed.';
+      await Promise.all([
+        this.prisma.book.update({
+          where: { id: book.id },
+          data: {
+            processingStatus: 'FAILED',
+            processingError: failureText,
+          },
+        }),
+        this.prisma.processingJob.update({
+          where: { id: ownedJob.id },
+          data: {
+            status: 'FAILED',
+            errorMessage: failureText,
+            completedAt: new Date(),
+          },
+        }),
+      ]).catch(() => undefined);
+      throw err;
+    }
   }
 
   private async fetchParsedMarkdown(
@@ -472,7 +677,20 @@ export class DocumentAiController {
     @Param('bookId', { schema: docAiBookIdParamSchema }) bookId: string,
     @Body({ schema: parseBookBodySchema }) body: z.infer<typeof parseBookBodySchema>,
   ) {
-    return this.docAiService.submitBookForParsing(user.id, bookId, body.language);
+    return this.docAiService.submitBookForParsing(user.id, bookId, body.language, {
+      contentType: body.contentType,
+      digitalText: body.digitalText,
+    });
+  }
+
+  @Post('books/:bookId/process-text')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('EPUB/TXT book processed successfully')
+  processTextBook(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('bookId', { schema: docAiBookIdParamSchema }) bookId: string,
+  ) {
+    return this.docAiService.processTextOrEpubBook(user.id, bookId, true);
   }
 
   @Get('doc-ai/jobs/:jobId/status')

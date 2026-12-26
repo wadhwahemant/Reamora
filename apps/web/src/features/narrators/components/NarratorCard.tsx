@@ -26,18 +26,23 @@ export function NarratorCard({
   return (
     <article
       className={cn(
-        "flex flex-col justify-between rounded-xl border bg-card p-4 transition-colors",
-        isSelected ? "border-primary" : "border-border hover:border-foreground/25"
+        "group flex flex-col justify-between rounded-2xl border bg-card/85 p-4 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_14px_30px_rgba(24,13,34,0.1)]",
+        isSelected
+          ? "border-primary ring-1 ring-primary/35 shadow-[0_12px_28px_rgba(104,73,121,0.16)]"
+          : "border-border/70 hover:border-primary/40"
       )}
     >
       <div className="flex gap-4">
-        <div className="h-[104px] w-[96px] shrink-0 overflow-hidden rounded-lg border border-border/50 bg-secondary/40">
+        <div className="relative h-[112px] w-[96px] shrink-0 overflow-hidden rounded-xl border border-border/60 bg-secondary/40 shadow-xs">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={narrator.portraitUrl}
             alt={narrator.name}
-            className="h-full w-full object-cover"
+            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
           />
+          {isPreviewing ? (
+            <span className="absolute bottom-1.5 right-1.5 flex h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-card animate-pulse" />
+          ) : null}
         </div>
 
         <div className="min-w-0 flex-1 space-y-1.5">

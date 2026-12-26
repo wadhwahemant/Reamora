@@ -47,20 +47,64 @@ describe("ChapterTocSidebar & audioOffsetSeconds restore", () => {
 
   it("renders chapters and jumps to selected chapter segment index", () => {
     const onSelectChapter = vi.fn();
+    const onClose = vi.fn();
 
     render(
       <ChapterTocSidebar
+        bookTitle="The Crossing"
         segments={segments}
         currentSegmentIndex={0}
         onSelectChapter={onSelectChapter}
+        onClose={onClose}
       />
     );
 
     expect(screen.getByText("Chapter 1: Departure")).toBeInTheDocument();
     expect(screen.getByText("Chapter 2: The Crossing")).toBeInTheDocument();
+    expect(screen.getByText("2 chapters")).toBeInTheDocument();
+    expect(screen.getByText("Chapter 1 of 2")).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Chapter 2: The Crossing/i }));
     expect(onSelectChapter).toHaveBeenCalledWith(2);
+
+    fireEvent.click(screen.getByRole("button", { name: "Close Table of Contents" }));
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("supports long chapter lists with independent constrained scrolling and active chapter visibility", () => {
+    const longSegments: BookNarrationSegment[] = Array.from({ length: 40 }, (_, i) => ({
+      id: `seg-long-${i}`,
+      index: i,
+      sectionIndex: i + 1,
+      sectionTitle: `Chapter ${i + 1}: Extended Literary Section Title That Wraps Gracefully`,
+      pageNumber: i + 1,
+      type: "heading" as const,
+      text: `Chapter ${i + 1}`,
+    }));
+
+    const scrollSpy = vi.fn();
+    Element.prototype.scrollIntoView = scrollSpy;
+
+    render(
+      <ChapterTocSidebar
+        bookTitle="Epic Anthology"
+        segments={longSegments}
+        currentSegmentIndex={24}
+        onSelectChapter={vi.fn()}
+      />
+    );
+
+    const aside = screen.getByTestId("chapter-toc-sidebar");
+    const scrollList = screen.getByTestId("chapter-toc-scroll-list");
+
+    expect(aside.className).toContain("max-h-dvh");
+    expect(aside.className).toContain("min-h-0");
+    expect(scrollList.className).toContain("overflow-y-auto");
+    expect(scrollList.className).toContain("overscroll-contain");
+    expect(scrollList.className).toContain("min-h-0");
+    expect(screen.getByText("40 chapters")).toBeInTheDocument();
+    expect(screen.getByText("Chapter 25 of 40")).toBeInTheDocument();
+    expect(scrollSpy).toHaveBeenCalledWith({ block: "nearest" });
   });
 
   it("restores saved audioOffsetSeconds on initial loadedmetadata", async () => {

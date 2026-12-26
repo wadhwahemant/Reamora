@@ -93,7 +93,27 @@ export class ECollectionService {
     return this.collectionDir;
   }
 
-  private resolveSafePdfPath(fileName: string): string {
+  private getUserCollectionDir(userId: string): string {
+    const trimmed = userId.trim();
+    if (!/^[0-9a-zA-Z_-]{1,128}$/.test(trimmed)) {
+      throw new BadRequestException({
+        code: 'INVALID_USER_ID',
+        message: 'Invalid user identifier.',
+      });
+    }
+    const usersRoot = path.resolve(this.collectionDir, 'users');
+    const resolved = path.resolve(usersRoot, trimmed);
+    const rootWithSep = usersRoot.endsWith(path.sep) ? usersRoot : `${usersRoot}${path.sep}`;
+    if (!resolved.startsWith(rootWithSep)) {
+      throw new BadRequestException({
+        code: 'INVALID_USER_PATH',
+        message: 'Invalid user collection directory.',
+      });
+    }
+    return resolved;
+  }
+
+  private resolveSafePdfPath(fileName: string, baseDir: string): string {
     if (!isSafePdfFileName(fileName)) {
       throw new BadRequestException({
         code: 'INVALID_PDF_FILENAME',
@@ -101,10 +121,8 @@ export class ECollectionService {
       });
     }
     const cleanName = path.basename(fileName.trim());
-    const resolved = path.resolve(this.collectionDir, cleanName);
-    const dirWithSep = this.collectionDir.endsWith(path.sep)
-      ? this.collectionDir
-      : `${this.collectionDir}${path.sep}`;
+    const resolved = path.resolve(baseDir, cleanName);
+    const dirWithSep = baseDir.endsWith(path.sep) ? baseDir : `${baseDir}${path.sep}`;
 
     if (!resolved.startsWith(dirWithSep)) {
       throw new BadRequestException({
@@ -116,13 +134,65 @@ export class ECollectionService {
     return resolved;
   }
 
-  async listCollectionPdfs(userId: string): Promise<ListECollectionResponse> {
-    await fs.mkdir(this.collectionDir, { recursive: true });
-    const entries = await fs.readdir(this.collectionDir, { withFileTypes: true });
-    const pdfNames = entries
+  private findReadablePdfPath(
+    userId: string,
+    fileName: string,
+    userRole?: 'USER' | 'ADMIN',
+  ): string | null {
+    const userDir = this.getUserCollectionDir(userId);
+    const userPath = this.resolveSafePdfPath(fileName, userDir);
+    if (existsSync(userPath)) {
+      return userPath;
+    }
+
+    if (userRole === 'ADMIN') {
+      const adminPath = this.resolveSafePdfPath(fileName, this.collectionDir);
+      if (existsSync(adminPath)) {
+        return adminPath;
+      }
+    }
+
+    return null;
+  }
+
+  private async readPdfNamesInDir(dirPath: string): Promise<string[]> {
+    if (!existsSync(dirPath)) return [];
+    const entries = await fs.readdir(dirPath, { withFileTypes: true });
+    return entries
       .filter((entry) => entry.isFile() && isSafePdfFileName(entry.name))
       .map((entry) => entry.name)
       .sort((a, b) => a.localeCompare(b, undefined, { sensitivity: 'base' }));
+  }
+
+  async listCollectionPdfs(
+    userId: string,
+    userRole?: 'USER' | 'ADMIN',
+  ): Promise<ListECollectionResponse> {
+    const userDir = this.getUserCollectionDir(userId);
+    await fs.mkdir(userDir, { recursive: true });
+
+    const userPdfNames = await this.readPdfNamesInDir(userDir);
+    const adminPdfNames =
+      userRole === 'ADMIN' ? await this.readPdfNamesInDir(this.collectionDir) : [];
+
+    const pdfCandidates: Array<{ fileName: string; fullPath: string }> = [];
+    const seen = new Set<string>();
+
+    for (const fileName of userPdfNames) {
+      seen.add(fileName.toLowerCase());
+      pdfCandidates.push({
+        fileName,
+        fullPath: this.resolveSafePdfPath(fileName, userDir),
+      });
+    }
+    for (const fileName of adminPdfNames) {
+      if (!seen.has(fileName.toLowerCase())) {
+        pdfCandidates.push({
+          fileName,
+          fullPath: this.resolveSafePdfPath(fileName, this.collectionDir),
+        });
+      }
+    }
 
     const userBooksByFile = new Map<
       string,
@@ -138,7 +208,7 @@ export class ECollectionService {
       }
     >();
 
-    if (this.prisma.isDatabaseConfigured() && pdfNames.length > 0) {
+    if (this.prisma.isDatabaseConfigured() && pdfCandidates.length > 0) {
       const books = await this.prisma.book.findMany({
         where: { userId, isDeleted: false },
         orderBy: { createdAt: 'desc' },
@@ -173,8 +243,7 @@ export class ECollectionService {
     }
 
     const items: ECollectionBookItem[] = [];
-    for (const fileName of pdfNames) {
-      const fullPath = this.resolveSafePdfPath(fileName);
+    for (const { fileName, fullPath } of pdfCandidates) {
       const stat = await fs.stat(fullPath).catch(() => null);
       if (!stat || !stat.isFile()) continue;
 
@@ -201,7 +270,7 @@ export class ECollectionService {
     }
 
     return {
-      folderPath: this.collectionDir,
+      folderPath: userDir,
       totalCount: items.length,
       items,
     };
@@ -254,8 +323,9 @@ export class ECollectionService {
       });
     }
 
-    await fs.mkdir(this.collectionDir, { recursive: true });
-    const destination = this.resolveSafePdfPath(finalFileName);
+    const userDir = this.getUserCollectionDir(userId);
+    await fs.mkdir(userDir, { recursive: true });
+    const destination = this.resolveSafePdfPath(finalFileName, userDir);
     await fs.writeFile(destination, file.buffer);
 
     const list = await this.listCollectionPdfs(userId);
@@ -289,13 +359,13 @@ export class ECollectionService {
     userId: string,
     fileName: string,
     input: ParseCollectionPdfInput,
+    userRole?: 'USER' | 'ADMIN',
   ): Promise<ParseECollectionResponse> {
-    const fullPath = this.resolveSafePdfPath(fileName);
-    const exists = existsSync(fullPath);
-    if (!exists) {
+    const fullPath = this.findReadablePdfPath(userId, fileName, userRole);
+    if (!fullPath) {
       throw new NotFoundException({
         code: 'COLLECTION_PDF_NOT_FOUND',
-        message: `PDF "${fileName}" was not found in the E-Collection folder.`,
+        message: `PDF "${fileName}" was not found in your E-Collection folder.`,
       });
     }
 
@@ -321,37 +391,87 @@ export class ECollectionService {
       });
     }
 
-    if (!input.forceReparse && this.prisma.isDatabaseConfigured()) {
-      const existing = await this.prisma.book.findFirst({
-        where: {
-          userId,
-          isDeleted: false,
-          fileName: { equals: path.basename(fullPath), mode: 'insensitive' },
-          processingStatus: 'READY',
-        },
-        orderBy: { createdAt: 'desc' },
-        select: {
-          id: true,
-          title: true,
-          language: true,
-          _count: { select: { textSegments: true } },
-        },
-      });
+    const safeFileName = path.basename(fullPath);
+    const existing = this.prisma.isDatabaseConfigured()
+      ? await this.prisma.book.findFirst({
+          where: {
+            userId,
+            isDeleted: false,
+            fileName: { equals: safeFileName, mode: 'insensitive' },
+          },
+          orderBy: { createdAt: 'desc' },
+          select: {
+            id: true,
+            title: true,
+            language: true,
+            processingStatus: true,
+            _count: { select: { textSegments: true } },
+          },
+        })
+      : null;
 
-      if (existing && existing._count.textSegments > 0) {
+    if (existing) {
+      if (
+        !input.forceReparse &&
+        existing.processingStatus === 'READY' &&
+        existing._count.textSegments > 0
+      ) {
         return {
           alreadyParsed: true,
           bookId: existing.id,
           jobId: null,
           status: 'completed',
-          fileName: path.basename(fullPath),
+          fileName: safeFileName,
           title: existing.title,
           language: existing.language,
         };
       }
+
+      if (!input.forceReparse && existing.processingStatus === 'PROCESSING') {
+        const runningJob = await this.prisma.processingJob?.findFirst?.({
+          where: {
+            userId,
+            bookId: existing.id,
+            jobType: 'DOCUMENT_PARSING',
+            status: 'RUNNING',
+          },
+          orderBy: { createdAt: 'desc' },
+          select: { externalJobId: true },
+        });
+        if (runningJob?.externalJobId) {
+          return {
+            alreadyParsed: false,
+            bookId: existing.id,
+            jobId: runningJob.externalJobId,
+            status: 'processing',
+            fileName: safeFileName,
+            title: existing.title,
+            language: existing.language,
+          };
+        }
+      }
+
+      const job = await this.docAiService.submitBookForParsing(
+        userId,
+        existing.id,
+        input.language,
+        {
+          contentType: input.contentType,
+          digitalText: input.digitalText,
+        },
+      );
+
+      return {
+        alreadyParsed: false,
+        bookId: existing.id,
+        jobId: job.jobId,
+        status: job.status,
+        fileName: safeFileName,
+        title: existing.title,
+        language: job.language,
+      };
     }
 
-    const safeFileName = path.basename(fullPath);
     const uploadedBook = await this.booksService.uploadBookFile(
       userId,
       {
@@ -371,6 +491,10 @@ export class ECollectionService {
       userId,
       uploadedBook.id,
       input.language,
+      {
+        contentType: input.contentType,
+        digitalText: input.digitalText,
+      },
     );
 
     return {
@@ -384,12 +508,16 @@ export class ECollectionService {
     };
   }
 
-  async streamCollectionPdf(fileName: string): Promise<StreamableFile> {
-    const fullPath = this.resolveSafePdfPath(fileName);
-    if (!existsSync(fullPath)) {
+  async streamCollectionPdf(
+    userId: string,
+    fileName: string,
+    userRole?: 'USER' | 'ADMIN',
+  ): Promise<StreamableFile> {
+    const fullPath = this.findReadablePdfPath(userId, fileName, userRole);
+    if (!fullPath) {
       throw new NotFoundException({
         code: 'COLLECTION_PDF_NOT_FOUND',
-        message: `PDF "${fileName}" was not found in the E-Collection folder.`,
+        message: `PDF "${fileName}" was not found in your E-Collection folder.`,
       });
     }
 

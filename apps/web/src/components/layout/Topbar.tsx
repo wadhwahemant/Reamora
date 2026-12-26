@@ -1,6 +1,7 @@
 "use client";
 
-import { Menu, Moon, Sun } from "lucide-react";
+import { Bell, Menu, Moon, Sun } from "lucide-react";
+import { toast } from "sonner";
 import { SearchBar } from "@/components/shared/SearchBar";
 import { UserMenu } from "@/components/shared/UserMenu";
 import { buttonVariants } from "@/components/ui/button";
@@ -36,17 +37,20 @@ export function Topbar({
   userAvatarUrl,
 }: TopbarProps) {
   return (
-    <header className="flex h-14 w-full items-center gap-4 px-5 sm:px-8 lg:px-12">
+    <header className="relative z-20 flex h-14 w-full items-center gap-4 px-5 sm:px-8 lg:px-10">
       {/* Mobile / Tablet menu trigger */}
       <div className="lg:hidden">
         <Sheet open={mobileMenuOpen} onOpenChange={onMobileMenuOpenChange}>
           <SheetTrigger
             aria-label="Open navigation menu"
-            className={cn(buttonVariants({ variant: "ghost", size: "icon" }), "h-9 w-9 text-foreground")}
+            className={cn(
+              buttonVariants({ variant: "ghost", size: "icon" }),
+              "h-9 w-9 text-foreground"
+            )}
           >
             <Menu className="h-5 w-5" strokeWidth={1.75} />
           </SheetTrigger>
-          <SheetContent side="left" className="w-[220px] p-0">
+          <SheetContent side="left" className="w-[224px] border-r-0 p-0">
             <SheetTitle className="sr-only">Navigation Menu</SheetTitle>
             <SidebarContent
               activeItemId={activeItemId}
@@ -62,26 +66,33 @@ export function Topbar({
         </Sheet>
       </div>
 
-      {/* Subtle left hairline rule matching reference */}
-      <div className="hidden flex-1 border-b border-border/80 sm:block" />
+      {/* Subtle left hairline */}
+      <div className="hidden flex-1 border-b border-border/60 sm:block" />
 
       {/* Right utility controls */}
-      <div className="ml-auto flex items-center gap-3 sm:gap-4">
+      <div className="ml-auto flex items-center gap-2.5 sm:gap-3">
         <SearchBar value={searchQuery} onChange={onSearchChange} />
-
-        <div className="hidden h-5 w-px bg-border sm:block" aria-hidden="true" />
 
         <button
           type="button"
           onClick={onToggleTheme}
           aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-foreground/80 transition-colors hover:bg-muted hover:text-foreground"
+          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/70 bg-card/75 text-foreground/80 backdrop-blur-sm transition-colors hover:bg-card hover:text-foreground"
         >
           {isDark ? (
-            <Sun className="h-[18px] w-[18px]" strokeWidth={1.75} />
+            <Sun className="h-[17px] w-[17px]" strokeWidth={1.75} />
           ) : (
-            <Moon className="h-[18px] w-[18px]" strokeWidth={1.75} />
+            <Moon className="h-[17px] w-[17px]" strokeWidth={1.75} />
           )}
+        </button>
+
+        <button
+          type="button"
+          aria-label="Notifications"
+          onClick={() => toast.message("Your library and reading progress are up to date.")}
+          className="hidden h-9 w-9 items-center justify-center rounded-full border border-border/70 bg-card/75 text-foreground/80 backdrop-blur-sm transition-colors hover:bg-card hover:text-foreground sm:inline-flex"
+        >
+          <Bell className="h-[17px] w-[17px]" strokeWidth={1.75} />
         </button>
 
         <UserMenu name={userName} email={userEmail} avatarUrl={userAvatarUrl} />

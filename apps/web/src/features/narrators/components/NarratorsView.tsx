@@ -7,7 +7,6 @@ import { GenreFilter } from "@/components/shared/GenreFilter";
 import { services } from "@/services";
 import { useSettingsStore } from "@/stores";
 import {
-  getNarratorProfileById,
   NARRATOR_FILTER_OPTIONS,
   NARRATORS_MOCK,
   type NarratorProfile,
@@ -37,14 +36,48 @@ export function NarratorsView() {
       .listNarrators()
       .then((remote) => {
         if (!active || remote.length === 0) return;
-        const mapped: NarratorProfile[] = remote.map((r) => {
-          const base = getNarratorProfileById(r.id);
+        const mapped: NarratorProfile[] = remote.map((r, idx) => {
+          const matched = NARRATORS_MOCK.find(
+            (n) => n.id === r.id || n.sarvamSpeaker === r.providerVoiceId
+          );
+          if (matched) {
+            return {
+              ...matched,
+              id: r.id,
+              dbId: r.id,
+              name: r.name,
+              description: r.description || matched.description,
+              sarvamSpeaker: r.providerVoiceId,
+              languageCode: r.language,
+            };
+          }
+          const desc = (r.description || "").toLowerCase();
+          const category: NarratorProfile["category"] = desc.includes("suspense") || desc.includes("dramatic")
+            ? "Dramatic"
+            : desc.includes("energetic") || desc.includes("upbeat")
+              ? "Energetic"
+              : desc.includes("documentary") || desc.includes("authoritative")
+                ? "Professional"
+                : desc.includes("warm") || desc.includes("romance")
+                  ? "Warm"
+                  : "Calm";
+          const femalePortraits = ["/images/narrators/aarohi.svg", "/images/narrators/meera.svg", "/images/narrators/diya.svg"];
+          const malePortraits = ["/images/narrators/rohan.svg", "/images/narrators/devendra.svg", "/images/narrators/arjun.svg"];
+          const pool = (r.genderLabel || "").toLowerCase() === "male" ? malePortraits : femalePortraits;
           return {
-            ...base,
             id: r.id,
             dbId: r.id,
             name: r.name,
-            description: r.description || base.description,
+            description: r.description || "Expressive Bulbul v4 audiobook narrator.",
+            portraitUrl: pool[idx % pool.length],
+            tags: [category, r.language],
+            category,
+            sarvamSpeaker: r.providerVoiceId,
+            languageCode: r.language,
+            sampleLine:
+              r.language === "hi-IN"
+                ? "रीमोरा में आपका स्वागत है। अपनी हर किताब को जीवंत आवाज़ के साथ सुनें।"
+                : "Welcome to Reamora. Turn any book into a living audiobook with warm human voices.",
           };
         });
         setNarrators(mapped);
@@ -157,14 +190,19 @@ export function NarratorsView() {
 
   return (
     <AppShell searchQuery={searchQuery} onSearchChange={setSearchQuery}>
-      <div className="space-y-5 pt-1">
-        <section className="space-y-0.5">
-          <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[34px]">
-            Meet the Voices
-          </h1>
-          <p className="font-serif text-base italic text-primary sm:text-[18px]">
-            Find your perfect narrator.
-          </p>
+      <div className="space-y-6 pt-1">
+        <section className="relative overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-br from-card/90 via-card/75 to-primary/10 p-6 backdrop-blur-md shadow-[0_12px_36px_rgba(24,13,34,0.06)]">
+          <div className="space-y-1">
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+              Storytelling Voices
+            </p>
+            <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[36px]">
+              Meet the Voices
+            </h1>
+            <p className="font-serif text-base italic text-muted-foreground sm:text-[18px]">
+              Find your perfect narrator.
+            </p>
+          </div>
         </section>
 
         <GenreFilter

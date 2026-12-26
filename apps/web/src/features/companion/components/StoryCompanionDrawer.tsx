@@ -2,6 +2,9 @@
 
 import {
   AlertCircle,
+  BookOpen,
+  FileText,
+  Languages,
   Loader2,
   Pause,
   RotateCcw,
@@ -18,7 +21,10 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import type { BookNarrationSegment } from "@/lib/book-parser";
 import { cn } from "@/lib/utils";
-import type { CompanionContextScope } from "@/services/rest/companion.rest";
+import type {
+  CompanionContextScope,
+  ReaderHelpAction,
+} from "@/services/rest/companion.rest";
 import { useStoryCompanion } from "../hooks/use-story-companion";
 
 interface StoryCompanionDrawerProps {
@@ -59,6 +65,8 @@ export function StoryCompanionDrawer({
   currentSegmentIndex,
 }: StoryCompanionDrawerProps) {
   const [input, setInput] = useState("");
+  const [defineWordOpen, setDefineWordOpen] = useState(false);
+  const [wordToDefine, setWordToDefine] = useState("");
 
   const {
     messages,
@@ -74,6 +82,7 @@ export function StoryCompanionDrawer({
     playingMessageId,
     loadingAudioMessageId,
     sendQuestion,
+    triggerReaderHelp,
     speakMessage,
     retryLast,
     selectContextScope,
@@ -111,6 +120,24 @@ export function StoryCompanionDrawer({
     const q = input;
     setInput("");
     void sendQuestion(q, true);
+  };
+
+  const handleReaderHelp = (action: ReaderHelpAction) => {
+    if (isStreaming) return;
+    if (action === "DEFINE_WORD") {
+      setDefineWordOpen((prev) => !prev);
+      return;
+    }
+    void triggerReaderHelp(action);
+  };
+
+  const handleDefineWordSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const cleaned = wordToDefine.trim();
+    if (!cleaned || isStreaming) return;
+    setWordToDefine("");
+    setDefineWordOpen(false);
+    void triggerReaderHelp("DEFINE_WORD", cleaned);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -237,6 +264,66 @@ export function StoryCompanionDrawer({
                   Use Full Book
                 </button>
               </div>
+            )}
+          </div>
+
+          {/* Reader Help Actions */}
+          <div className="mt-2.5 space-y-2 border-t border-border/60 pt-2.5">
+            <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Reader help">
+              <button
+                type="button"
+                disabled={isStreaming}
+                onClick={() => handleReaderHelp("DEFINE_WORD")}
+                className={cn(
+                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50",
+                  defineWordOpen
+                    ? "border-primary bg-secondary text-foreground"
+                    : "border-border bg-background text-foreground hover:bg-muted"
+                )}
+              >
+                <Languages className="h-3 w-3 text-primary" />
+                <span>Define Word</span>
+              </button>
+              <button
+                type="button"
+                disabled={isStreaming}
+                onClick={() => handleReaderHelp("EXPLAIN_PARAGRAPH")}
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+              >
+                <FileText className="h-3 w-3 text-primary" />
+                <span>Explain Paragraph</span>
+              </button>
+              <button
+                type="button"
+                disabled={isStreaming}
+                onClick={() => handleReaderHelp("SUMMARIZE_CHAPTER")}
+                className="inline-flex items-center gap-1 rounded-full border border-border bg-background px-2.5 py-1 text-[11px] font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50"
+              >
+                <BookOpen className="h-3 w-3 text-primary" />
+                <span>Summarize Chapter</span>
+              </button>
+            </div>
+
+            {defineWordOpen && (
+              <form onSubmit={handleDefineWordSubmit} className="flex items-center gap-1.5">
+                <input
+                  type="text"
+                  value={wordToDefine}
+                  onChange={(e) => setWordToDefine(e.target.value)}
+                  placeholder="Enter a word or phrase from this passage..."
+                  disabled={isStreaming}
+                  aria-label="Word or phrase to define"
+                  className="h-8 flex-1 rounded-lg border border-border bg-background px-2.5 text-xs text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                />
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={!wordToDefine.trim() || isStreaming}
+                  className="h-8 rounded-lg bg-primary px-3 text-xs text-primary-foreground hover:bg-primary/90"
+                >
+                  Define
+                </Button>
+              </form>
             )}
           </div>
         </div>

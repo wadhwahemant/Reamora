@@ -8,6 +8,7 @@ import { services } from "@/services";
 import type {
   ApiSpoilerShieldInfo,
   CompanionContextScope,
+  ReaderHelpAction,
 } from "@/services/rest/companion.rest";
 import {
   type StoredCompanionMessage,
@@ -37,6 +38,11 @@ export function useStoryCompanion({
   const [streamingContent, setStreamingContent] = useState("");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [lastFailedQuestion, setLastFailedQuestion] = useState<string | null>(null);
+  const [lastFailedHelp, setLastFailedHelp] = useState<{
+    helpAction?: ReaderHelpAction;
+    targetText?: string;
+    scopeOverride?: CompanionContextScope;
+  } | null>(null);
   const [spoilerMeta, setSpoilerMeta] = useState<ApiSpoilerShieldInfo | null>(null);
   const [contextScope, setContextScope] = useState<CompanionContextScope>("AUTO");
   const [playingMessageId, setPlayingMessageId] = useState<string | null>(null);
@@ -185,7 +191,11 @@ export function useStoryCompanion({
       rawQuestion: string,
       appendUserMessage = true,
       scopeOverride?: CompanionContextScope,
-      forceConversationId?: string
+      forceConversationId?: string,
+      helpOptions?: {
+        helpAction?: ReaderHelpAction;
+        targetText?: string;
+      }
     ) => {
       const question = rawQuestion.trim();
       if (!question || isStreaming) return;
@@ -196,6 +206,7 @@ export function useStoryCompanion({
 
       setErrorMessage(null);
       setLastFailedQuestion(null);
+      setLastFailedHelp(null);
       setIsStreaming(true);
       setStreamingContent("");
 
@@ -239,6 +250,8 @@ export function useStoryCompanion({
           inputType: "TEXT",
           responseMode: companionVoiceEnabled ? "VOICE" : "TEXT",
           contextScope: effectiveScope,
+          helpAction: helpOptions?.helpAction,
+          targetText: helpOptions?.targetText,
           narratorId: companionVoiceProfile.dbId,
           currentSegmentId: currentSegUuid,
           signal: controller.signal,
@@ -273,6 +286,15 @@ export function useStoryCompanion({
         const msg = err instanceof Error ? err.message : "Failed to reach Story Companion.";
         setErrorMessage(msg);
         setLastFailedQuestion(question);
+        setLastFailedHelp(
+          helpOptions?.helpAction
+            ? {
+                helpAction: helpOptions.helpAction,
+                targetText: helpOptions.targetText,
+                scopeOverride,
+              }
+            : null
+        );
         toast.error(msg);
       } finally {
         setIsStreaming(false);
@@ -297,9 +319,63 @@ export function useStoryCompanion({
 
   const retryLast = useCallback(() => {
     if (lastFailedQuestion) {
-      void sendQuestion(lastFailedQuestion, false);
+      void sendQuestion(
+        lastFailedQuestion,
+        false,
+        lastFailedHelp?.scopeOverride,
+        undefined,
+        lastFailedHelp?.helpAction
+          ? {
+              helpAction: lastFailedHelp.helpAction,
+              targetText: lastFailedHelp.targetText,
+            }
+          : undefined
+      );
     }
-  }, [lastFailedQuestion, sendQuestion]);
+  }, [lastFailedQuestion, lastFailedHelp, sendQuestion]);
+
+  const triggerReaderHelp = useCallback(
+    async (action: ReaderHelpAction, wordOrPhrase?: string) => {
+      const activeSegment = segments[currentSegmentIndex];
+      const sectionLabel = activeSegment?.sectionTitle || "this chapter";
+
+      if (action === "DEFINE_WORD") {
+        const cleanWord = wordOrPhrase?.trim();
+        if (!cleanWord) return;
+        await sendQuestion(
+          `Define "${cleanWord}" in the context of this passage.`,
+          true,
+          "CURRENT_PASSAGE",
+          undefined,
+          { helpAction: "DEFINE_WORD", targetText: cleanWord }
+        );
+        return;
+      }
+
+      if (action === "EXPLAIN_PARAGRAPH") {
+        await sendQuestion(
+          "Explain this paragraph clearly in context.",
+          true,
+          "CURRENT_PASSAGE",
+          undefined,
+          {
+            helpAction: "EXPLAIN_PARAGRAPH",
+            targetText: activeSegment?.text,
+          }
+        );
+        return;
+      }
+
+      await sendQuestion(
+        `Summarize ${sectionLabel} up to my current reading progress.`,
+        true,
+        "READ_SUMMARY",
+        undefined,
+        { helpAction: "SUMMARIZE_CHAPTER" }
+      );
+    },
+    [segments, currentSegmentIndex, sendQuestion]
+  );
 
   const setSpoilerProtection = useCallback(
     async (enableProtection: boolean) => {
@@ -419,6 +495,7 @@ export function useStoryCompanion({
     playingMessageId,
     loadingAudioMessageId,
     sendQuestion,
+    triggerReaderHelp,
     speakMessage,
     retryLast,
     selectContextScope: (scope: CompanionContextScope) => void selectContextScope(scope),

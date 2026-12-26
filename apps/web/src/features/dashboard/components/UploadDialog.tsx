@@ -17,11 +17,16 @@ import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
 import { ROUTES } from "@/constants";
 import { parseMarkdownToBookSegments } from "@/lib/book-parser";
+import { buildFallbackBookCoverDataUrl } from "@/lib/book-cover";
 import { formatFileSize } from "@/lib/formatters";
 import {
+  type DocumentOcrMode,
   pollUntilParsed,
+  uploadAndProcessTextBook,
   uploadAndSubmitPdfForParsing,
 } from "@/services/document-ai.service";
+import { services } from "@/services";
+import type { InspectBookMetadataResult } from "@/services/rest/library.rest";
 import { useLibraryStore } from "@/stores";
 import {
   DOCUMENT_AI_LANGUAGES,
@@ -50,6 +55,7 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
   const [title, setTitle] = useState("");
   const [author, setAuthor] = useState("");
   const [language, setLanguage] = useState<DocumentAiLanguage>("en-IN");
+  const [ocrMode, setOcrMode] = useState<DocumentOcrMode>("auto");
   const [phase, setPhase] = useState<DialogPhase>("idle");
   const [jobStatus, setJobStatus] = useState<DocumentAiJobStatus | null>(null);
   const [progress, setProgress] = useState(0);
@@ -57,14 +63,21 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
   const [parsedResult, setParsedResult] = useState<DocumentAiParsedResult | null>(null);
   const [createdBookId, setCreatedBookId] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
+  const [isInspecting, setIsInspecting] = useState(false);
+  const [inspectMeta, setInspectMeta] = useState<InspectBookMetadataResult | null>(null);
+  const [inspectWarning, setInspectWarning] = useState<string | null>(null);
+  const inspectAbortRef = useRef<AbortController | null>(null);
 
   const resetForm = () => {
     abortRef.current?.abort();
     abortRef.current = null;
+    inspectAbortRef.current?.abort();
+    inspectAbortRef.current = null;
     setSelectedFile(null);
     setTitle("");
     setAuthor("");
     setLanguage("en-IN");
+    setOcrMode("auto");
     setPhase("idle");
     setJobStatus(null);
     setProgress(0);
@@ -72,6 +85,9 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
     setParsedResult(null);
     setCreatedBookId(null);
     setIsDragging(false);
+    setIsInspecting(false);
+    setInspectMeta(null);
+    setInspectWarning(null);
   };
 
   const handleClose = (nextOpen: boolean) => {
@@ -84,32 +100,120 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
   const acceptFile = (file: File) => {
     setErrorMessage(null);
     setParsedResult(null);
+    setInspectMeta(null);
+    setInspectWarning(null);
     setPhase("idle");
 
-    if (!file.name.toLowerCase().endsWith(".pdf")) {
-      const msg = "Only PDF files (.pdf) are supported.";
+    const lowerName = file.name.toLowerCase();
+    const baseMime = (file.type || "").split(";")[0].trim().toLowerCase();
+    const isPdf = lowerName.endsWith(".pdf");
+    const isEpub = lowerName.endsWith(".epub");
+    const isTxt = lowerName.endsWith(".txt");
+
+    if (!isPdf && !isEpub && !isTxt) {
+      const msg = "Only PDF (.pdf), EPUB (.epub), and TXT (.txt) files are supported.";
+      setErrorMessage(msg);
+      toast.error(msg);
+      return;
+    }
+
+    if (
+      (isPdf &&
+        baseMime &&
+        baseMime !== "application/pdf" &&
+        baseMime !== "application/x-pdf" &&
+        baseMime !== "application/octet-stream") ||
+      (isEpub &&
+        baseMime &&
+        baseMime !== "application/epub+zip" &&
+        baseMime !== "application/zip" &&
+        baseMime !== "application/x-zip-compressed" &&
+        baseMime !== "application/octet-stream") ||
+      (isTxt &&
+        baseMime &&
+        baseMime !== "text/plain" &&
+        baseMime !== "application/octet-stream")
+    ) {
+      const msg = `Unsupported file type (${file.type}) for ${file.name}.`;
       setErrorMessage(msg);
       toast.error(msg);
       return;
     }
 
     if (file.size <= 0) {
-      const msg = "The selected PDF file is empty.";
+      const msg = "The selected file is empty.";
       setErrorMessage(msg);
       toast.error(msg);
       return;
     }
 
     if (file.size > MAX_FILE_BYTES) {
-      const msg = "File exceeds Sarvam Document AI's 100 MiB limit.";
+      const msg = "File exceeds the 100 MiB upload limit.";
       setErrorMessage(msg);
       toast.error(msg);
       return;
     }
 
     setSelectedFile(file);
-    if (!title) {
-      setTitle(file.name.replace(/\.pdf$/i, "").replace(/[-_]+/g, " "));
+    setTitle("");
+    setAuthor("");
+
+    inspectAbortRef.current?.abort();
+    const inspectController = new AbortController();
+    inspectAbortRef.current = inspectController;
+
+    if (typeof services.library.inspectBookMetadata === "function") {
+      setIsInspecting(true);
+      void services.library
+        .inspectBookMetadata(file, inspectController.signal)
+        .then((meta) => {
+          if (inspectController.signal.aborted) return;
+          setInspectMeta(meta);
+          const fallbackName = file.name
+            .replace(/\.(pdf|epub|txt)$/i, "")
+            .replace(/[-_]+/g, " ")
+            .trim();
+          setTitle(meta.title || fallbackName);
+          if (meta.author) {
+            setAuthor(meta.author);
+          }
+          if (meta.language) {
+            const norm = meta.language.toLowerCase();
+            const matchedLang = DOCUMENT_AI_LANGUAGES.find(
+              (l) =>
+                l.value.toLowerCase() === norm ||
+                l.value.toLowerCase().startsWith(`${norm.split("-")[0]}-`)
+            );
+            if (matchedLang) {
+              setLanguage(matchedLang.value);
+            }
+          }
+          if (!meta.title) {
+            setInspectWarning(
+              "Embedded title was not found in this file. You can edit the title and author below."
+            );
+          }
+        })
+        .catch((err) => {
+          if (err instanceof DOMException && err.name === "AbortError") return;
+          const msg =
+            err instanceof Error ? err.message : "Could not inspect the selected book file.";
+          setSelectedFile(null);
+          setErrorMessage(msg);
+          toast.error(msg);
+        })
+        .finally(() => {
+          if (!inspectController.signal.aborted) {
+            setIsInspecting(false);
+          }
+        });
+    } else {
+      setTitle(
+        file.name
+          .replace(/\.(pdf|epub|txt)$/i, "")
+          .replace(/[-_]+/g, " ")
+          .trim()
+      );
     }
   };
 
@@ -127,9 +231,11 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
 
   const handleStartParsing = async () => {
     if (!selectedFile) {
-      setErrorMessage("Please select a PDF file (up to 20 pages) to parse.");
+      setErrorMessage("Please select a PDF, EPUB, or TXT file to upload.");
       return;
     }
+
+    const isPdfFile = selectedFile.name.toLowerCase().endsWith(".pdf");
 
     abortRef.current?.abort();
     const controller = new AbortController();
@@ -142,44 +248,81 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
     setParsedResult(null);
 
     try {
-      const submitRes = await uploadAndSubmitPdfForParsing({
-        file: selectedFile,
-        title: title.trim() || undefined,
-        author: author.trim() || undefined,
-        language,
-      });
-      setPhase("polling");
-      setJobStatus(submitRes.status);
-      setProgress(35);
+      let result: DocumentAiParsedResult & {
+        bookId: string;
+        author?: string | null;
+        coverUrl?: string | null;
+      };
+      let uploadedCoverUrl: string | null = null;
+      let uploadedAuthor: string | null = null;
 
-      const result = await pollUntilParsed(
-        submitRes.jobId,
-        submitRes.bookId,
-        (statusUpdate) => {
-          setJobStatus(statusUpdate.status);
-          if (typeof statusUpdate.progressPercentage === "number") {
-            setProgress(Math.max(35, Math.min(95, statusUpdate.progressPercentage)));
-          } else if (
-            statusUpdate.totalPages &&
-            statusUpdate.processedPages !== undefined &&
-            statusUpdate.totalPages > 0
-          ) {
-            const pct = Math.round((statusUpdate.processedPages / statusUpdate.totalPages) * 60) + 35;
-            setProgress(Math.min(95, pct));
-          } else if (statusUpdate.status === "running" || statusUpdate.status === "processing") {
-            setProgress((prev) => Math.min(90, prev + 10));
-          }
-        },
-        controller.signal
-      );
+      if (isPdfFile) {
+        const submitRes = await uploadAndSubmitPdfForParsing({
+          file: selectedFile,
+          title: title.trim() || undefined,
+          author: author.trim() || undefined,
+          language,
+          ocrMode,
+        });
+        uploadedCoverUrl = submitRes.coverUrl;
+        uploadedAuthor = submitRes.author;
+        setPhase("polling");
+        setJobStatus(submitRes.status);
+        setProgress(35);
+
+        result = await pollUntilParsed(
+          submitRes.jobId,
+          submitRes.bookId,
+          (statusUpdate) => {
+            setJobStatus(statusUpdate.status);
+            if (typeof statusUpdate.progressPercentage === "number") {
+              setProgress(Math.max(35, Math.min(95, statusUpdate.progressPercentage)));
+            } else if (
+              statusUpdate.totalPages &&
+              statusUpdate.processedPages !== undefined &&
+              statusUpdate.totalPages > 0
+            ) {
+              const pct =
+                Math.round((statusUpdate.processedPages / statusUpdate.totalPages) * 60) + 35;
+              setProgress(Math.min(95, pct));
+            } else if (statusUpdate.status === "running" || statusUpdate.status === "processing") {
+              setProgress((prev) => Math.min(90, prev + 10));
+            }
+          },
+          controller.signal
+        );
+      } else {
+        setProgress(45);
+        const textRes = await uploadAndProcessTextBook({
+          file: selectedFile,
+          title: title.trim() || undefined,
+          author: author.trim() || undefined,
+          language,
+        });
+        uploadedCoverUrl = textRes.coverUrl;
+        uploadedAuthor = textRes.author;
+        result = textRes;
+      }
 
       setProgress(100);
       setPhase("done");
       setJobStatus(result.status);
       setParsedResult(result);
 
-      const resolvedTitle = title.trim() || result.title || selectedFile.name.replace(/\.pdf$/i, "");
-      const resolvedAuthor = author.trim() || "Uploaded PDF";
+      const resolvedTitle =
+        title.trim() ||
+        result.title ||
+        selectedFile.name.replace(/\.(pdf|epub|txt)$/i, "");
+      const resolvedAuthor = author.trim() || result.author || uploadedAuthor || "";
+      const formatLabel = selectedFile.name.toLowerCase().endsWith(".epub")
+        ? "EPUB"
+        : selectedFile.name.toLowerCase().endsWith(".txt")
+          ? "TXT"
+          : "PDF";
+      const resolvedCoverUrl =
+        uploadedCoverUrl ||
+        inspectMeta?.coverDataUrl ||
+        buildFallbackBookCoverDataUrl(resolvedTitle, resolvedAuthor, formatLabel);
       const bookId = result.bookId;
       const segments = parseMarkdownToBookSegments(result.markdown, resolvedTitle);
 
@@ -203,7 +346,7 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
         title: resolvedTitle,
         author: resolvedAuthor,
         progressPercentage: 0,
-        coverUrl: "/images/covers/atomic-habits.svg",
+        coverUrl: resolvedCoverUrl,
         chapterLabel: segments[0]?.sectionTitle || "Chapter 1",
       });
 
@@ -232,8 +375,8 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
         <DialogHeader>
           <DialogTitle className="font-serif text-2xl font-medium">Upload a Book</DialogTitle>
           <DialogDescription className="text-muted-foreground">
-            Upload a PDF (up to 20 pages, max 100 MiB) to extract structured text using Sarvam
-            Document AI.
+            Upload a PDF (up to 20 pages), EPUB, or TXT file (max 100 MiB) to extract structured
+            chapters and readable passages.
           </DialogDescription>
         </DialogHeader>
 
@@ -255,7 +398,7 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
               >
                 <input
                   type="file"
-                  accept=".pdf,application/pdf"
+                  accept=".pdf,.epub,.txt,application/pdf,application/epub+zip,text/plain"
                   onChange={handleFileChange}
                   disabled={isProcessing}
                   className="sr-only"
@@ -272,14 +415,57 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
                   <>
                     <CloudUpload className="h-7 w-7 text-muted-foreground" strokeWidth={1.6} />
                     <p className="text-sm font-medium text-foreground">
-                      Drop a PDF here, or click to browse
+                      Drop a PDF, EPUB, or TXT here, or click to browse
                     </p>
                     <p className="text-xs text-muted-foreground">
-                      PDF only · Up to 20 pages · Max 100 MiB
+                      PDF (up to 20 pages), EPUB, or TXT · Max 100 MiB
                     </p>
                   </>
                 )}
               </label>
+
+              {isInspecting && (
+                <div className="flex items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-xs text-muted-foreground">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
+                  <span>Extracting embedded book metadata and cover thumbnail...</span>
+                </div>
+              )}
+
+              {!isInspecting && inspectMeta && (
+                <div className="flex items-center gap-3 rounded-xl border border-border bg-background/70 p-2.5">
+                  {inspectMeta.coverDataUrl && (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={inspectMeta.coverDataUrl}
+                      alt={title || selectedFile?.name || "Book cover preview"}
+                      className="h-20 w-14 shrink-0 rounded-md border border-border object-cover shadow-sm"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex items-center gap-1.5">
+                      <span className="rounded bg-primary/10 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                        {inspectMeta.format}
+                      </span>
+                      <span className="text-[11px] text-muted-foreground">
+                        {inspectMeta.coverSource === "embedded"
+                          ? "Embedded cover extracted"
+                          : "Generated editorial cover"}
+                      </span>
+                    </div>
+                    <p className="truncate text-sm font-medium text-foreground">
+                      {title || "Untitled Book"}
+                    </p>
+                    {author && (
+                      <p className="truncate text-xs text-muted-foreground">{author}</p>
+                    )}
+                    {inspectWarning && (
+                      <p className="text-[11px] text-amber-700 dark:text-amber-400">
+                        {inspectWarning}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                 <div className="space-y-1">
@@ -327,6 +513,27 @@ export function UploadDialog({ open, onOpenChange, onBookUploaded }: UploadDialo
                   </select>
                 </div>
               </div>
+
+              {(!selectedFile || selectedFile.name.toLowerCase().endsWith(".pdf")) && (
+                <div className="space-y-1">
+                  <label htmlFor="upload-book-ocr-mode" className="text-xs font-medium text-foreground">
+                    PDF &amp; OCR mode
+                  </label>
+                  <select
+                    id="upload-book-ocr-mode"
+                    value={ocrMode}
+                    onChange={(e) => setOcrMode(e.target.value as DocumentOcrMode)}
+                    disabled={isProcessing}
+                    className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <option value="auto">Auto-detect (Standard)</option>
+                    <option value="digital">Text-based PDF (Digital text)</option>
+                    <option value="scanned_printed">Scanned PDF (Printed OCR)</option>
+                    <option value="handwritten">Handwritten Document (OCR)</option>
+                    <option value="mixed">Mixed Printed &amp; Handwritten (OCR)</option>
+                  </select>
+                </div>
+              )}
             </>
           )}
 

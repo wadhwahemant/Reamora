@@ -5,10 +5,12 @@ import {
   Get,
   Header,
   Param,
+  Patch,
   Post,
   Query,
   StreamableFile,
   UploadedFile,
+  UseGuards,
   UseInterceptors,
 } from '@nestjs/common';
 import { FileInterceptor } from '@nestjs/platform-express';
@@ -17,7 +19,9 @@ import {
   CurrentUser,
 } from '../common/decorators/current-user.decorator.js';
 import { ResponseMessage } from '../common/decorators/response-message.decorator.js';
+import { Roles } from '../common/decorators/roles.decorator.js';
 import { SkipEnvelope } from '../common/decorators/skip-envelope.decorator.js';
+import { RolesGuard } from '../common/guards/roles.guard.js';
 import type { SignedDownloadResult, SignedUploadResult } from '../storage/storage.service.js';
 import {
   audioSegmentIdParamSchema,
@@ -27,12 +31,17 @@ import {
   createBookSchema,
   type DirectUploadBookBody,
   directUploadBookBodySchema,
+  type InspectBookMetadataResponse,
   type ListBooksQuery,
   listBooksQuerySchema,
   type ListBooksResponse,
   MAX_BOOK_PDF_BYTES,
   type RequestBookUploadUrlInput,
   requestBookUploadUrlSchema,
+  type UpdateBookAccessTierInput,
+  updateBookAccessTierSchema,
+  type UpdateBookMetadataInput,
+  updateBookMetadataSchema,
 } from './books.schemas.js';
 import { BooksService, type UploadedBookFile } from './books.service.js';
 
@@ -47,6 +56,19 @@ export class BooksController {
     @Body({ schema: requestBookUploadUrlSchema }) body: RequestBookUploadUrlInput,
   ): Promise<SignedUploadResult & { bookId: string }> {
     return this.booksService.requestUploadUrl(user.id, body);
+  }
+
+  @Post('inspect')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: MAX_BOOK_PDF_BYTES },
+    }),
+  )
+  @ResponseMessage('Book metadata extracted successfully')
+  inspectBook(
+    @UploadedFile() file: UploadedBookFile | undefined,
+  ): InspectBookMetadataResponse {
+    return this.booksService.inspectBookUpload(file);
   }
 
   @Post('upload')
@@ -119,6 +141,27 @@ export class BooksController {
     @Param('bookId', { schema: bookIdParamSchema }) bookId: string,
   ): Promise<BookResponse> {
     return this.booksService.getBook(user.id, bookId);
+  }
+
+  @Patch(':bookId')
+  @ResponseMessage('Book metadata updated successfully')
+  updateBookMetadata(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('bookId', { schema: bookIdParamSchema }) bookId: string,
+    @Body({ schema: updateBookMetadataSchema }) body: UpdateBookMetadataInput,
+  ): Promise<BookResponse> {
+    return this.booksService.updateBookMetadata(user.id, bookId, body);
+  }
+
+  @Patch(':bookId/access-tier')
+  @UseGuards(RolesGuard)
+  @Roles('ADMIN')
+  @ResponseMessage('Book access tier updated successfully')
+  updateBookAccessTier(
+    @Param('bookId', { schema: bookIdParamSchema }) bookId: string,
+    @Body({ schema: updateBookAccessTierSchema }) body: UpdateBookAccessTierInput,
+  ): Promise<BookResponse> {
+    return this.booksService.updateBookAccessTier(bookId, body.accessTier);
   }
 
   @Delete(':bookId')

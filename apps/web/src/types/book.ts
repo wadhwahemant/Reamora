@@ -27,6 +27,7 @@ export interface Book {
   estimatedDurationSeconds: number;
   processingStatus: BookProcessingStatus;
   processingError: string | null;
+  accessTier?: "FREE" | "PREMIUM";
   categories: string[];
   createdAt: string;
   updatedAt: string;

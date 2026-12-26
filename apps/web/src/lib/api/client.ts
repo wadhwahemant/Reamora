@@ -1,4 +1,5 @@
-import { getSupabaseAccessToken } from "@/lib/supabase/client";
+import { getSupabaseAccessToken, getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useAuthStore } from "@/stores/auth.store";
 
 export class ApiError extends Error {
   public readonly status: number;
@@ -35,6 +36,66 @@ export interface ApiFetchOptions {
   headers?: Record<string, string>;
   signal?: AbortSignal;
   token?: string | null;
+  skipAuthRefresh?: boolean;
+}
+
+const AUTH_ENDPOINTS_WITHOUT_REFRESH = new Set([
+  "/auth/login",
+  "/auth/signup",
+  "/auth/logout",
+  "/auth/refresh",
+  "/auth/me",
+  "/auth/google/session",
+]);
+
+let activeRefreshPromise: Promise<string | null> | null = null;
+
+async function attemptSessionRefresh(): Promise<string | null> {
+  if (activeRefreshPromise) {
+    return activeRefreshPromise;
+  }
+
+  activeRefreshPromise = (async () => {
+    try {
+      const supabase = getSupabaseBrowserClient();
+      if (supabase) {
+        const { data, error } = await supabase.auth.refreshSession();
+        if (!error && data.session?.access_token) {
+          return data.session.access_token;
+        }
+      }
+
+      const refreshRes = await fetch(`${getApiBaseUrl()}/auth/refresh`, {
+        method: "POST",
+        credentials: "include",
+        cache: "no-store",
+      });
+      if (!refreshRes.ok) {
+        return null;
+      }
+
+      const payload = (await refreshRes.json().catch(() => null)) as ApiEnvelope<{
+        session?: { accessToken?: string; refreshToken?: string };
+      }> | null;
+      const accessToken = payload?.data?.session?.accessToken ?? null;
+      const refreshToken = payload?.data?.session?.refreshToken ?? null;
+
+      if (supabase && accessToken && refreshToken) {
+        await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+      }
+
+      return accessToken;
+    } catch {
+      return null;
+    } finally {
+      activeRefreshPromise = null;
+    }
+  })();
+
+  return activeRefreshPromise;
 }
 
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
@@ -67,6 +128,22 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     credentials: "include",
     cache: "no-store",
   });
+
+  if (
+    response.status === 401 &&
+    !options.skipAuthRefresh &&
+    !AUTH_ENDPOINTS_WITHOUT_REFRESH.has(normalizedPath)
+  ) {
+    const refreshedToken = await attemptSessionRefresh();
+    if (refreshedToken) {
+      return apiFetch<T>(path, {
+        ...options,
+        token: refreshedToken,
+        skipAuthRefresh: true,
+      });
+    }
+    useAuthStore.getState().clearAuth();
+  }
 
   const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
 

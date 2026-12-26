@@ -6,6 +6,7 @@ export const ROUTES = {
   SIGNUP: "/signup",
   AUTH_CALLBACK: "/auth/callback",
   FORGOT_PASSWORD: "/forgot-password",
+  RESET_PASSWORD: "/reset-password",
   ONBOARDING: "/onboarding",
   APP_HOME: "/home",
   EXPLORE: "/explore",

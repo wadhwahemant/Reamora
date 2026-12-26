@@ -13,6 +13,7 @@ import type { Playlist } from "@/stores";
 
 interface PlaylistCardProps {
   playlist: Playlist;
+  canManage?: boolean;
   onPlay: (playlist: Playlist) => void;
   onRename: (playlist: Playlist) => void;
   onToggleFavourite: (playlistId: string) => void;
@@ -21,6 +22,7 @@ interface PlaylistCardProps {
 
 export function PlaylistCard({
   playlist,
+  canManage = true,
   onPlay,
   onRename,
   onToggleFavourite,
@@ -38,6 +40,19 @@ export function PlaylistCard({
           />
         </Link>
 
+        <div className="pointer-events-none absolute left-2.5 top-2.5 flex flex-wrap gap-1">
+          {playlist.isAdminCurated && (
+            <span className="rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+              Curated
+            </span>
+          )}
+          {playlist.accessTier === "PREMIUM" && (
+            <span className="rounded-full bg-primary/90 px-2 py-0.5 text-[10px] font-medium text-primary-foreground backdrop-blur-xs">
+              PREMIUM
+            </span>
+          )}
+        </div>
+
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={`More options for ${playlist.name}`}
@@ -46,10 +61,12 @@ export function PlaylistCard({
             <MoreHorizontal className="h-4 w-4" />
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44 bg-card">
-            <DropdownMenuItem onClick={() => onRename(playlist)} className="cursor-pointer">
-              <Pencil className="mr-2 h-3.5 w-3.5" />
-              <span>Rename</span>
-            </DropdownMenuItem>
+            {canManage && (
+              <DropdownMenuItem onClick={() => onRename(playlist)} className="cursor-pointer">
+                <Pencil className="mr-2 h-3.5 w-3.5" />
+                <span>Edit</span>
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem
               onClick={() => onToggleFavourite(playlist.id)}
               className="cursor-pointer"
@@ -57,14 +74,18 @@ export function PlaylistCard({
               <Heart className="mr-2 h-3.5 w-3.5" />
               <span>{playlist.isFavourite ? "Unfavourite" : "Favourite"}</span>
             </DropdownMenuItem>
-            <DropdownMenuSeparator />
-            <DropdownMenuItem
-              onClick={() => onDelete(playlist)}
-              className="cursor-pointer text-destructive focus:text-destructive"
-            >
-              <Trash2 className="mr-2 h-3.5 w-3.5" />
-              <span>Delete</span>
-            </DropdownMenuItem>
+            {canManage && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem
+                  onClick={() => onDelete(playlist)}
+                  className="cursor-pointer text-destructive focus:text-destructive"
+                >
+                  <Trash2 className="mr-2 h-3.5 w-3.5" />
+                  <span>Delete</span>
+                </DropdownMenuItem>
+              </>
+            )}
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
@@ -76,7 +97,8 @@ export function PlaylistCard({
           </h3>
           <p className="truncate text-[12px] text-muted-foreground">
             {playlist.bookIds.length} {playlist.bookIds.length === 1 ? "book" : "books"} •{" "}
-            {playlist.totalDurationLabel}
+            {playlist.visibility === "PUBLIC" ? "Public" : "Private"}
+            {playlist.accessTier === "PREMIUM" ? " • Premium" : ""}
           </p>
         </Link>
 

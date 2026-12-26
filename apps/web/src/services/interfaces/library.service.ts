@@ -39,6 +39,8 @@ export interface ParseECollectionInput {
   title?: string;
   author?: string;
   forceReparse?: boolean;
+  contentType?: "printed" | "handwritten" | "mixed";
+  digitalText?: boolean;
 }
 
 export interface ParseECollectionResult {

@@ -42,6 +42,7 @@ export type UserPreferenceMinAggregateOutputType = {
   companionPersonality: string | null
   companionMode: $Enums.CompanionMode | null
   companionVoiceEnabled: boolean | null
+  narratorChattiness: $Enums.NarratorChattiness | null
   spoilerMode: $Enums.SpoilerMode | null
   language: string | null
   theme: string | null
@@ -57,6 +58,7 @@ export type UserPreferenceMaxAggregateOutputType = {
   companionPersonality: string | null
   companionMode: $Enums.CompanionMode | null
   companionVoiceEnabled: boolean | null
+  narratorChattiness: $Enums.NarratorChattiness | null
   spoilerMode: $Enums.SpoilerMode | null
   language: string | null
   theme: string | null
@@ -72,6 +74,7 @@ export type UserPreferenceCountAggregateOutputType = {
   companionPersonality: number
   companionMode: number
   companionVoiceEnabled: number
+  narratorChattiness: number
   spoilerMode: number
   language: number
   theme: number
@@ -97,6 +100,7 @@ export type UserPreferenceMinAggregateInputType = {
   companionPersonality?: true
   companionMode?: true
   companionVoiceEnabled?: true
+  narratorChattiness?: true
   spoilerMode?: true
   language?: true
   theme?: true
@@ -112,6 +116,7 @@ export type UserPreferenceMaxAggregateInputType = {
   companionPersonality?: true
   companionMode?: true
   companionVoiceEnabled?: true
+  narratorChattiness?: true
   spoilerMode?: true
   language?: true
   theme?: true
@@ -127,6 +132,7 @@ export type UserPreferenceCountAggregateInputType = {
   companionPersonality?: true
   companionMode?: true
   companionVoiceEnabled?: true
+  narratorChattiness?: true
   spoilerMode?: true
   language?: true
   theme?: true
@@ -229,6 +235,7 @@ export type UserPreferenceGroupByOutputType = {
   companionPersonality: string
   companionMode: $Enums.CompanionMode
   companionVoiceEnabled: boolean
+  narratorChattiness: $Enums.NarratorChattiness
   spoilerMode: $Enums.SpoilerMode
   language: string
   theme: string
@@ -267,6 +274,7 @@ export type UserPreferenceWhereInput = {
   companionPersonality?: Prisma.StringFilter<"UserPreference"> | string
   companionMode?: Prisma.EnumCompanionModeFilter<"UserPreference"> | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolFilter<"UserPreference"> | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessFilter<"UserPreference"> | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeFilter<"UserPreference"> | $Enums.SpoilerMode
   language?: Prisma.StringFilter<"UserPreference"> | string
   theme?: Prisma.StringFilter<"UserPreference"> | string
@@ -284,6 +292,7 @@ export type UserPreferenceOrderByWithRelationInput = {
   companionPersonality?: Prisma.SortOrder
   companionMode?: Prisma.SortOrder
   companionVoiceEnabled?: Prisma.SortOrder
+  narratorChattiness?: Prisma.SortOrder
   spoilerMode?: Prisma.SortOrder
   language?: Prisma.SortOrder
   theme?: Prisma.SortOrder
@@ -304,6 +313,7 @@ export type UserPreferenceWhereUniqueInput = Prisma.AtLeast<{
   companionPersonality?: Prisma.StringFilter<"UserPreference"> | string
   companionMode?: Prisma.EnumCompanionModeFilter<"UserPreference"> | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolFilter<"UserPreference"> | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessFilter<"UserPreference"> | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeFilter<"UserPreference"> | $Enums.SpoilerMode
   language?: Prisma.StringFilter<"UserPreference"> | string
   theme?: Prisma.StringFilter<"UserPreference"> | string
@@ -321,6 +331,7 @@ export type UserPreferenceOrderByWithAggregationInput = {
   companionPersonality?: Prisma.SortOrder
   companionMode?: Prisma.SortOrder
   companionVoiceEnabled?: Prisma.SortOrder
+  narratorChattiness?: Prisma.SortOrder
   spoilerMode?: Prisma.SortOrder
   language?: Prisma.SortOrder
   theme?: Prisma.SortOrder
@@ -344,6 +355,7 @@ export type UserPreferenceScalarWhereWithAggregatesInput = {
   companionPersonality?: Prisma.StringWithAggregatesFilter<"UserPreference"> | string
   companionMode?: Prisma.EnumCompanionModeWithAggregatesFilter<"UserPreference"> | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolWithAggregatesFilter<"UserPreference"> | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessWithAggregatesFilter<"UserPreference"> | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeWithAggregatesFilter<"UserPreference"> | $Enums.SpoilerMode
   language?: Prisma.StringWithAggregatesFilter<"UserPreference"> | string
   theme?: Prisma.StringWithAggregatesFilter<"UserPreference"> | string
@@ -357,6 +369,7 @@ export type UserPreferenceCreateInput = {
   companionPersonality?: string
   companionMode?: $Enums.CompanionMode
   companionVoiceEnabled?: boolean
+  narratorChattiness?: $Enums.NarratorChattiness
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
@@ -374,6 +387,7 @@ export type UserPreferenceUncheckedCreateInput = {
   companionPersonality?: string
   companionMode?: $Enums.CompanionMode
   companionVoiceEnabled?: boolean
+  narratorChattiness?: $Enums.NarratorChattiness
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
@@ -387,6 +401,7 @@ export type UserPreferenceUpdateInput = {
   companionPersonality?: Prisma.StringFieldUpdateOperationsInput | string
   companionMode?: Prisma.EnumCompanionModeFieldUpdateOperationsInput | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessFieldUpdateOperationsInput | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
@@ -404,6 +419,7 @@ export type UserPreferenceUncheckedUpdateInput = {
   companionPersonality?: Prisma.StringFieldUpdateOperationsInput | string
   companionMode?: Prisma.EnumCompanionModeFieldUpdateOperationsInput | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessFieldUpdateOperationsInput | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
@@ -419,6 +435,7 @@ export type UserPreferenceCreateManyInput = {
   companionPersonality?: string
   companionMode?: $Enums.CompanionMode
   companionVoiceEnabled?: boolean
+  narratorChattiness?: $Enums.NarratorChattiness
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
@@ -432,6 +449,7 @@ export type UserPreferenceUpdateManyMutationInput = {
   companionPersonality?: Prisma.StringFieldUpdateOperationsInput | string
   companionMode?: Prisma.EnumCompanionModeFieldUpdateOperationsInput | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessFieldUpdateOperationsInput | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
@@ -447,6 +465,7 @@ export type UserPreferenceUncheckedUpdateManyInput = {
   companionPersonality?: Prisma.StringFieldUpdateOperationsInput | string
   companionMode?: Prisma.EnumCompanionModeFieldUpdateOperationsInput | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessFieldUpdateOperationsInput | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
@@ -467,6 +486,7 @@ export type UserPreferenceCountOrderByAggregateInput = {
   companionPersonality?: Prisma.SortOrder
   companionMode?: Prisma.SortOrder
   companionVoiceEnabled?: Prisma.SortOrder
+  narratorChattiness?: Prisma.SortOrder
   spoilerMode?: Prisma.SortOrder
   language?: Prisma.SortOrder
   theme?: Prisma.SortOrder
@@ -486,6 +506,7 @@ export type UserPreferenceMaxOrderByAggregateInput = {
   companionPersonality?: Prisma.SortOrder
   companionMode?: Prisma.SortOrder
   companionVoiceEnabled?: Prisma.SortOrder
+  narratorChattiness?: Prisma.SortOrder
   spoilerMode?: Prisma.SortOrder
   language?: Prisma.SortOrder
   theme?: Prisma.SortOrder
@@ -501,6 +522,7 @@ export type UserPreferenceMinOrderByAggregateInput = {
   companionPersonality?: Prisma.SortOrder
   companionMode?: Prisma.SortOrder
   companionVoiceEnabled?: Prisma.SortOrder
+  narratorChattiness?: Prisma.SortOrder
   spoilerMode?: Prisma.SortOrder
   language?: Prisma.SortOrder
   theme?: Prisma.SortOrder
@@ -570,6 +592,10 @@ export type BoolFieldUpdateOperationsInput = {
   set?: boolean
 }
 
+export type EnumNarratorChattinessFieldUpdateOperationsInput = {
+  set?: $Enums.NarratorChattiness
+}
+
 export type EnumSpoilerModeFieldUpdateOperationsInput = {
   set?: $Enums.SpoilerMode
 }
@@ -622,6 +648,7 @@ export type UserPreferenceCreateWithoutUserInput = {
   companionPersonality?: string
   companionMode?: $Enums.CompanionMode
   companionVoiceEnabled?: boolean
+  narratorChattiness?: $Enums.NarratorChattiness
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
@@ -637,6 +664,7 @@ export type UserPreferenceUncheckedCreateWithoutUserInput = {
   companionPersonality?: string
   companionMode?: $Enums.CompanionMode
   companionVoiceEnabled?: boolean
+  narratorChattiness?: $Enums.NarratorChattiness
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
@@ -666,6 +694,7 @@ export type UserPreferenceUpdateWithoutUserInput = {
   companionPersonality?: Prisma.StringFieldUpdateOperationsInput | string
   companionMode?: Prisma.EnumCompanionModeFieldUpdateOperationsInput | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessFieldUpdateOperationsInput | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
@@ -681,6 +710,7 @@ export type UserPreferenceUncheckedUpdateWithoutUserInput = {
   companionPersonality?: Prisma.StringFieldUpdateOperationsInput | string
   companionMode?: Prisma.EnumCompanionModeFieldUpdateOperationsInput | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessFieldUpdateOperationsInput | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
@@ -694,6 +724,7 @@ export type UserPreferenceCreateWithoutNarratorInput = {
   companionPersonality?: string
   companionMode?: $Enums.CompanionMode
   companionVoiceEnabled?: boolean
+  narratorChattiness?: $Enums.NarratorChattiness
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
@@ -709,6 +740,7 @@ export type UserPreferenceUncheckedCreateWithoutNarratorInput = {
   companionPersonality?: string
   companionMode?: $Enums.CompanionMode
   companionVoiceEnabled?: boolean
+  narratorChattiness?: $Enums.NarratorChattiness
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
@@ -753,6 +785,7 @@ export type UserPreferenceScalarWhereInput = {
   companionPersonality?: Prisma.StringFilter<"UserPreference"> | string
   companionMode?: Prisma.EnumCompanionModeFilter<"UserPreference"> | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolFilter<"UserPreference"> | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessFilter<"UserPreference"> | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeFilter<"UserPreference"> | $Enums.SpoilerMode
   language?: Prisma.StringFilter<"UserPreference"> | string
   theme?: Prisma.StringFilter<"UserPreference"> | string
@@ -767,6 +800,7 @@ export type UserPreferenceCreateManyNarratorInput = {
   companionPersonality?: string
   companionMode?: $Enums.CompanionMode
   companionVoiceEnabled?: boolean
+  narratorChattiness?: $Enums.NarratorChattiness
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
@@ -780,6 +814,7 @@ export type UserPreferenceUpdateWithoutNarratorInput = {
   companionPersonality?: Prisma.StringFieldUpdateOperationsInput | string
   companionMode?: Prisma.EnumCompanionModeFieldUpdateOperationsInput | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessFieldUpdateOperationsInput | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
@@ -795,6 +830,7 @@ export type UserPreferenceUncheckedUpdateWithoutNarratorInput = {
   companionPersonality?: Prisma.StringFieldUpdateOperationsInput | string
   companionMode?: Prisma.EnumCompanionModeFieldUpdateOperationsInput | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessFieldUpdateOperationsInput | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
@@ -809,6 +845,7 @@ export type UserPreferenceUncheckedUpdateManyWithoutNarratorInput = {
   companionPersonality?: Prisma.StringFieldUpdateOperationsInput | string
   companionMode?: Prisma.EnumCompanionModeFieldUpdateOperationsInput | $Enums.CompanionMode
   companionVoiceEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  narratorChattiness?: Prisma.EnumNarratorChattinessFieldUpdateOperationsInput | $Enums.NarratorChattiness
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
@@ -826,6 +863,7 @@ export type UserPreferenceSelect<ExtArgs extends runtime.Types.Extensions.Intern
   companionPersonality?: boolean
   companionMode?: boolean
   companionVoiceEnabled?: boolean
+  narratorChattiness?: boolean
   spoilerMode?: boolean
   language?: boolean
   theme?: boolean
@@ -843,6 +881,7 @@ export type UserPreferenceSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   companionPersonality?: boolean
   companionMode?: boolean
   companionVoiceEnabled?: boolean
+  narratorChattiness?: boolean
   spoilerMode?: boolean
   language?: boolean
   theme?: boolean
@@ -860,6 +899,7 @@ export type UserPreferenceSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   companionPersonality?: boolean
   companionMode?: boolean
   companionVoiceEnabled?: boolean
+  narratorChattiness?: boolean
   spoilerMode?: boolean
   language?: boolean
   theme?: boolean
@@ -877,6 +917,7 @@ export type UserPreferenceSelectScalar = {
   companionPersonality?: boolean
   companionMode?: boolean
   companionVoiceEnabled?: boolean
+  narratorChattiness?: boolean
   spoilerMode?: boolean
   language?: boolean
   theme?: boolean
@@ -884,7 +925,7 @@ export type UserPreferenceSelectScalar = {
   updatedAt?: boolean
 }
 
-export type UserPreferenceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "narrationSpeed" | "narratorId" | "companionPersonality" | "companionMode" | "companionVoiceEnabled" | "spoilerMode" | "language" | "theme" | "createdAt" | "updatedAt", ExtArgs["result"]["userPreference"]>
+export type UserPreferenceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "narrationSpeed" | "narratorId" | "companionPersonality" | "companionMode" | "companionVoiceEnabled" | "narratorChattiness" | "spoilerMode" | "language" | "theme" | "createdAt" | "updatedAt", ExtArgs["result"]["userPreference"]>
 export type UserPreferenceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   narrator?: boolean | Prisma.UserPreference$narratorArgs<ExtArgs>
@@ -912,6 +953,7 @@ export type $UserPreferencePayload<ExtArgs extends runtime.Types.Extensions.Inte
     companionPersonality: string
     companionMode: $Enums.CompanionMode
     companionVoiceEnabled: boolean
+    narratorChattiness: $Enums.NarratorChattiness
     spoilerMode: $Enums.SpoilerMode
     language: string
     theme: string
@@ -1349,6 +1391,7 @@ export interface UserPreferenceFieldRefs {
   readonly companionPersonality: Prisma.FieldRef<"UserPreference", 'String'>
   readonly companionMode: Prisma.FieldRef<"UserPreference", 'CompanionMode'>
   readonly companionVoiceEnabled: Prisma.FieldRef<"UserPreference", 'Boolean'>
+  readonly narratorChattiness: Prisma.FieldRef<"UserPreference", 'NarratorChattiness'>
   readonly spoilerMode: Prisma.FieldRef<"UserPreference", 'SpoilerMode'>
   readonly language: Prisma.FieldRef<"UserPreference", 'String'>
   readonly theme: Prisma.FieldRef<"UserPreference", 'String'>

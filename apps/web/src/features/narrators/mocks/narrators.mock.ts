@@ -6,14 +6,8 @@ export interface NarratorProfile {
   portraitUrl: string;
   tags: string[];
   category: "Calm" | "Energetic" | "Dramatic" | "Warm" | "Professional";
-  sarvamSpeaker:
-    | "simran_en_customer"
-    | "shubh_enhi_ads"
-    | "kavya_hi_conversational"
-    | "shubh_enhi_companion"
-    | "shubh_enhi_banking"
-    | "ishita_hi_devotional";
-  languageCode: "en-IN" | "hi-IN";
+  sarvamSpeaker: string;
+  languageCode: string;
   sampleLine: string;
 }
 

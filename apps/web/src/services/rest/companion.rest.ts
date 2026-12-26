@@ -1,4 +1,5 @@
 import { apiFetch, apiStreamRequest } from "@/lib/api/client";
+import { isDevPreviewSession } from "@/lib/dev-preview-session";
 import { getNarratorProfileById, resolveNarratorUuid } from "@/features/narrators/mocks/narrators.mock";
 import type {
   CompanionConversation,
@@ -9,6 +10,14 @@ import type {
   ICompanionService,
   SendCompanionMessageInput,
 } from "../interfaces/companion.service";
+
+export type ReaderHelpAction =
+  | "DEFINE_WORD"
+  | "EXPLAIN_PARAGRAPH"
+  | "SUMMARIZE_CHAPTER";
+
+export type CompanionInteractionMode = "COMPANION" | "NARRATOR_ASK";
+export type ChattinessLevel = "NONE" | "MEDIUM" | "MORE";
 
 interface ApiConversationResponse {
   id: string;
@@ -133,6 +142,9 @@ function mapMessage(msg: ApiCompanionMessageResponse): CompanionMessage & {
 
 export class CompanionRestService implements ICompanionService {
   async listConversations(bookId: string): Promise<CompanionConversation[]> {
+    if (isDevPreviewSession()) {
+      return [];
+    }
     return apiFetch<ApiConversationResponse[]>(
       `/books/${encodeURIComponent(bookId)}/conversations`
     );
@@ -142,6 +154,19 @@ export class CompanionRestService implements ICompanionService {
     bookId: string,
     input: { title?: string; spoilerPermission?: boolean } = {}
   ): Promise<CompanionConversation> {
+    if (isDevPreviewSession()) {
+      const now = new Date().toISOString();
+      return {
+        id: "00000000-0000-4000-8000-00000000c999",
+        bookId,
+        userId: "00000000-0000-4000-8000-0000000000d1",
+        title: input.title ?? "Story Companion (Preview)",
+        companionMode: "BALANCED",
+        spoilerPermission: input.spoilerPermission ?? false,
+        createdAt: now,
+        updatedAt: now,
+      };
+    }
     return apiFetch<ApiConversationResponse>(
       `/books/${encodeURIComponent(bookId)}/conversations`,
       {
@@ -155,6 +180,7 @@ export class CompanionRestService implements ICompanionService {
   }
 
   async deleteConversation(conversationId: string): Promise<void> {
+    if (isDevPreviewSession()) return;
     await apiFetch(`/conversations/${encodeURIComponent(conversationId)}`, {
       method: "DELETE",
     });
@@ -163,6 +189,9 @@ export class CompanionRestService implements ICompanionService {
   async getMessages(conversationId: string): Promise<
     Array<CompanionMessage & { audioUrl?: string | null; audioStreamUrl?: string | null }>
   > {
+    if (isDevPreviewSession()) {
+      return [];
+    }
     const rows = await apiFetch<ApiCompanionMessageResponse[]>(
       `/conversations/${encodeURIComponent(conversationId)}/messages`
     );
@@ -182,6 +211,10 @@ export class CompanionRestService implements ICompanionService {
     input: SendCompanionMessageInput & {
       responseMode?: "TEXT" | "VOICE";
       contextScope?: CompanionContextScope;
+      interactionMode?: CompanionInteractionMode;
+      chattinessLevel?: ChattinessLevel;
+      helpAction?: ReaderHelpAction;
+      targetText?: string;
       narratorId?: string;
       currentSegmentId?: string;
     }
@@ -200,6 +233,10 @@ export class CompanionRestService implements ICompanionService {
         inputType: input.inputType ?? "TEXT",
         responseMode: input.responseMode ?? "TEXT",
         ...(input.contextScope ? { contextScope: input.contextScope } : {}),
+        ...(input.interactionMode ? { interactionMode: input.interactionMode } : {}),
+        ...(input.chattinessLevel ? { chattinessLevel: input.chattinessLevel } : {}),
+        ...(input.helpAction ? { helpAction: input.helpAction } : {}),
+        ...(input.targetText ? { targetText: input.targetText } : {}),
         ...(input.narratorId ? { narratorId: resolveNarratorUuid(input.narratorId) } : {}),
         ...(input.currentSegmentId ? { currentSegmentId: input.currentSegmentId } : {}),
       },
@@ -217,6 +254,10 @@ export class CompanionRestService implements ICompanionService {
     inputType?: "TEXT" | "VOICE";
     responseMode?: "TEXT" | "VOICE";
     contextScope?: CompanionContextScope;
+    interactionMode?: CompanionInteractionMode;
+    chattinessLevel?: ChattinessLevel;
+    helpAction?: ReaderHelpAction;
+    targetText?: string;
     narratorId?: string;
     currentSegmentId?: string;
     signal?: AbortSignal;
@@ -226,6 +267,55 @@ export class CompanionRestService implements ICompanionService {
     userMessage: CompanionMessage & { audioUrl?: string | null };
     assistantMessage: CompanionMessage & { audioUrl?: string | null };
   }> {
+    if (isDevPreviewSession()) {
+      const now = new Date().toISOString();
+      const scope = params.contextScope ?? "AUTO";
+      const excerpt = params.targetText?.trim()
+        ? `"${params.targetText.slice(0, 140)}${params.targetText.length > 140 ? "..." : ""}"`
+        : "your current reading passage";
+      const replyText =
+        params.helpAction === "DEFINE_WORD"
+          ? `[Dev Preview] Definition preview for ${excerpt}: Sign in with live backend & Sarvam 105B credentials for full contextual definitions.`
+          : params.helpAction === "EXPLAIN_PARAGRAPH"
+            ? `[Dev Preview] Passage explanation preview for ${excerpt}: This sample preview confirms the Reader Help UI and spoiler boundary flow.`
+            : params.helpAction === "SUMMARIZE_CHAPTER"
+              ? `[Dev Preview] Chapter summary preview scoped to your current reading progress. Sign in for live Sarvam 105B chapter summaries.`
+              : `[Dev Preview] Sample Story Companion response for "${params.content.slice(0, 80)}". Live Sarvam 105B responses require backend authentication.`;
+
+      params.onMeta?.({
+        spoilerShield: {
+          active: scope !== "FULL_BOOK",
+          permittedMaxSegmentIndex: 0,
+          totalSegments: 1,
+          restrictedFutureContent: false,
+          effectiveScope: scope,
+          retrievalMode: "keyword",
+        },
+      });
+      params.onToken(replyText);
+
+      return {
+        userMessage: {
+          id: `preview-u-${Date.now()}`,
+          conversationId: params.conversationId,
+          role: "USER",
+          content: params.content,
+          inputType: params.inputType ?? "TEXT",
+          audioUrl: null,
+          createdAt: now,
+        },
+        assistantMessage: {
+          id: `preview-a-${Date.now()}`,
+          conversationId: params.conversationId,
+          role: "ASSISTANT",
+          content: replyText,
+          inputType: "TEXT",
+          audioUrl: null,
+          createdAt: now,
+        },
+      };
+    }
+
     const response = await apiStreamRequest(
       `/conversations/${encodeURIComponent(params.conversationId)}/messages/stream`,
       {
@@ -233,6 +323,10 @@ export class CompanionRestService implements ICompanionService {
         inputType: params.inputType ?? "TEXT",
         responseMode: params.responseMode ?? "TEXT",
         ...(params.contextScope ? { contextScope: params.contextScope } : {}),
+        ...(params.interactionMode ? { interactionMode: params.interactionMode } : {}),
+        ...(params.chattinessLevel ? { chattinessLevel: params.chattinessLevel } : {}),
+        ...(params.helpAction ? { helpAction: params.helpAction } : {}),
+        ...(params.targetText ? { targetText: params.targetText } : {}),
         ...(params.narratorId ? { narratorId: resolveNarratorUuid(params.narratorId) } : {}),
         ...(params.currentSegmentId ? { currentSegmentId: params.currentSegmentId } : {}),
       },
@@ -310,6 +404,19 @@ export class CompanionRestService implements ICompanionService {
     conversationId: string,
     spoilerPermission: boolean
   ): Promise<CompanionConversation> {
+    if (isDevPreviewSession()) {
+      const now = new Date().toISOString();
+      return {
+        id: conversationId,
+        bookId: "",
+        userId: "00000000-0000-4000-8000-0000000000d1",
+        title: "Story Companion (Preview)",
+        companionMode: "BALANCED",
+        spoilerPermission,
+        createdAt: now,
+        updatedAt: now,
+      };
+    }
     return apiFetch<ApiConversationResponse>(
       `/conversations/${encodeURIComponent(conversationId)}`,
       {
@@ -323,6 +430,40 @@ export class CompanionRestService implements ICompanionService {
    * Checks paid / authorised developer-team access for Interactive Voice Conversation Mode.
    */
   async getVoiceConversationAccess(): Promise<VoiceConversationAccessInfo> {
+    if (isDevPreviewSession()) {
+      return {
+        hasAccess: false,
+        accessRole: null,
+        planCode: null,
+        status: "DEV_PREVIEW",
+        expiresAt: null,
+        paymentsEnabled: false,
+        notice: "Dev Preview Mode: live voice requires backend authentication.",
+        plans: [
+          {
+            code: "MONTHLY_200_INR",
+            label: "Monthly",
+            priceInr: 200,
+            durationMonths: 1,
+            billingLabel: "₹200 / month",
+          },
+          {
+            code: "QUARTERLY_500_INR",
+            label: "Quarterly",
+            priceInr: 500,
+            durationMonths: 3,
+            billingLabel: "₹500 / 3 months",
+          },
+          {
+            code: "ANNUAL_2000_INR",
+            label: "Annual",
+            priceInr: 2000,
+            durationMonths: 12,
+            billingLabel: "₹2000 / year",
+          },
+        ],
+      };
+    }
     return apiFetch<VoiceConversationAccessInfo>("/speech/conversation/access");
   }
 
@@ -335,6 +476,11 @@ export class CompanionRestService implements ICompanionService {
     spoilerPermission?: boolean;
     languageCode?: string;
   }): Promise<VoiceConversationSessionStart> {
+    if (isDevPreviewSession()) {
+      throw new Error(
+        "Live Voice Mode requires backend authentication and Sarvam credentials (unavailable in Dev Preview)."
+      );
+    }
     return apiFetch<VoiceConversationSessionStart>("/speech/conversation/start", {
       method: "POST",
       body: params,
@@ -380,12 +526,48 @@ export class CompanionRestService implements ICompanionService {
   }
 
   /**
+   * Transcribes a recorded reader question via Sarvam Saaras (`POST /api/v1/speech/transcribe`).
+   */
+  async transcribeSpeech(
+    audioBlob: Blob,
+    options?: { languageCode?: string; fileName?: string; signal?: AbortSignal }
+  ): Promise<{
+    transcript: string;
+    language_code: string | null;
+    model: string;
+    mode: string;
+    request_id?: string | null;
+  }> {
+    if (isDevPreviewSession()) {
+      throw new Error(
+        "Voice transcription via Sarvam Saaras requires backend authentication (unavailable in Dev Preview)."
+      );
+    }
+
+    const formData = new FormData();
+    formData.append("file", audioBlob, options?.fileName ?? "narrator-question.webm");
+    formData.append("mode", "transcribe");
+    formData.append("language_code", options?.languageCode ?? "unknown");
+
+    return apiFetch("/speech/transcribe", {
+      method: "POST",
+      body: formData,
+      signal: options?.signal,
+    });
+  }
+
+  /**
    * Generates Bulbul TTS audio using the user's selected `companionVoiceId`.
    */
   async speakWithCompanionVoice(
     companionVoiceId: string,
     text: string
   ): Promise<{ audioUrl: string; narratorName: string }> {
+    if (isDevPreviewSession()) {
+      throw new Error(
+        "Live Sarvam companion voice requires backend authentication (unavailable in Dev Preview)."
+      );
+    }
     const profile = getNarratorProfileById(companionVoiceId);
     const trimmed = text.trim().slice(0, 595);
     const res = await apiFetch<{ audioUrl: string }>(

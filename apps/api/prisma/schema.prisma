@@ -69,6 +69,27 @@ enum ProcessingJobStatus {
   CANCELLED
 }
 
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum CollectionVisibility {
+  PRIVATE
+  PUBLIC
+}
+
+enum AccessTier {
+  FREE
+  PREMIUM
+}
+
+enum NarratorChattiness {
+  NONE
+  MEDIUM
+  MORE
+}
+
 model User {
   id           String   @id @db.Uuid
   email        String   @unique @db.VarChar(255)
@@ -76,18 +97,22 @@ model User {
   avatarUrl    String?  @map("avatar_url") @db.Text
   googleId     String?  @unique @map("google_id") @db.VarChar(255)
   authProvider String   @default("email") @map("auth_provider") @db.VarChar(32)
+  role         UserRole @default(USER)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
 
-  preferences      UserPreference?
-  books            Book[]
-  readingProgress  ReadingProgress[]
-  conversations    Conversation[]
-  userNarrators    UserNarrator[]
+  preferences             UserPreference?
+  books                   Book[]
+  readingProgress         ReadingProgress[]
+  conversations           Conversation[]
+  userNarrators           UserNarrator[]
   processingJobs          ProcessingJob[]
   aiGenerationLogs        AiGenerationLog[]
   voiceConversationAccess VoiceConversationAccess?
   voiceSessions           VoiceConversationSession[]
+  collections             Collection[]
+  favouriteCollections    CollectionFavourite[]
+  narratorReactions       NarratorReaction[]
 
   @@map("users")
 }
@@ -98,9 +123,10 @@ model UserPreference {
   narrationSpeed        Decimal       @default(1.0) @map("narration_speed") @db.Decimal(3, 2)
   narratorId            String?       @map("narrator_id") @db.Uuid
   companionPersonality  String        @default("Friendly & Curious") @map("companion_personality") @db.VarChar(100)
-  companionMode         CompanionMode @default(BALANCED) @map("companion_mode")
-  companionVoiceEnabled Boolean       @default(true) @map("companion_voice_enabled")
-  spoilerMode           SpoilerMode   @default(PREVENT) @map("spoiler_mode")
+  companionMode         CompanionMode      @default(BALANCED) @map("companion_mode")
+  companionVoiceEnabled Boolean            @default(true) @map("companion_voice_enabled")
+  narratorChattiness    NarratorChattiness @default(MEDIUM) @map("narrator_chattiness")
+  spoilerMode           SpoilerMode        @default(PREVENT) @map("spoiler_mode")
   language              String        @default("en-IN") @db.VarChar(32)
   theme                 String        @default("LIGHT") @db.VarChar(32)
   createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
@@ -128,6 +154,7 @@ model Book {
   totalPages       Int?                 @map("total_pages")
   processingStatus BookProcessingStatus @default(UPLOADED) @map("processing_status")
   processingError  String?              @map("processing_error") @db.Text
+  accessTier       AccessTier           @default(FREE) @map("access_tier")
   isDeleted        Boolean              @default(false) @map("is_deleted")
   createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -143,6 +170,8 @@ model Book {
   processingJobs   ProcessingJob[]
   aiGenerationLogs AiGenerationLog[]
   voiceSessions    VoiceConversationSession[]
+  collectionBooks  CollectionBook[]
+  narratorReactions NarratorReaction[]
 
   @@index([userId])
   @@index([processingStatus])
@@ -210,6 +239,7 @@ model TextSegment {
   bookEmbeddings    BookEmbedding[]
   companionContexts CompanionContext[]
   translations      Translation[]
+  narratorReactions NarratorReaction[]
 
   @@unique([bookId, segmentIndex])
   @@index([bookId])
@@ -230,9 +260,10 @@ model Narrator {
   isActive        Boolean  @default(true) @map("is_active")
   createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
 
-  userPreferences UserPreference[]
-  userNarrators   UserNarrator[]
-  audioSegments   AudioSegment[]
+  userPreferences   UserPreference[]
+  userNarrators     UserNarrator[]
+  audioSegments     AudioSegment[]
+  narratorReactions NarratorReaction[]
 
   @@unique([provider, providerVoiceId])
   @@map("narrators")
@@ -469,4 +500,86 @@ model VoiceConversationSession {
 
   @@index([userId, bookId, createdAt])
   @@map("voice_conversation_sessions")
+}
+
+model Collection {
+  id             String               @id @default(uuid()) @db.Uuid
+  ownerId        String               @map("owner_id") @db.Uuid
+  title          String               @db.VarChar(255)
+  description    String?              @db.Text
+  coverUrl       String?              @map("cover_url") @db.Text
+  visibility     CollectionVisibility @default(PRIVATE)
+  accessTier     AccessTier           @default(FREE) @map("access_tier")
+  isAdminCurated Boolean              @default(false) @map("is_admin_curated")
+  deletedAt      DateTime?            @map("deleted_at") @db.Timestamptz(6)
+  createdAt      DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  owner       User                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  books       CollectionBook[]
+  favouritedBy CollectionFavourite[]
+
+  @@index([ownerId])
+  @@index([visibility, isAdminCurated])
+  @@index([deletedAt])
+  @@map("collections")
+}
+
+model CollectionBook {
+  id           String   @id @default(uuid()) @db.Uuid
+  collectionId String   @map("collection_id") @db.Uuid
+  bookId       String   @map("book_id") @db.Uuid
+  position     Int      @default(0)
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+  book       Book       @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([collectionId, bookId])
+  @@index([collectionId, position])
+  @@index([bookId])
+  @@map("collection_books")
+}
+
+model CollectionFavourite {
+  userId       String   @map("user_id") @db.Uuid
+  collectionId String   @map("collection_id") @db.Uuid
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  collection Collection @relation(fields: [collectionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, collectionId])
+  @@index([userId])
+  @@map("collection_favourites")
+}
+
+model NarratorReaction {
+  id                       String                @id @default(uuid()) @db.Uuid
+  userId                   String                @map("user_id") @db.Uuid
+  bookId                   String                @map("book_id") @db.Uuid
+  textSegmentId            String                @map("text_segment_id") @db.Uuid
+  narratorId               String                @map("narrator_id") @db.Uuid
+  segmentIndex             Int                   @map("segment_index")
+  chattinessLevel          NarratorChattiness    @map("chattiness_level")
+  reactionType             String                @map("reaction_type") @db.VarChar(64)
+  importance               Decimal               @db.Decimal(4, 3)
+  reactionText             String                @map("reaction_text") @db.Text
+  emotion                  String                @default("neutral") @db.VarChar(32)
+  recommendedTiming        String                @default("after_segment") @map("recommended_timing") @db.VarChar(32)
+  permittedMaxSegmentIndex Int                   @map("permitted_max_segment_index")
+  audioStorageKey          String?               @map("audio_storage_key") @db.Text
+  generationStatus         AudioGenerationStatus @default(PENDING) @map("generation_status")
+  errorMessage             String?               @map("error_message") @db.Text
+  createdAt                DateTime              @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime              @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book        Book        @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  textSegment TextSegment @relation(fields: [textSegmentId], references: [id], onDelete: Cascade)
+  narrator    Narrator    @relation(fields: [narratorId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, textSegmentId, narratorId])
+  @@index([userId, bookId, segmentIndex])
+  @@map("narrator_reactions")
 }

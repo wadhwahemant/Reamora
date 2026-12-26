@@ -9,6 +9,10 @@ import {
   StreamableFile,
 } from '@nestjs/common';
 import type { Book, Prisma } from '../generated/prisma/client.js';
+import {
+  generateFallbackCoverSvg,
+  inspectBookFile,
+} from '../doc-ai/book-text-extractor.util.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import {
   type SignedDownloadResult,
@@ -19,9 +23,11 @@ import type {
   BookResponse,
   CreateBookInput,
   DirectUploadBookBody,
+  InspectBookMetadataResponse,
   ListBooksQuery,
   ListBooksResponse,
   RequestBookUploadUrlInput,
+  UpdateBookMetadataInput,
 } from './books.schemas.js';
 import { MAX_BOOK_PDF_BYTES } from './books.schemas.js';
 
@@ -32,7 +38,14 @@ export interface UploadedBookFile {
   buffer: Buffer;
 }
 
-function toBookResponse(row: Book): BookResponse {
+function resolveBookFormat(fileName: string): 'PDF' | 'EPUB' | 'TXT' {
+  const lower = fileName.toLowerCase();
+  if (lower.endsWith('.epub')) return 'EPUB';
+  if (lower.endsWith('.txt')) return 'TXT';
+  return 'PDF';
+}
+
+function toBookResponse(row: Book, resolvedCoverUrl?: string | null): BookResponse {
   return {
     id: row.id,
     userId: row.userId,
@@ -42,13 +55,15 @@ function toBookResponse(row: Book): BookResponse {
     isbn: row.isbn,
     publisher: row.publisher,
     language: row.language,
-    coverUrl: row.coverUrl,
+    coverUrl: resolvedCoverUrl !== undefined ? resolvedCoverUrl : row.coverUrl,
     originalFileKey: row.originalFileKey,
     fileName: row.fileName,
+    format: resolveBookFormat(row.fileName),
     fileSize: Number(row.fileSize),
     totalPages: row.totalPages,
     processingStatus: row.processingStatus,
     processingError: row.processingError,
+    accessTier: row.accessTier ?? 'FREE',
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
@@ -80,6 +95,152 @@ export class BooksService {
     };
   }
 
+  private validateAndResolveUploadFormat(file: UploadedBookFile | undefined): {
+    file: UploadedBookFile;
+    contentType: 'application/pdf' | 'application/epub+zip' | 'text/plain';
+    format: 'PDF' | 'EPUB' | 'TXT';
+  } {
+    if (!file) {
+      throw new BadRequestException({
+        code: 'MISSING_FILE',
+        message: 'A PDF, EPUB, or TXT file must be uploaded.',
+      });
+    }
+
+    if (file.size <= 0 || file.buffer.length <= 0) {
+      throw new BadRequestException({
+        code: 'EMPTY_FILE',
+        message: 'The uploaded file is empty.',
+      });
+    }
+
+    if (file.size > MAX_BOOK_PDF_BYTES) {
+      throw new BadRequestException({
+        code: 'FILE_TOO_LARGE',
+        message: 'Uploaded file exceeds the 100 MiB upload limit.',
+      });
+    }
+
+    const lowerName = file.originalname.toLowerCase();
+    const baseMime = (file.mimetype || '').split(';')[0].trim().toLowerCase();
+
+    if (lowerName.endsWith('.pdf')) {
+      const allowedPdfMimes = new Set([
+        '',
+        'application/pdf',
+        'application/x-pdf',
+        'application/octet-stream',
+      ]);
+      if (!allowedPdfMimes.has(baseMime)) {
+        throw new BadRequestException({
+          code: 'UNSUPPORTED_FILE_TYPE',
+          message: `File "${file.originalname}" was rejected because its MIME type (${file.mimetype}) is not a valid PDF.`,
+        });
+      }
+      if (file.buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
+        throw new BadRequestException({
+          code: 'INVALID_PDF',
+          message: 'Uploaded file does not have a valid PDF signature.',
+        });
+      }
+      return { file, contentType: 'application/pdf', format: 'PDF' };
+    }
+
+    if (lowerName.endsWith('.epub')) {
+      const allowedEpubMimes = new Set([
+        '',
+        'application/epub+zip',
+        'application/zip',
+        'application/x-zip-compressed',
+        'application/octet-stream',
+      ]);
+      if (!allowedEpubMimes.has(baseMime)) {
+        throw new BadRequestException({
+          code: 'UNSUPPORTED_FILE_TYPE',
+          message: `File "${file.originalname}" was rejected because its MIME type (${file.mimetype}) is not a valid EPUB.`,
+        });
+      }
+      if (file.buffer.length < 4 || file.buffer[0] !== 0x50 || file.buffer[1] !== 0x4b) {
+        throw new BadRequestException({
+          code: 'INVALID_EPUB',
+          message: 'Uploaded EPUB file does not have a valid ZIP/EPUB signature.',
+        });
+      }
+      return { file, contentType: 'application/epub+zip', format: 'EPUB' };
+    }
+
+    if (lowerName.endsWith('.txt')) {
+      const allowedTxtMimes = new Set([
+        '',
+        'text/plain',
+        'application/octet-stream',
+      ]);
+      if (!allowedTxtMimes.has(baseMime)) {
+        throw new BadRequestException({
+          code: 'UNSUPPORTED_FILE_TYPE',
+          message: `File "${file.originalname}" was rejected because its MIME type (${file.mimetype}) is not a valid TXT file.`,
+        });
+      }
+      return { file, contentType: 'text/plain', format: 'TXT' };
+    }
+
+    throw new BadRequestException({
+      code: 'UNSUPPORTED_FILE_TYPE',
+      message: 'Only PDF (.pdf), EPUB (.epub), and TXT (.txt) files are supported.',
+    });
+  }
+
+  inspectBookUpload(file: UploadedBookFile | undefined): InspectBookMetadataResponse {
+    const validated = this.validateAndResolveUploadFormat(file);
+    const inspected = inspectBookFile(validated.file.buffer, validated.file.originalname);
+
+    const previewTitle =
+      inspected.title ||
+      validated.file.originalname.replace(/\.(pdf|epub|txt)$/i, '').replace(/[-_]+/g, ' ').trim() ||
+      'Untitled Book';
+
+    const cover =
+      inspected.cover ??
+      generateFallbackCoverSvg({
+        title: previewTitle,
+        author: inspected.author,
+        format: inspected.format,
+      });
+
+    const coverDataUrl = `data:${cover.mimeType};base64,${cover.buffer.toString('base64')}`;
+
+    return {
+      format: inspected.format,
+      title: inspected.title,
+      author: inspected.author,
+      language: inspected.language,
+      publisher: inspected.publisher,
+      description: inspected.description,
+      pageCount: inspected.pageCount,
+      coverDataUrl,
+      coverSource: cover.source,
+      hasExtractableText: inspected.hasExtractableText,
+    };
+  }
+
+  private async resolveBookResponse(row: Book): Promise<BookResponse> {
+    let resolvedCoverUrl = row.coverUrl;
+    if (row.coverUrl && row.coverUrl.startsWith('private/users/')) {
+      try {
+        const signed = await this.storage.createSignedDownloadUrl({ key: row.coverUrl });
+        resolvedCoverUrl = signed.downloadUrl;
+      } catch (err) {
+        this.logger.warn(
+          `Failed signing cover URL for book ${row.id}: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+        resolvedCoverUrl = null;
+      }
+    }
+    return toBookResponse(row, resolvedCoverUrl);
+  }
+
   async uploadBookFile(
     userId: string,
     file: UploadedBookFile | undefined,
@@ -87,77 +248,125 @@ export class BooksService {
   ): Promise<BookResponse> {
     this.prisma.ensureConfigured();
 
-    if (!file) {
-      throw new BadRequestException({
-        code: 'MISSING_FILE',
-        message: 'A PDF file must be uploaded.',
-      });
+    const { file: validFile, contentType: resolvedContentType, format } =
+      this.validateAndResolveUploadFormat(file);
+
+    const inspected = inspectBookFile(validFile.buffer, validFile.originalname);
+
+    const fallbackTitle = validFile.originalname
+      .replace(/\.(pdf|epub|txt)$/i, '')
+      .replace(/[-_]+/g, ' ')
+      .trim();
+
+    // Priority: 1. Embedded metadata, 2. User-entered metadata (overrides if provided), 3. Filename fallback
+    const resolvedTitle =
+      body.title?.trim() || inspected.title?.trim() || fallbackTitle || 'Untitled Book';
+    const resolvedAuthor = body.author?.trim() || inspected.author?.trim() || null;
+    const resolvedLanguage =
+      (body.language && body.language !== 'en-IN' ? body.language : inspected.language) ||
+      body.language ||
+      'en-IN';
+
+    // Deduplicate identical retries / duplicate uploads for the same user
+    const existingDuplicate =
+      typeof this.prisma.book?.findFirst === 'function'
+        ? await this.prisma.book.findFirst({
+            where: {
+              userId,
+              isDeleted: false,
+              fileName: { equals: validFile.originalname, mode: 'insensitive' },
+              fileSize: BigInt(validFile.size),
+            },
+            orderBy: { createdAt: 'desc' },
+          })
+        : null;
+
+    if (existingDuplicate && existingDuplicate.processingStatus === 'READY') {
+      return this.resolveBookResponse(existingDuplicate);
     }
 
-    if (file.size <= 0 || file.buffer.length <= 0) {
-      throw new BadRequestException({
-        code: 'EMPTY_FILE',
-        message: 'The uploaded PDF file is empty.',
-      });
-    }
-
-    if (file.size > MAX_BOOK_PDF_BYTES) {
-      throw new BadRequestException({
-        code: 'FILE_TOO_LARGE',
-        message: 'PDF file exceeds the 100 MiB upload limit.',
-      });
-    }
-
-    const lowerName = file.originalname.toLowerCase();
-    const lowerMime = file.mimetype.toLowerCase();
-    if (!lowerName.endsWith('.pdf') || (lowerMime && lowerMime !== 'application/pdf')) {
-      throw new BadRequestException({
-        code: 'UNSUPPORTED_FILE_TYPE',
-        message: 'Only PDF files (.pdf) are supported.',
-      });
-    }
-
-    if (file.buffer.subarray(0, 5).toString('ascii') !== '%PDF-') {
-      throw new BadRequestException({
-        code: 'INVALID_PDF',
-        message: 'Uploaded file does not have a valid PDF signature.',
-      });
-    }
-
-    const bookId = randomUUID();
+    const bookId = existingDuplicate?.id ?? randomUUID();
     const uploaded = await this.storage.uploadBookPdf({
       userId,
       bookId,
-      fileName: file.originalname,
-      body: file.buffer,
-      contentType: 'application/pdf',
+      fileName: validFile.originalname,
+      body: validFile.buffer,
+      contentType: resolvedContentType,
+      upsert: Boolean(existingDuplicate),
     });
 
-    const fallbackTitle = file.originalname.replace(/\.pdf$/i, '').replace(/[-_]+/g, ' ').trim();
+    const cover =
+      inspected.cover ??
+      generateFallbackCoverSvg({
+        title: resolvedTitle,
+        author: resolvedAuthor,
+        format,
+      });
+
+    let storedCoverKey: string | null = existingDuplicate?.coverUrl ?? null;
+    try {
+      const coverUpload = await this.storage.uploadCoverImage({
+        userId,
+        bookId,
+        body: cover.buffer,
+        contentType: cover.mimeType,
+        extension: cover.extension,
+        upsert: true,
+      });
+      storedCoverKey = coverUpload.storageKey;
+    } catch (coverErr) {
+      this.logger.warn(
+        `Cover upload failed for book ${bookId}; continuing without cover: ${
+          coverErr instanceof Error ? coverErr.message : String(coverErr)
+        }`,
+      );
+    }
 
     try {
-      const created = await this.prisma.book.create({
-        data: {
-          id: bookId,
-          userId,
-          title: body.title?.trim() || fallbackTitle || 'Untitled Book',
-          author: body.author?.trim() || null,
-          language: body.language,
-          originalFileKey: uploaded.storageKey,
-          fileName: file.originalname,
-          fileSize: BigInt(file.size),
-        },
-      });
+      const saved = existingDuplicate
+        ? await this.prisma.book.update({
+            where: { id: bookId },
+            data: {
+              title: resolvedTitle,
+              author: resolvedAuthor,
+              description: inspected.description ?? existingDuplicate.description,
+              publisher: inspected.publisher ?? existingDuplicate.publisher,
+              language: resolvedLanguage,
+              coverUrl: storedCoverKey,
+              originalFileKey: uploaded.storageKey,
+              totalPages: inspected.pageCount ?? existingDuplicate.totalPages,
+              processingStatus: 'UPLOADED',
+              processingError: null,
+            },
+          })
+        : await this.prisma.book.create({
+            data: {
+              id: bookId,
+              userId,
+              title: resolvedTitle,
+              author: resolvedAuthor,
+              description: inspected.description,
+              publisher: inspected.publisher,
+              language: resolvedLanguage,
+              coverUrl: storedCoverKey,
+              originalFileKey: uploaded.storageKey,
+              fileName: validFile.originalname,
+              fileSize: BigInt(validFile.size),
+              totalPages: inspected.pageCount,
+            },
+          });
 
-      return toBookResponse(created);
+      return this.resolveBookResponse(saved);
     } catch (error) {
-      await this.storage.deleteObject(uploaded.storageKey).catch((cleanupErr) => {
-        this.logger.warn(
-          `Failed to roll back uploaded file "${uploaded.storageKey}": ${
-            cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr)
-          }`,
-        );
-      });
+      if (!existingDuplicate) {
+        await this.storage.deleteObject(uploaded.storageKey).catch((cleanupErr) => {
+          this.logger.warn(
+            `Failed to roll back uploaded file "${uploaded.storageKey}": ${
+              cleanupErr instanceof Error ? cleanupErr.message : String(cleanupErr)
+            }`,
+          );
+        });
+      }
       throw error;
     }
   }
@@ -198,8 +407,10 @@ export class BooksService {
       this.prisma.book.count({ where }),
     ]);
 
+    const books = await Promise.all(rows.map((row) => this.resolveBookResponse(row)));
+
     return {
-      books: rows.map(toBookResponse),
+      books,
       pagination: {
         page: query.page,
         limit: query.limit,
@@ -210,7 +421,64 @@ export class BooksService {
 
   async getBook(userId: string, bookId: string): Promise<BookResponse> {
     const book = await this.findOwnedBook(userId, bookId);
-    return toBookResponse(book);
+    return this.resolveBookResponse(book);
+  }
+
+  async updateBookMetadata(
+    userId: string,
+    bookId: string,
+    input: UpdateBookMetadataInput,
+  ): Promise<BookResponse> {
+    const existing = await this.findOwnedBook(userId, bookId);
+    const nextTitle = input.title !== undefined ? input.title.trim() : existing.title;
+    const nextAuthor =
+      input.author !== undefined
+        ? input.author?.trim() || null
+        : existing.author;
+
+    let nextCoverUrl = existing.coverUrl;
+    if (
+      existing.coverUrl &&
+      existing.coverUrl.endsWith('.svg') &&
+      (nextTitle !== existing.title || nextAuthor !== existing.author)
+    ) {
+      try {
+        const regenerated = generateFallbackCoverSvg({
+          title: nextTitle,
+          author: nextAuthor,
+          format: resolveBookFormat(existing.fileName),
+        });
+        const uploaded = await this.storage.uploadCoverImage({
+          userId,
+          bookId,
+          body: regenerated.buffer,
+          contentType: regenerated.mimeType,
+          extension: regenerated.extension,
+          upsert: true,
+        });
+        nextCoverUrl = uploaded.storageKey;
+      } catch (err) {
+        this.logger.warn(
+          `Failed regenerating SVG cover for book ${bookId}: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      }
+    }
+
+    const updated = await this.prisma.book.update({
+      where: { id: bookId },
+      data: {
+        ...(input.title !== undefined ? { title: nextTitle } : {}),
+        ...(input.author !== undefined ? { author: nextAuthor } : {}),
+        ...(input.language !== undefined ? { language: input.language } : {}),
+        ...(input.description !== undefined ? { description: input.description } : {}),
+        ...(input.publisher !== undefined ? { publisher: input.publisher } : {}),
+        ...(nextCoverUrl !== existing.coverUrl ? { coverUrl: nextCoverUrl } : {}),
+      },
+    });
+
+    return this.resolveBookResponse(updated);
   }
 
   async createBook(userId: string, input: CreateBookInput): Promise<BookResponse> {
@@ -235,7 +503,32 @@ export class BooksService {
       },
     });
 
-    return toBookResponse(created);
+    return this.resolveBookResponse(created);
+  }
+
+  async updateBookAccessTier(
+    bookId: string,
+    accessTier: 'FREE' | 'PREMIUM',
+  ): Promise<BookResponse> {
+    this.prisma.ensureConfigured();
+
+    const existing = await this.prisma.book.findFirst({
+      where: { id: bookId, isDeleted: false },
+      select: { id: true },
+    });
+    if (!existing) {
+      throw new NotFoundException({
+        code: 'BOOK_NOT_FOUND',
+        message: 'Book not found.',
+      });
+    }
+
+    const updated = await this.prisma.book.update({
+      where: { id: bookId },
+      data: { accessTier },
+    });
+
+    return this.resolveBookResponse(updated);
   }
 
   async getDownloadUrl(

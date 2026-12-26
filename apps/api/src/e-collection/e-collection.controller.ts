@@ -39,7 +39,7 @@ export class ECollectionController {
   listCollectionPdfs(
     @CurrentUser() user: AuthenticatedUser,
   ): Promise<ListECollectionResponse> {
-    return this.eCollectionService.listCollectionPdfs(user.id);
+    return this.eCollectionService.listCollectionPdfs(user.id, user.role);
   }
 
   @Post('upload')
@@ -64,15 +64,16 @@ export class ECollectionController {
     @Param('fileName', { schema: collectionFileNameParamSchema }) fileName: string,
     @Body({ schema: parseCollectionPdfSchema }) body: ParseCollectionPdfInput,
   ): Promise<ParseECollectionResponse> {
-    return this.eCollectionService.parseCollectionPdf(user.id, fileName, body);
+    return this.eCollectionService.parseCollectionPdf(user.id, fileName, body, user.role);
   }
 
   @Get(':fileName/pdf')
   @SkipEnvelope()
   @Header('Cache-Control', 'private, no-store')
   streamCollectionPdf(
+    @CurrentUser() user: AuthenticatedUser,
     @Param('fileName', { schema: collectionFileNameParamSchema }) fileName: string,
   ): Promise<StreamableFile> {
-    return this.eCollectionService.streamCollectionPdf(fileName);
+    return this.eCollectionService.streamCollectionPdf(user.id, fileName, user.role);
   }
 }

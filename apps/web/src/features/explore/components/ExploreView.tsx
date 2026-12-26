@@ -65,15 +65,25 @@ export function ExploreView() {
 
   return (
     <AppShell searchQuery={searchQuery} onSearchChange={setSearchQuery}>
-      <div className="space-y-4">
-        {/* Compact Page Header */}
-        <section className="space-y-0.5">
-          <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[34px]">
-            Explore Books
-          </h1>
-          <p className="font-serif text-base italic text-primary sm:text-[18px]">
-            Discover new worlds, one listen at a time.
-          </p>
+      <div className="space-y-6">
+        {/* Editorial Page Header */}
+        <section className="relative overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-br from-card/90 via-card/75 to-primary/10 p-6 backdrop-blur-md shadow-[0_12px_36px_rgba(24,13,34,0.06)]">
+          <div className="relative z-10 flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+                Curated Discovery
+              </p>
+              <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[36px]">
+                Explore Books
+              </h1>
+              <p className="font-serif text-base italic text-muted-foreground sm:text-[18px]">
+                Discover new worlds, one listen at a time.
+              </p>
+            </div>
+            <span className="rounded-full border border-border/70 bg-background/70 px-3.5 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm">
+              {filteredBooks.length} {filteredBooks.length === 1 ? "title" : "titles"}
+            </span>
+          </div>
         </section>
 
         {/* Genre Filters + Upload CTA */}
@@ -138,9 +148,9 @@ export function ExploreView() {
                 return (
                   <article
                     key={book.id}
-                    className="group flex flex-col rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/25"
+                    className="group flex flex-col rounded-2xl border border-border/70 bg-card/85 p-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_14px_30px_rgba(24,13,34,0.1)]"
                   >
-                    <div className="relative mb-3 aspect-square overflow-hidden rounded-lg border border-border/50 bg-muted">
+                    <div className="relative mb-3 aspect-[3/4] overflow-hidden rounded-xl border border-border/50 bg-muted shadow-xs">
                       <Link href={ROUTES.PLAYER(book.id)} className="block h-full w-full">
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
@@ -204,12 +214,12 @@ export function ExploreView() {
           </div>
 
           {userUploadedBooks.length === 0 ? (
-            <div className="flex w-full items-center gap-4 rounded-xl border border-border bg-card px-6 py-5">
-              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-border bg-background text-foreground/75">
+            <div className="flex w-full items-center gap-4 rounded-2xl border border-border/70 bg-card/85 px-6 py-6 backdrop-blur-md">
+              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background/80 text-primary">
                 <BookOpen className="h-5 w-5" strokeWidth={1.6} />
               </div>
               <div>
-                <p className="text-sm font-medium text-foreground">
+                <p className="font-serif text-base font-medium text-foreground">
                   You haven&apos;t uploaded any books yet.
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -224,11 +234,11 @@ export function ExploreView() {
                 return (
                   <article
                     key={book.id}
-                    className="group flex flex-col rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/25"
+                    className="group flex flex-col rounded-2xl border border-border/70 bg-card/85 p-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_14px_30px_rgba(24,13,34,0.1)]"
                   >
                     <Link
                       href={ROUTES.PLAYER(book.id)}
-                      className="mb-3 block aspect-square overflow-hidden rounded-lg border border-border/50 bg-muted"
+                      className="mb-3 block aspect-[3/4] overflow-hidden rounded-xl border border-border/50 bg-muted shadow-xs"
                     >
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img

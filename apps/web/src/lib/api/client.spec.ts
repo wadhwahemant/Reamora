@@ -52,4 +52,50 @@ describe("apiFetch", () => {
 
     expect(new ApiError("err", 400, "BAD")).toBeInstanceOf(Error);
   });
+
+  it("attempts token refresh once on 401 and clears auth if refresh fails", async () => {
+    const { useAuthStore } = await import("@/stores/auth.store");
+    useAuthStore.setState({
+      user: {
+        id: "u-1",
+        email: "a@b.com",
+        displayName: "A",
+        avatarUrl: null,
+        role: "USER",
+        createdAt: "",
+        updatedAt: "",
+      },
+      isAuthenticated: true,
+      hasCheckedSession: true,
+      isLoading: false,
+    });
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: false,
+            error: { code: "UNAUTHENTICATED", message: "Expired token" },
+          }),
+          { status: 401, headers: { "Content-Type": "application/json" } }
+        )
+      )
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            success: false,
+            error: { code: "INVALID_REFRESH_TOKEN", message: "Refresh expired" },
+          }),
+          { status: 401, headers: { "Content-Type": "application/json" } }
+        )
+      );
+    vi.stubGlobal("fetch", fetchMock);
+
+    await expect(apiFetch("/books", { token: "expired-jwt" })).rejects.toMatchObject({
+      status: 401,
+    });
+    expect(useAuthStore.getState().isAuthenticated).toBe(false);
+    expect(useAuthStore.getState().user).toBeNull();
+  });
 });

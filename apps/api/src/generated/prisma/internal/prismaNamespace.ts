@@ -415,7 +415,11 @@ export const ModelName = {
   Translation: 'Translation',
   AiGenerationLog: 'AiGenerationLog',
   VoiceConversationAccess: 'VoiceConversationAccess',
-  VoiceConversationSession: 'VoiceConversationSession'
+  VoiceConversationSession: 'VoiceConversationSession',
+  Collection: 'Collection',
+  CollectionBook: 'CollectionBook',
+  CollectionFavourite: 'CollectionFavourite',
+  NarratorReaction: 'NarratorReaction'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -431,7 +435,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "userPreference" | "book" | "chapter" | "page" | "textSegment" | "narrator" | "userNarrator" | "audioSegment" | "readingProgress" | "conversation" | "message" | "companionContext" | "bookEmbedding" | "processingJob" | "translation" | "aiGenerationLog" | "voiceConversationAccess" | "voiceConversationSession"
+    modelProps: "user" | "userPreference" | "book" | "chapter" | "page" | "textSegment" | "narrator" | "userNarrator" | "audioSegment" | "readingProgress" | "conversation" | "message" | "companionContext" | "bookEmbedding" | "processingJob" | "translation" | "aiGenerationLog" | "voiceConversationAccess" | "voiceConversationSession" | "collection" | "collectionBook" | "collectionFavourite" | "narratorReaction"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -1825,6 +1829,302 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    Collection: {
+      payload: Prisma.$CollectionPayload<ExtArgs>
+      fields: Prisma.CollectionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CollectionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CollectionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionPayload>
+        }
+        findFirst: {
+          args: Prisma.CollectionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CollectionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionPayload>
+        }
+        findMany: {
+          args: Prisma.CollectionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionPayload>[]
+        }
+        create: {
+          args: Prisma.CollectionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionPayload>
+        }
+        createMany: {
+          args: Prisma.CollectionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CollectionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionPayload>[]
+        }
+        delete: {
+          args: Prisma.CollectionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionPayload>
+        }
+        update: {
+          args: Prisma.CollectionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionPayload>
+        }
+        deleteMany: {
+          args: Prisma.CollectionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CollectionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CollectionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionPayload>[]
+        }
+        upsert: {
+          args: Prisma.CollectionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionPayload>
+        }
+        aggregate: {
+          args: Prisma.CollectionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCollection>
+        }
+        groupBy: {
+          args: Prisma.CollectionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CollectionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CollectionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CollectionCountAggregateOutputType> | number
+        }
+      }
+    }
+    CollectionBook: {
+      payload: Prisma.$CollectionBookPayload<ExtArgs>
+      fields: Prisma.CollectionBookFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CollectionBookFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionBookPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CollectionBookFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionBookPayload>
+        }
+        findFirst: {
+          args: Prisma.CollectionBookFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionBookPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CollectionBookFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionBookPayload>
+        }
+        findMany: {
+          args: Prisma.CollectionBookFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionBookPayload>[]
+        }
+        create: {
+          args: Prisma.CollectionBookCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionBookPayload>
+        }
+        createMany: {
+          args: Prisma.CollectionBookCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CollectionBookCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionBookPayload>[]
+        }
+        delete: {
+          args: Prisma.CollectionBookDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionBookPayload>
+        }
+        update: {
+          args: Prisma.CollectionBookUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionBookPayload>
+        }
+        deleteMany: {
+          args: Prisma.CollectionBookDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CollectionBookUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CollectionBookUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionBookPayload>[]
+        }
+        upsert: {
+          args: Prisma.CollectionBookUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionBookPayload>
+        }
+        aggregate: {
+          args: Prisma.CollectionBookAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCollectionBook>
+        }
+        groupBy: {
+          args: Prisma.CollectionBookGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CollectionBookGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CollectionBookCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CollectionBookCountAggregateOutputType> | number
+        }
+      }
+    }
+    CollectionFavourite: {
+      payload: Prisma.$CollectionFavouritePayload<ExtArgs>
+      fields: Prisma.CollectionFavouriteFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.CollectionFavouriteFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionFavouritePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.CollectionFavouriteFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionFavouritePayload>
+        }
+        findFirst: {
+          args: Prisma.CollectionFavouriteFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionFavouritePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.CollectionFavouriteFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionFavouritePayload>
+        }
+        findMany: {
+          args: Prisma.CollectionFavouriteFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionFavouritePayload>[]
+        }
+        create: {
+          args: Prisma.CollectionFavouriteCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionFavouritePayload>
+        }
+        createMany: {
+          args: Prisma.CollectionFavouriteCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.CollectionFavouriteCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionFavouritePayload>[]
+        }
+        delete: {
+          args: Prisma.CollectionFavouriteDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionFavouritePayload>
+        }
+        update: {
+          args: Prisma.CollectionFavouriteUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionFavouritePayload>
+        }
+        deleteMany: {
+          args: Prisma.CollectionFavouriteDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.CollectionFavouriteUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.CollectionFavouriteUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionFavouritePayload>[]
+        }
+        upsert: {
+          args: Prisma.CollectionFavouriteUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$CollectionFavouritePayload>
+        }
+        aggregate: {
+          args: Prisma.CollectionFavouriteAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateCollectionFavourite>
+        }
+        groupBy: {
+          args: Prisma.CollectionFavouriteGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CollectionFavouriteGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.CollectionFavouriteCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.CollectionFavouriteCountAggregateOutputType> | number
+        }
+      }
+    }
+    NarratorReaction: {
+      payload: Prisma.$NarratorReactionPayload<ExtArgs>
+      fields: Prisma.NarratorReactionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.NarratorReactionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NarratorReactionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.NarratorReactionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NarratorReactionPayload>
+        }
+        findFirst: {
+          args: Prisma.NarratorReactionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NarratorReactionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.NarratorReactionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NarratorReactionPayload>
+        }
+        findMany: {
+          args: Prisma.NarratorReactionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NarratorReactionPayload>[]
+        }
+        create: {
+          args: Prisma.NarratorReactionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NarratorReactionPayload>
+        }
+        createMany: {
+          args: Prisma.NarratorReactionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.NarratorReactionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NarratorReactionPayload>[]
+        }
+        delete: {
+          args: Prisma.NarratorReactionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NarratorReactionPayload>
+        }
+        update: {
+          args: Prisma.NarratorReactionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NarratorReactionPayload>
+        }
+        deleteMany: {
+          args: Prisma.NarratorReactionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.NarratorReactionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.NarratorReactionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NarratorReactionPayload>[]
+        }
+        upsert: {
+          args: Prisma.NarratorReactionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$NarratorReactionPayload>
+        }
+        aggregate: {
+          args: Prisma.NarratorReactionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateNarratorReaction>
+        }
+        groupBy: {
+          args: Prisma.NarratorReactionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.NarratorReactionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.NarratorReactionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.NarratorReactionCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -1871,6 +2171,7 @@ export const UserScalarFieldEnum = {
   avatarUrl: 'avatarUrl',
   googleId: 'googleId',
   authProvider: 'authProvider',
+  role: 'role',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -1886,6 +2187,7 @@ export const UserPreferenceScalarFieldEnum = {
   companionPersonality: 'companionPersonality',
   companionMode: 'companionMode',
   companionVoiceEnabled: 'companionVoiceEnabled',
+  narratorChattiness: 'narratorChattiness',
   spoilerMode: 'spoilerMode',
   language: 'language',
   theme: 'theme',
@@ -1912,6 +2214,7 @@ export const BookScalarFieldEnum = {
   totalPages: 'totalPages',
   processingStatus: 'processingStatus',
   processingError: 'processingError',
+  accessTier: 'accessTier',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -2164,6 +2467,67 @@ export const VoiceConversationSessionScalarFieldEnum = {
 export type VoiceConversationSessionScalarFieldEnum = (typeof VoiceConversationSessionScalarFieldEnum)[keyof typeof VoiceConversationSessionScalarFieldEnum]
 
 
+export const CollectionScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  title: 'title',
+  description: 'description',
+  coverUrl: 'coverUrl',
+  visibility: 'visibility',
+  accessTier: 'accessTier',
+  isAdminCurated: 'isAdminCurated',
+  deletedAt: 'deletedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CollectionScalarFieldEnum = (typeof CollectionScalarFieldEnum)[keyof typeof CollectionScalarFieldEnum]
+
+
+export const CollectionBookScalarFieldEnum = {
+  id: 'id',
+  collectionId: 'collectionId',
+  bookId: 'bookId',
+  position: 'position',
+  createdAt: 'createdAt'
+} as const
+
+export type CollectionBookScalarFieldEnum = (typeof CollectionBookScalarFieldEnum)[keyof typeof CollectionBookScalarFieldEnum]
+
+
+export const CollectionFavouriteScalarFieldEnum = {
+  userId: 'userId',
+  collectionId: 'collectionId',
+  createdAt: 'createdAt'
+} as const
+
+export type CollectionFavouriteScalarFieldEnum = (typeof CollectionFavouriteScalarFieldEnum)[keyof typeof CollectionFavouriteScalarFieldEnum]
+
+
+export const NarratorReactionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  textSegmentId: 'textSegmentId',
+  narratorId: 'narratorId',
+  segmentIndex: 'segmentIndex',
+  chattinessLevel: 'chattinessLevel',
+  reactionType: 'reactionType',
+  importance: 'importance',
+  reactionText: 'reactionText',
+  emotion: 'emotion',
+  recommendedTiming: 'recommendedTiming',
+  permittedMaxSegmentIndex: 'permittedMaxSegmentIndex',
+  audioStorageKey: 'audioStorageKey',
+  generationStatus: 'generationStatus',
+  errorMessage: 'errorMessage',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type NarratorReactionScalarFieldEnum = (typeof NarratorReactionScalarFieldEnum)[keyof typeof NarratorReactionScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -2226,6 +2590,20 @@ export type ListStringFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaMod
 
 
 /**
+ * Reference to a field of type 'UserRole'
+ */
+export type EnumUserRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserRole'>
+    
+
+
+/**
+ * Reference to a field of type 'UserRole[]'
+ */
+export type ListEnumUserRoleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'UserRole[]'>
+    
+
+
+/**
  * Reference to a field of type 'DateTime'
  */
 export type DateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'DateTime'>
@@ -2271,6 +2649,20 @@ export type ListEnumCompanionModeFieldRefInput<$PrismaModel> = FieldRefInputType
  * Reference to a field of type 'Boolean'
  */
 export type BooleanFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Boolean'>
+    
+
+
+/**
+ * Reference to a field of type 'NarratorChattiness'
+ */
+export type EnumNarratorChattinessFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NarratorChattiness'>
+    
+
+
+/**
+ * Reference to a field of type 'NarratorChattiness[]'
+ */
+export type ListEnumNarratorChattinessFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'NarratorChattiness[]'>
     
 
 
@@ -2327,6 +2719,20 @@ export type EnumBookProcessingStatusFieldRefInput<$PrismaModel> = FieldRefInputT
  * Reference to a field of type 'BookProcessingStatus[]'
  */
 export type ListEnumBookProcessingStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BookProcessingStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'AccessTier'
+ */
+export type EnumAccessTierFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccessTier'>
+    
+
+
+/**
+ * Reference to a field of type 'AccessTier[]'
+ */
+export type ListEnumAccessTierFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'AccessTier[]'>
     
 
 
@@ -2411,6 +2817,20 @@ export type EnumProcessingJobStatusFieldRefInput<$PrismaModel> = FieldRefInputTy
  * Reference to a field of type 'ProcessingJobStatus[]'
  */
 export type ListEnumProcessingJobStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'ProcessingJobStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'CollectionVisibility'
+ */
+export type EnumCollectionVisibilityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CollectionVisibility'>
+    
+
+
+/**
+ * Reference to a field of type 'CollectionVisibility[]'
+ */
+export type ListEnumCollectionVisibilityFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'CollectionVisibility[]'>
     
 
 
@@ -2597,6 +3017,10 @@ export type GlobalOmitConfig = {
   aiGenerationLog?: Prisma.AiGenerationLogOmit
   voiceConversationAccess?: Prisma.VoiceConversationAccessOmit
   voiceConversationSession?: Prisma.VoiceConversationSessionOmit
+  collection?: Prisma.CollectionOmit
+  collectionBook?: Prisma.CollectionBookOmit
+  collectionFavourite?: Prisma.CollectionFavouriteOmit
+  narratorReaction?: Prisma.NarratorReactionOmit
 }
 
 /* Types for Logging */

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, BookMarked, Lock, Sparkles } from "lucide-react";
 import { ROUTES } from "@/constants";
-import { PublicFooter, PublicHeader } from "./PublicChrome";
+import { PublicHeader } from "./PublicChrome";
 
 export function AboutView() {
   return (
@@ -82,7 +82,7 @@ export function AboutView() {
         </div>
       </main>
 
-      <PublicFooter />
+
     </div>
   );
 }

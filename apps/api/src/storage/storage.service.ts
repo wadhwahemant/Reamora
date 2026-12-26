@@ -70,6 +70,14 @@ export class StorageService {
   }
 
   /**
+   * Builds a strictly user-scoped private object key for a book cover thumbnail.
+   */
+  buildCoverKey(userId: string, bookId: string, extension = 'svg'): string {
+    const safeExt = extension.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'svg';
+    return `private/users/${userId}/covers/${bookId}/cover.${safeExt}`;
+  }
+
+  /**
    * Ensures a storage key belongs strictly to the authenticated user.
    */
   assertUserOwnsStorageKey(userId: string, storageKey: string): void {
@@ -123,6 +131,23 @@ export class StorageService {
       key,
       body: params.body,
       contentType: params.contentType ?? 'audio/mpeg',
+      upsert: params.upsert ?? true,
+    });
+  }
+
+  async uploadCoverImage(params: {
+    userId: string;
+    bookId: string;
+    body: StorageUploadBody;
+    contentType: string;
+    extension: string;
+    upsert?: boolean;
+  }): Promise<UploadedObjectResult> {
+    const key = this.buildCoverKey(params.userId, params.bookId, params.extension);
+    return this.provider.uploadObject({
+      key,
+      body: params.body,
+      contentType: params.contentType,
       upsert: params.upsert ?? true,
     });
   }

@@ -69,7 +69,11 @@ export const ModelName = {
   Translation: 'Translation',
   AiGenerationLog: 'AiGenerationLog',
   VoiceConversationAccess: 'VoiceConversationAccess',
-  VoiceConversationSession: 'VoiceConversationSession'
+  VoiceConversationSession: 'VoiceConversationSession',
+  Collection: 'Collection',
+  CollectionBook: 'CollectionBook',
+  CollectionFavourite: 'CollectionFavourite',
+  NarratorReaction: 'NarratorReaction'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -95,6 +99,7 @@ export const UserScalarFieldEnum = {
   avatarUrl: 'avatarUrl',
   googleId: 'googleId',
   authProvider: 'authProvider',
+  role: 'role',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -110,6 +115,7 @@ export const UserPreferenceScalarFieldEnum = {
   companionPersonality: 'companionPersonality',
   companionMode: 'companionMode',
   companionVoiceEnabled: 'companionVoiceEnabled',
+  narratorChattiness: 'narratorChattiness',
   spoilerMode: 'spoilerMode',
   language: 'language',
   theme: 'theme',
@@ -136,6 +142,7 @@ export const BookScalarFieldEnum = {
   totalPages: 'totalPages',
   processingStatus: 'processingStatus',
   processingError: 'processingError',
+  accessTier: 'accessTier',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -386,6 +393,67 @@ export const VoiceConversationSessionScalarFieldEnum = {
 } as const
 
 export type VoiceConversationSessionScalarFieldEnum = (typeof VoiceConversationSessionScalarFieldEnum)[keyof typeof VoiceConversationSessionScalarFieldEnum]
+
+
+export const CollectionScalarFieldEnum = {
+  id: 'id',
+  ownerId: 'ownerId',
+  title: 'title',
+  description: 'description',
+  coverUrl: 'coverUrl',
+  visibility: 'visibility',
+  accessTier: 'accessTier',
+  isAdminCurated: 'isAdminCurated',
+  deletedAt: 'deletedAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type CollectionScalarFieldEnum = (typeof CollectionScalarFieldEnum)[keyof typeof CollectionScalarFieldEnum]
+
+
+export const CollectionBookScalarFieldEnum = {
+  id: 'id',
+  collectionId: 'collectionId',
+  bookId: 'bookId',
+  position: 'position',
+  createdAt: 'createdAt'
+} as const
+
+export type CollectionBookScalarFieldEnum = (typeof CollectionBookScalarFieldEnum)[keyof typeof CollectionBookScalarFieldEnum]
+
+
+export const CollectionFavouriteScalarFieldEnum = {
+  userId: 'userId',
+  collectionId: 'collectionId',
+  createdAt: 'createdAt'
+} as const
+
+export type CollectionFavouriteScalarFieldEnum = (typeof CollectionFavouriteScalarFieldEnum)[keyof typeof CollectionFavouriteScalarFieldEnum]
+
+
+export const NarratorReactionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  textSegmentId: 'textSegmentId',
+  narratorId: 'narratorId',
+  segmentIndex: 'segmentIndex',
+  chattinessLevel: 'chattinessLevel',
+  reactionType: 'reactionType',
+  importance: 'importance',
+  reactionText: 'reactionText',
+  emotion: 'emotion',
+  recommendedTiming: 'recommendedTiming',
+  permittedMaxSegmentIndex: 'permittedMaxSegmentIndex',
+  audioStorageKey: 'audioStorageKey',
+  generationStatus: 'generationStatus',
+  errorMessage: 'errorMessage',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type NarratorReactionScalarFieldEnum = (typeof NarratorReactionScalarFieldEnum)[keyof typeof NarratorReactionScalarFieldEnum]
 
 
 export const SortOrder = {

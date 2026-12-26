@@ -136,3 +136,23 @@ export type VoiceConversationAccess = Prisma.VoiceConversationAccessModel
  * 
  */
 export type VoiceConversationSession = Prisma.VoiceConversationSessionModel
+/**
+ * Model Collection
+ * 
+ */
+export type Collection = Prisma.CollectionModel
+/**
+ * Model CollectionBook
+ * 
+ */
+export type CollectionBook = Prisma.CollectionBookModel
+/**
+ * Model CollectionFavourite
+ * 
+ */
+export type CollectionFavourite = Prisma.CollectionFavouriteModel
+/**
+ * Model NarratorReaction
+ * 
+ */
+export type NarratorReaction = Prisma.NarratorReactionModel

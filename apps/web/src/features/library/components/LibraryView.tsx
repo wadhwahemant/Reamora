@@ -1,6 +1,6 @@
 "use client";
 
-import { Heart, MoreHorizontal, Pause, Play, Plus, Trash2 } from "lucide-react";
+import { Heart, Loader2, MoreHorizontal, Pause, Play, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -27,36 +27,53 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ROUTES } from "@/constants";
 import { services } from "@/services";
-import { useLibraryStore, usePlayerStore, type AppBook, type Playlist } from "@/stores";
+import { useAuthStore, useLibraryStore, usePlayerStore, type AppBook, type Playlist } from "@/stores";
 import { PlaylistCard } from "./PlaylistCard";
-import { PlaylistDialog } from "./PlaylistDialog";
+import { PlaylistDialog, type PlaylistDialogSubmitPayload } from "./PlaylistDialog";
 
 export function LibraryView() {
   const [searchQuery, setSearchQuery] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPlaylist, setEditingPlaylist] = useState<Playlist | null>(null);
+  const [isSavingCollection, setIsSavingCollection] = useState(false);
   const [bookPendingDelete, setBookPendingDelete] = useState<AppBook | null>(null);
   const [isDeletingBook, setIsDeletingBook] = useState(false);
+
+  const user = useAuthStore((s) => s.user);
+  const isAdmin = user?.role === "ADMIN";
 
   const {
     books,
     playlists,
+    collectionsLoading,
+    collectionsError,
     favouriteBookIds,
     toggleFavouriteBook,
     toggleFavouritePlaylist,
-    createPlaylist,
-    renamePlaylist,
-    deletePlaylist,
-    addBookToPlaylist,
+    upsertCollection,
+    removeCollection,
+    syncCollectionsFromServer,
+    setCollectionsLoading,
+    setCollectionsError,
     removeBook,
   } = useLibraryStore();
 
   const { activeBookId, isPlaying, setActiveBook, togglePlay, setIsPlaying } = usePlayerStore();
 
+  const canManagePlaylist = (pl: Playlist): boolean => {
+    if (pl.isAdminCurated) return isAdmin;
+    if (!pl.ownerId || !user?.id) return true;
+    return pl.ownerId === user.id;
+  };
+
   const filteredPlaylists = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     if (!q) return playlists;
-    return playlists.filter((pl) => pl.name.toLowerCase().includes(q));
+    return playlists.filter(
+      (pl) =>
+        pl.name.toLowerCase().includes(q) ||
+        pl.description.toLowerCase().includes(q)
+    );
   }, [playlists, searchQuery]);
 
   const filteredBooks = useMemo(() => {
@@ -96,8 +113,93 @@ export function LibraryView() {
       toast.message(`Playing "${playlist.name}"`, {
         description: `Starting with ${firstBook.title}`,
       });
+    } else {
+      toast.info("Add a book to this collection first.");
     }
   };
+
+  const handleRefreshCollections = async () => {
+    setCollectionsLoading(true);
+    try {
+      const list = await services.collections.listCollections();
+      syncCollectionsFromServer(list);
+    } catch (err) {
+      setCollectionsError(err instanceof Error ? err.message : "Could not load collections.");
+    }
+  };
+
+  const handleToggleCollectionFavourite = async (playlist: Playlist) => {
+    const nextFav = !playlist.isFavourite;
+    toggleFavouritePlaylist(playlist.id);
+    try {
+      await services.collections.setFavourite(playlist.id, nextFav);
+      toast.success(nextFav ? "Added to favourites." : "Removed from favourites.");
+    } catch (err) {
+      toggleFavouritePlaylist(playlist.id);
+      toast.error(err instanceof Error ? err.message : "Failed to update favourite.");
+    }
+  };
+
+  const handleDeleteCollection = async (playlist: Playlist) => {
+    try {
+      await services.collections.deleteCollection(playlist.id);
+      removeCollection(playlist.id);
+      toast.success(`Deleted "${playlist.name}".`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to delete collection.");
+    }
+  };
+
+  const handleAddBookToCollection = async (playlist: Playlist, book: AppBook) => {
+    try {
+      const updated = await services.collections.addBook(playlist.id, book.id);
+      upsertCollection(updated);
+      toast.success(`Added "${book.title}" to "${playlist.name}".`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not add book to collection.");
+    }
+  };
+
+  const handleDialogSubmit = async (payload: PlaylistDialogSubmitPayload) => {
+    setIsSavingCollection(true);
+    try {
+      if (editingPlaylist) {
+        const updated = await services.collections.updateCollection(editingPlaylist.id, {
+          title: payload.title,
+          description: payload.description || null,
+          visibility: payload.visibility,
+          ...(isAdmin
+            ? {
+                accessTier: payload.accessTier,
+                isAdminCurated: payload.isAdminCurated,
+              }
+            : {}),
+        });
+        upsertCollection(updated);
+        toast.success(`Updated collection "${updated.title}".`);
+      } else {
+        const created = await services.collections.createCollection({
+          title: payload.title,
+          description: payload.description || null,
+          visibility: payload.visibility,
+          ...(isAdmin
+            ? {
+                accessTier: payload.accessTier,
+                isAdminCurated: payload.isAdminCurated,
+              }
+            : {}),
+        });
+        upsertCollection(created);
+        toast.success(`Created collection "${created.title}".`);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save collection.");
+    } finally {
+      setIsSavingCollection(false);
+    }
+  };
+
+  const manageablePlaylists = playlists.filter(canManagePlaylist);
 
   const renderBookGrid = (items: AppBook[]) => (
     <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -108,9 +210,9 @@ export function LibraryView() {
         return (
           <article
             key={book.id}
-            className="group flex flex-col rounded-xl border border-border bg-card p-3 transition-colors hover:border-foreground/25"
+            className="group flex flex-col rounded-2xl border border-border/70 bg-card/85 p-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_14px_30px_rgba(24,13,34,0.1)]"
           >
-            <div className="relative mb-3 aspect-square overflow-hidden rounded-lg border border-border/50 bg-muted">
+            <div className="relative mb-3 aspect-[3/4] overflow-hidden rounded-xl border border-border/50 bg-muted shadow-xs">
               <Link href={ROUTES.PLAYER(book.id)} className="block h-full w-full">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
@@ -134,25 +236,26 @@ export function LibraryView() {
                     <Heart className="mr-2 h-3.5 w-3.5" />
                     <span>{isFav ? "Remove from Favorites" : "Add to Favorites"}</span>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  <DropdownMenuGroup>
-                    <DropdownMenuLabel className="text-[11px] font-normal text-muted-foreground">
-                      Add to playlist
-                    </DropdownMenuLabel>
-                    {playlists.slice(0, 5).map((pl) => (
-                      <DropdownMenuItem
-                        key={pl.id}
-                        onClick={() => {
-                          addBookToPlaylist(pl.id, book.id);
-                          toast.success(`Added "${book.title}" to "${pl.name}".`);
-                        }}
-                        className="cursor-pointer"
-                      >
-                        <Plus className="mr-2 h-3.5 w-3.5" />
-                        <span className="truncate">{pl.name}</span>
-                      </DropdownMenuItem>
-                    ))}
-                  </DropdownMenuGroup>
+                  {manageablePlaylists.length > 0 && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuGroup>
+                        <DropdownMenuLabel className="text-[11px] font-normal text-muted-foreground">
+                          Add to collection
+                        </DropdownMenuLabel>
+                        {manageablePlaylists.slice(0, 5).map((pl) => (
+                          <DropdownMenuItem
+                            key={pl.id}
+                            onClick={() => void handleAddBookToCollection(pl, book)}
+                            className="cursor-pointer"
+                          >
+                            <Plus className="mr-2 h-3.5 w-3.5" />
+                            <span className="truncate">{pl.name}</span>
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuGroup>
+                    </>
+                  )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
                     onClick={() => setBookPendingDelete(book)}
@@ -195,18 +298,23 @@ export function LibraryView() {
 
   return (
     <AppShell searchQuery={searchQuery} onSearchChange={setSearchQuery}>
-      <div className="space-y-4 pt-1">
-        {/* Compact Header */}
-        <section className="space-y-0.5">
-          <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[34px]">
-            Your Library
-          </h1>
-          <p className="font-serif text-base italic text-primary sm:text-[18px]">
-            A world of stories, at your fingertips.
-          </p>
+      <div className="space-y-6 pt-1">
+        {/* Editorial Header */}
+        <section className="relative overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-br from-card/90 via-card/75 to-primary/10 p-6 backdrop-blur-md shadow-[0_12px_36px_rgba(24,13,34,0.06)]">
+          <div className="space-y-1">
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+              Personal Shelf
+            </p>
+            <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[36px]">
+              Your Library
+            </h1>
+            <p className="font-serif text-base italic text-muted-foreground sm:text-[18px]">
+              A world of stories, at your fingertips.
+            </p>
+          </div>
         </section>
 
-        {/* Tabs & New Playlist */}
+        {/* Tabs & New Collection */}
         <Tabs defaultValue="playlists" className="space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border/80 pb-2">
             <TabsList className="h-auto gap-6 bg-transparent p-0">
@@ -214,7 +322,7 @@ export function LibraryView() {
                 value="playlists"
                 className="rounded-none border-b-2 border-transparent bg-transparent px-0 pb-2 text-[14px] font-medium text-muted-foreground shadow-none data-[state=active]:border-primary data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none"
               >
-                Playlists
+                Collections
               </TabsTrigger>
               <TabsTrigger
                 value="books"
@@ -239,16 +347,35 @@ export function LibraryView() {
               className="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-4 py-1.5 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
             >
               <Plus className="h-3.5 w-3.5" />
-              <span>New Playlist</span>
+              <span>New Collection</span>
             </button>
           </div>
 
           <TabsContent value="playlists" className="mt-0">
-            {filteredPlaylists.length === 0 ? (
+            {collectionsLoading ? (
+              <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-6 py-12 text-sm text-muted-foreground">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                <span>Loading collections...</span>
+              </div>
+            ) : collectionsError ? (
+              <div className="rounded-xl border border-destructive/30 bg-destructive/5 px-6 py-10 text-center">
+                <p className="font-serif text-lg text-foreground">Could not load collections</p>
+                <p className="mt-1 text-sm text-muted-foreground">{collectionsError}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleRefreshCollections()}
+                  className="mt-4 rounded-full"
+                >
+                  Retry
+                </Button>
+              </div>
+            ) : filteredPlaylists.length === 0 ? (
               <div className="rounded-xl border border-border bg-card px-6 py-10 text-center">
-                <p className="font-serif text-lg text-foreground">No playlists found</p>
+                <p className="font-serif text-lg text-foreground">No collections found</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Create a new playlist to organise your listening collection.
+                  Create a new collection to organise your listening library.
                 </p>
               </div>
             ) : (
@@ -257,19 +384,14 @@ export function LibraryView() {
                   <PlaylistCard
                     key={playlist.id}
                     playlist={playlist}
+                    canManage={canManagePlaylist(playlist)}
                     onPlay={handlePlayPlaylist}
                     onRename={(pl) => {
                       setEditingPlaylist(pl);
                       setDialogOpen(true);
                     }}
-                    onToggleFavourite={(id) => {
-                      toggleFavouritePlaylist(id);
-                      toast.success("Updated playlist favourites.");
-                    }}
-                    onDelete={(pl) => {
-                      deletePlaylist(pl.id);
-                      toast.success(`Deleted "${pl.name}".`);
-                    }}
+                    onToggleFavourite={() => void handleToggleCollectionFavourite(playlist)}
+                    onDelete={(pl) => void handleDeleteCollection(pl)}
                   />
                 ))}
               </div>
@@ -277,17 +399,26 @@ export function LibraryView() {
           </TabsContent>
 
           <TabsContent value="books" className="mt-0">
-            {renderBookGrid(filteredBooks)}
+            {filteredBooks.length === 0 ? (
+              <div className="rounded-xl border border-border bg-card px-6 py-10 text-center">
+                <p className="font-serif text-lg text-foreground">No books found</p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Upload a PDF to start building your library.
+                </p>
+              </div>
+            ) : (
+              renderBookGrid(filteredBooks)
+            )}
           </TabsContent>
 
           <TabsContent value="favorites" className="mt-0 space-y-8">
             <div className="space-y-3">
               <h2 className="font-serif text-xl font-medium text-foreground">
-                Favourite Playlists
+                Favourite Collections
               </h2>
               {favouritePlaylists.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
-                  No favourite playlists yet. Mark any playlist from its menu.
+                  No favourite collections yet. Mark any collection from its menu.
                 </p>
               ) : (
                 <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -295,13 +426,14 @@ export function LibraryView() {
                     <PlaylistCard
                       key={playlist.id}
                       playlist={playlist}
+                      canManage={canManagePlaylist(playlist)}
                       onPlay={handlePlayPlaylist}
                       onRename={(pl) => {
                         setEditingPlaylist(pl);
                         setDialogOpen(true);
                       }}
-                      onToggleFavourite={toggleFavouritePlaylist}
-                      onDelete={(pl) => deletePlaylist(pl.id)}
+                      onToggleFavourite={() => void handleToggleCollectionFavourite(playlist)}
+                      onDelete={(pl) => void handleDeleteCollection(pl)}
                     />
                   ))}
                 </div>
@@ -326,18 +458,15 @@ export function LibraryView() {
         key={editingPlaylist?.id ?? "new"}
         open={dialogOpen}
         onOpenChange={setDialogOpen}
-        mode={editingPlaylist ? "rename" : "create"}
+        mode={editingPlaylist ? "edit" : "create"}
+        isAdmin={isAdmin}
         initialName={editingPlaylist?.name ?? ""}
         initialDescription={editingPlaylist?.description ?? ""}
-        onSubmit={(name, description) => {
-          if (editingPlaylist) {
-            renamePlaylist(editingPlaylist.id, name);
-            toast.success(`Renamed playlist to "${name}".`);
-          } else {
-            createPlaylist(name, description || undefined);
-            toast.success(`Created playlist "${name}".`);
-          }
-        }}
+        initialVisibility={editingPlaylist?.visibility ?? "PRIVATE"}
+        initialAccessTier={editingPlaylist?.accessTier ?? "FREE"}
+        initialIsAdminCurated={editingPlaylist?.isAdminCurated ?? false}
+        isSubmitting={isSavingCollection}
+        onSubmit={handleDialogSubmit}
       />
 
       <Dialog

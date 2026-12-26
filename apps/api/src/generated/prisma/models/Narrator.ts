@@ -225,6 +225,7 @@ export type NarratorWhereInput = {
   userPreferences?: Prisma.UserPreferenceListRelationFilter
   userNarrators?: Prisma.UserNarratorListRelationFilter
   audioSegments?: Prisma.AudioSegmentListRelationFilter
+  narratorReactions?: Prisma.NarratorReactionListRelationFilter
 }
 
 export type NarratorOrderByWithRelationInput = {
@@ -241,6 +242,7 @@ export type NarratorOrderByWithRelationInput = {
   userPreferences?: Prisma.UserPreferenceOrderByRelationAggregateInput
   userNarrators?: Prisma.UserNarratorOrderByRelationAggregateInput
   audioSegments?: Prisma.AudioSegmentOrderByRelationAggregateInput
+  narratorReactions?: Prisma.NarratorReactionOrderByRelationAggregateInput
 }
 
 export type NarratorWhereUniqueInput = Prisma.AtLeast<{
@@ -261,6 +263,7 @@ export type NarratorWhereUniqueInput = Prisma.AtLeast<{
   userPreferences?: Prisma.UserPreferenceListRelationFilter
   userNarrators?: Prisma.UserNarratorListRelationFilter
   audioSegments?: Prisma.AudioSegmentListRelationFilter
+  narratorReactions?: Prisma.NarratorReactionListRelationFilter
 }, "id" | "provider_providerVoiceId">
 
 export type NarratorOrderByWithAggregationInput = {
@@ -309,6 +312,7 @@ export type NarratorCreateInput = {
   userPreferences?: Prisma.UserPreferenceCreateNestedManyWithoutNarratorInput
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutNarratorInput
   audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutNarratorInput
+  narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutNarratorInput
 }
 
 export type NarratorUncheckedCreateInput = {
@@ -325,6 +329,7 @@ export type NarratorUncheckedCreateInput = {
   userPreferences?: Prisma.UserPreferenceUncheckedCreateNestedManyWithoutNarratorInput
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutNarratorInput
   audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutNarratorInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutNarratorInput
 }
 
 export type NarratorUpdateInput = {
@@ -341,6 +346,7 @@ export type NarratorUpdateInput = {
   userPreferences?: Prisma.UserPreferenceUpdateManyWithoutNarratorNestedInput
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutNarratorNestedInput
   audioSegments?: Prisma.AudioSegmentUpdateManyWithoutNarratorNestedInput
+  narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutNarratorNestedInput
 }
 
 export type NarratorUncheckedUpdateInput = {
@@ -357,6 +363,7 @@ export type NarratorUncheckedUpdateInput = {
   userPreferences?: Prisma.UserPreferenceUncheckedUpdateManyWithoutNarratorNestedInput
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutNarratorNestedInput
   audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutNarratorNestedInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutNarratorNestedInput
 }
 
 export type NarratorCreateManyInput = {
@@ -496,6 +503,20 @@ export type NarratorUpdateOneRequiredWithoutAudioSegmentsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.NarratorUpdateToOneWithWhereWithoutAudioSegmentsInput, Prisma.NarratorUpdateWithoutAudioSegmentsInput>, Prisma.NarratorUncheckedUpdateWithoutAudioSegmentsInput>
 }
 
+export type NarratorCreateNestedOneWithoutNarratorReactionsInput = {
+  create?: Prisma.XOR<Prisma.NarratorCreateWithoutNarratorReactionsInput, Prisma.NarratorUncheckedCreateWithoutNarratorReactionsInput>
+  connectOrCreate?: Prisma.NarratorCreateOrConnectWithoutNarratorReactionsInput
+  connect?: Prisma.NarratorWhereUniqueInput
+}
+
+export type NarratorUpdateOneRequiredWithoutNarratorReactionsNestedInput = {
+  create?: Prisma.XOR<Prisma.NarratorCreateWithoutNarratorReactionsInput, Prisma.NarratorUncheckedCreateWithoutNarratorReactionsInput>
+  connectOrCreate?: Prisma.NarratorCreateOrConnectWithoutNarratorReactionsInput
+  upsert?: Prisma.NarratorUpsertWithoutNarratorReactionsInput
+  connect?: Prisma.NarratorWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.NarratorUpdateToOneWithWhereWithoutNarratorReactionsInput, Prisma.NarratorUpdateWithoutNarratorReactionsInput>, Prisma.NarratorUncheckedUpdateWithoutNarratorReactionsInput>
+}
+
 export type NarratorCreateWithoutUserPreferencesInput = {
   id?: string
   name: string
@@ -509,6 +530,7 @@ export type NarratorCreateWithoutUserPreferencesInput = {
   createdAt?: Date | string
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutNarratorInput
   audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutNarratorInput
+  narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutNarratorInput
 }
 
 export type NarratorUncheckedCreateWithoutUserPreferencesInput = {
@@ -524,6 +546,7 @@ export type NarratorUncheckedCreateWithoutUserPreferencesInput = {
   createdAt?: Date | string
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutNarratorInput
   audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutNarratorInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutNarratorInput
 }
 
 export type NarratorCreateOrConnectWithoutUserPreferencesInput = {
@@ -555,6 +578,7 @@ export type NarratorUpdateWithoutUserPreferencesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutNarratorNestedInput
   audioSegments?: Prisma.AudioSegmentUpdateManyWithoutNarratorNestedInput
+  narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutNarratorNestedInput
 }
 
 export type NarratorUncheckedUpdateWithoutUserPreferencesInput = {
@@ -570,6 +594,7 @@ export type NarratorUncheckedUpdateWithoutUserPreferencesInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutNarratorNestedInput
   audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutNarratorNestedInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutNarratorNestedInput
 }
 
 export type NarratorCreateWithoutUserNarratorsInput = {
@@ -585,6 +610,7 @@ export type NarratorCreateWithoutUserNarratorsInput = {
   createdAt?: Date | string
   userPreferences?: Prisma.UserPreferenceCreateNestedManyWithoutNarratorInput
   audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutNarratorInput
+  narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutNarratorInput
 }
 
 export type NarratorUncheckedCreateWithoutUserNarratorsInput = {
@@ -600,6 +626,7 @@ export type NarratorUncheckedCreateWithoutUserNarratorsInput = {
   createdAt?: Date | string
   userPreferences?: Prisma.UserPreferenceUncheckedCreateNestedManyWithoutNarratorInput
   audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutNarratorInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutNarratorInput
 }
 
 export type NarratorCreateOrConnectWithoutUserNarratorsInput = {
@@ -631,6 +658,7 @@ export type NarratorUpdateWithoutUserNarratorsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userPreferences?: Prisma.UserPreferenceUpdateManyWithoutNarratorNestedInput
   audioSegments?: Prisma.AudioSegmentUpdateManyWithoutNarratorNestedInput
+  narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutNarratorNestedInput
 }
 
 export type NarratorUncheckedUpdateWithoutUserNarratorsInput = {
@@ -646,6 +674,7 @@ export type NarratorUncheckedUpdateWithoutUserNarratorsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userPreferences?: Prisma.UserPreferenceUncheckedUpdateManyWithoutNarratorNestedInput
   audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutNarratorNestedInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutNarratorNestedInput
 }
 
 export type NarratorCreateWithoutAudioSegmentsInput = {
@@ -661,6 +690,7 @@ export type NarratorCreateWithoutAudioSegmentsInput = {
   createdAt?: Date | string
   userPreferences?: Prisma.UserPreferenceCreateNestedManyWithoutNarratorInput
   userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutNarratorInput
+  narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutNarratorInput
 }
 
 export type NarratorUncheckedCreateWithoutAudioSegmentsInput = {
@@ -676,6 +706,7 @@ export type NarratorUncheckedCreateWithoutAudioSegmentsInput = {
   createdAt?: Date | string
   userPreferences?: Prisma.UserPreferenceUncheckedCreateNestedManyWithoutNarratorInput
   userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutNarratorInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutNarratorInput
 }
 
 export type NarratorCreateOrConnectWithoutAudioSegmentsInput = {
@@ -707,6 +738,7 @@ export type NarratorUpdateWithoutAudioSegmentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userPreferences?: Prisma.UserPreferenceUpdateManyWithoutNarratorNestedInput
   userNarrators?: Prisma.UserNarratorUpdateManyWithoutNarratorNestedInput
+  narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutNarratorNestedInput
 }
 
 export type NarratorUncheckedUpdateWithoutAudioSegmentsInput = {
@@ -722,6 +754,87 @@ export type NarratorUncheckedUpdateWithoutAudioSegmentsInput = {
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   userPreferences?: Prisma.UserPreferenceUncheckedUpdateManyWithoutNarratorNestedInput
   userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutNarratorNestedInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutNarratorNestedInput
+}
+
+export type NarratorCreateWithoutNarratorReactionsInput = {
+  id?: string
+  name: string
+  description?: string | null
+  provider: string
+  providerVoiceId: string
+  language: string
+  genderLabel?: string | null
+  previewAudioKey?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  userPreferences?: Prisma.UserPreferenceCreateNestedManyWithoutNarratorInput
+  userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutNarratorInput
+  audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutNarratorInput
+}
+
+export type NarratorUncheckedCreateWithoutNarratorReactionsInput = {
+  id?: string
+  name: string
+  description?: string | null
+  provider: string
+  providerVoiceId: string
+  language: string
+  genderLabel?: string | null
+  previewAudioKey?: string | null
+  isActive?: boolean
+  createdAt?: Date | string
+  userPreferences?: Prisma.UserPreferenceUncheckedCreateNestedManyWithoutNarratorInput
+  userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutNarratorInput
+  audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutNarratorInput
+}
+
+export type NarratorCreateOrConnectWithoutNarratorReactionsInput = {
+  where: Prisma.NarratorWhereUniqueInput
+  create: Prisma.XOR<Prisma.NarratorCreateWithoutNarratorReactionsInput, Prisma.NarratorUncheckedCreateWithoutNarratorReactionsInput>
+}
+
+export type NarratorUpsertWithoutNarratorReactionsInput = {
+  update: Prisma.XOR<Prisma.NarratorUpdateWithoutNarratorReactionsInput, Prisma.NarratorUncheckedUpdateWithoutNarratorReactionsInput>
+  create: Prisma.XOR<Prisma.NarratorCreateWithoutNarratorReactionsInput, Prisma.NarratorUncheckedCreateWithoutNarratorReactionsInput>
+  where?: Prisma.NarratorWhereInput
+}
+
+export type NarratorUpdateToOneWithWhereWithoutNarratorReactionsInput = {
+  where?: Prisma.NarratorWhereInput
+  data: Prisma.XOR<Prisma.NarratorUpdateWithoutNarratorReactionsInput, Prisma.NarratorUncheckedUpdateWithoutNarratorReactionsInput>
+}
+
+export type NarratorUpdateWithoutNarratorReactionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  provider?: Prisma.StringFieldUpdateOperationsInput | string
+  providerVoiceId?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  genderLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewAudioKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  userPreferences?: Prisma.UserPreferenceUpdateManyWithoutNarratorNestedInput
+  userNarrators?: Prisma.UserNarratorUpdateManyWithoutNarratorNestedInput
+  audioSegments?: Prisma.AudioSegmentUpdateManyWithoutNarratorNestedInput
+}
+
+export type NarratorUncheckedUpdateWithoutNarratorReactionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  provider?: Prisma.StringFieldUpdateOperationsInput | string
+  providerVoiceId?: Prisma.StringFieldUpdateOperationsInput | string
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  genderLabel?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  previewAudioKey?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isActive?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  userPreferences?: Prisma.UserPreferenceUncheckedUpdateManyWithoutNarratorNestedInput
+  userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutNarratorNestedInput
+  audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutNarratorNestedInput
 }
 
 
@@ -733,12 +846,14 @@ export type NarratorCountOutputType = {
   userPreferences: number
   userNarrators: number
   audioSegments: number
+  narratorReactions: number
 }
 
 export type NarratorCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   userPreferences?: boolean | NarratorCountOutputTypeCountUserPreferencesArgs
   userNarrators?: boolean | NarratorCountOutputTypeCountUserNarratorsArgs
   audioSegments?: boolean | NarratorCountOutputTypeCountAudioSegmentsArgs
+  narratorReactions?: boolean | NarratorCountOutputTypeCountNarratorReactionsArgs
 }
 
 /**
@@ -772,6 +887,13 @@ export type NarratorCountOutputTypeCountAudioSegmentsArgs<ExtArgs extends runtim
   where?: Prisma.AudioSegmentWhereInput
 }
 
+/**
+ * NarratorCountOutputType without action
+ */
+export type NarratorCountOutputTypeCountNarratorReactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.NarratorReactionWhereInput
+}
+
 
 export type NarratorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -787,6 +909,7 @@ export type NarratorSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   userPreferences?: boolean | Prisma.Narrator$userPreferencesArgs<ExtArgs>
   userNarrators?: boolean | Prisma.Narrator$userNarratorsArgs<ExtArgs>
   audioSegments?: boolean | Prisma.Narrator$audioSegmentsArgs<ExtArgs>
+  narratorReactions?: boolean | Prisma.Narrator$narratorReactionsArgs<ExtArgs>
   _count?: boolean | Prisma.NarratorCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["narrator"]>
 
@@ -834,6 +957,7 @@ export type NarratorInclude<ExtArgs extends runtime.Types.Extensions.InternalArg
   userPreferences?: boolean | Prisma.Narrator$userPreferencesArgs<ExtArgs>
   userNarrators?: boolean | Prisma.Narrator$userNarratorsArgs<ExtArgs>
   audioSegments?: boolean | Prisma.Narrator$audioSegmentsArgs<ExtArgs>
+  narratorReactions?: boolean | Prisma.Narrator$narratorReactionsArgs<ExtArgs>
   _count?: boolean | Prisma.NarratorCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type NarratorIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -845,6 +969,7 @@ export type $NarratorPayload<ExtArgs extends runtime.Types.Extensions.InternalAr
     userPreferences: Prisma.$UserPreferencePayload<ExtArgs>[]
     userNarrators: Prisma.$UserNarratorPayload<ExtArgs>[]
     audioSegments: Prisma.$AudioSegmentPayload<ExtArgs>[]
+    narratorReactions: Prisma.$NarratorReactionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1254,6 +1379,7 @@ export interface Prisma__NarratorClient<T, Null = never, ExtArgs extends runtime
   userPreferences<T extends Prisma.Narrator$userPreferencesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Narrator$userPreferencesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserPreferencePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   userNarrators<T extends Prisma.Narrator$userNarratorsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Narrator$userNarratorsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserNarratorPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   audioSegments<T extends Prisma.Narrator$audioSegmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Narrator$audioSegmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AudioSegmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  narratorReactions<T extends Prisma.Narrator$narratorReactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Narrator$narratorReactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NarratorReactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1755,6 +1881,30 @@ export type Narrator$audioSegmentsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.AudioSegmentScalarFieldEnum | Prisma.AudioSegmentScalarFieldEnum[]
+}
+
+/**
+ * Narrator.narratorReactions
+ */
+export type Narrator$narratorReactionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the NarratorReaction
+   */
+  select?: Prisma.NarratorReactionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the NarratorReaction
+   */
+  omit?: Prisma.NarratorReactionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.NarratorReactionInclude<ExtArgs> | null
+  where?: Prisma.NarratorReactionWhereInput
+  orderBy?: Prisma.NarratorReactionOrderByWithRelationInput | Prisma.NarratorReactionOrderByWithRelationInput[]
+  cursor?: Prisma.NarratorReactionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.NarratorReactionScalarFieldEnum | Prisma.NarratorReactionScalarFieldEnum[]
 }
 
 /**

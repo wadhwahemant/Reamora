@@ -10,6 +10,7 @@ export const generateNarrationSchema = z.object({
   narratorId: z.uuid({ message: 'narratorId must be a valid UUID.' }).optional(),
   model: z.string().trim().min(1).max(128).optional(),
   speed: z.coerce.number().min(0.5).max(2.0).optional(),
+  language: z.string().trim().min(2).max(16).optional(),
 });
 
 export type GenerateNarrationInput = z.infer<typeof generateNarrationSchema>;
@@ -22,9 +23,29 @@ export const batchNarrationSchema = z.object({
   narratorId: z.uuid({ message: 'narratorId must be a valid UUID.' }).optional(),
   model: z.string().trim().min(1).max(128).optional(),
   speed: z.coerce.number().min(0.5).max(2.0).optional(),
+  language: z.string().trim().min(2).max(16).optional(),
 });
 
 export type BatchNarrationInput = z.infer<typeof batchNarrationSchema>;
+
+export const preparePredictiveSchema = z.object({
+  currentSegmentId: z.uuid({ message: 'currentSegmentId must be a valid UUID.' }),
+  narratorId: z.uuid({ message: 'narratorId must be a valid UUID.' }).optional(),
+  model: z.string().trim().min(1).max(128).optional(),
+  speed: z.coerce.number().min(0.5).max(2.0).optional(),
+  language: z.string().trim().min(2).max(16).optional(),
+  lookaheadWindow: z.coerce.number().int().min(1).max(3).default(2),
+  pregenerateAudio: z.boolean().default(true),
+  pregenerateCount: z.coerce.number().int().min(0).max(2).default(1),
+});
+
+export type PreparePredictiveInput = z.infer<typeof preparePredictiveSchema>;
+
+export const cancelPredictiveSchema = z.object({
+  reason: z.string().trim().min(1).max(120).default('navigation'),
+});
+
+export type CancelPredictiveInput = z.infer<typeof cancelPredictiveSchema>;
 
 export const ingestBookSegmentsSchema = z.object({
   segments: z
@@ -44,6 +65,15 @@ export const ingestBookSegmentsSchema = z.object({
 
 export type IngestBookSegmentsInput = z.infer<typeof ingestBookSegmentsSchema>;
 
+export interface NarrationEmotionSummary {
+  emotion: string;
+  intensity: number;
+  delivery: string;
+  isDialogue: boolean;
+  speaker: string | null;
+  source: 'llm' | 'cache' | 'fallback';
+}
+
 export interface NarrationSegmentResult {
   id: string;
   bookId: string;
@@ -59,6 +89,7 @@ export interface NarrationSegmentResult {
   streamUrl: string | null;
   expiresAt: string | null;
   cached: boolean;
+  emotion?: NarrationEmotionSummary;
   createdAt: string;
 }
 

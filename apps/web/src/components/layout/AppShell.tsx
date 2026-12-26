@@ -2,7 +2,6 @@
 
 import { useState, type ReactNode } from "react";
 import { AuthGuard } from "@/components/shared/auth-session-provider";
-import { ReamoraFooter } from "@/components/shared/ReamoraFooter";
 import { UploadDialog } from "@/features/dashboard/components/UploadDialog";
 import { useAuthStore, useLibraryStore, useSettingsStore } from "@/stores";
 import { AudioPlayer } from "./AudioPlayer";
@@ -51,7 +50,14 @@ export function AppShell({
           userAvatarUrl={resolvedAvatarUrl}
         />
 
-        <div className="relative flex min-w-0 flex-1 flex-col">
+        <div
+          className="relative flex min-w-0 flex-1 flex-col"
+          style={{
+            backgroundImage: isDark
+              ? "radial-gradient(ellipse at 78% 0%, rgba(128, 92, 152, 0.24) 0%, transparent 55%), radial-gradient(ellipse at 18% 90%, rgba(92, 66, 112, 0.16) 0%, transparent 50%)"
+              : "radial-gradient(ellipse at 78% 0%, rgba(188, 158, 206, 0.34) 0%, transparent 55%), radial-gradient(ellipse at 12% 88%, rgba(206, 184, 218, 0.24) 0%, transparent 50%)",
+          }}
+        >
           <Topbar
             searchQuery={effectiveSearch}
             onSearchChange={handleSearch}
@@ -66,11 +72,13 @@ export function AppShell({
             userAvatarUrl={resolvedAvatarUrl}
           />
 
-          <main className="mx-auto w-full max-w-[var(--reamora-layout-max-width)] flex-1 px-5 pb-10 pt-2 sm:px-8 lg:px-12">
+          <main
+            className={`mx-auto w-full max-w-[var(--reamora-layout-max-width)] flex-1 px-5 pt-2 sm:px-8 lg:px-12 ${
+              showAudioPlayer ? "pb-24" : "pb-10"
+            }`}
+          >
             {children}
           </main>
-
-          <ReamoraFooter className={showAudioPlayer ? "pb-24" : ""} />
 
           {showAudioPlayer && <AudioPlayer onOpenUpload={() => setUploadDialogOpen(true)} />}
 

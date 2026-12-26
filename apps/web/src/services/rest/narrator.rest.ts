@@ -1,5 +1,7 @@
 import { apiFetch } from "@/lib/api/client";
+import { isDevPreviewSession } from "@/lib/dev-preview-session";
 import { getNarratorProfileById, resolveNarratorUuid } from "@/features/narrators/mocks/narrators.mock";
+import { mockNarrators } from "@/mocks";
 import type { Narrator } from "@/types";
 import type { INarratorService } from "../interfaces/narrator.service";
 
@@ -48,17 +50,27 @@ function mapApiNarrator(row: ApiNarratorResponse): Narrator {
 
 export class NarratorRestService implements INarratorService {
   async listNarrators(): Promise<Narrator[]> {
+    if (isDevPreviewSession()) {
+      return [...mockNarrators];
+    }
     const rows = await apiFetch<ApiNarratorResponse[]>("/narrators");
     return rows.map(mapApiNarrator);
   }
 
   async getNarratorById(narratorId: string): Promise<Narrator> {
+    if (isDevPreviewSession()) {
+      return mockNarrators.find((n) => n.id === narratorId) ?? mockNarrators[0];
+    }
     const id = resolveNarratorUuid(narratorId);
     const row = await apiFetch<ApiNarratorResponse>(`/narrators/${encodeURIComponent(id)}`);
     return mapApiNarrator(row);
   }
 
   async toggleFavourite(narratorId: string, isFavourite = true): Promise<Narrator> {
+    if (isDevPreviewSession()) {
+      const base = mockNarrators.find((n) => n.id === narratorId) ?? mockNarrators[0];
+      return { ...base, isFavourite };
+    }
     const id = resolveNarratorUuid(narratorId);
     const row = await apiFetch<ApiNarratorResponse>(
       `/narrators/${encodeURIComponent(id)}/favourite`,
@@ -74,6 +86,11 @@ export class NarratorRestService implements INarratorService {
     narratorId: string,
     options?: { text?: string; languageCode?: string }
   ): Promise<NarratorPreviewResult> {
+    if (isDevPreviewSession()) {
+      throw new Error(
+        "Live Sarvam Bulbul narration requires backend authentication (unavailable in Dev Preview)."
+      );
+    }
     const id = resolveNarratorUuid(narratorId);
     return apiFetch<NarratorPreviewResult>(
       `/narrators/${encodeURIComponent(id)}/preview`,

@@ -18,6 +18,11 @@ export type CompanionContextScope =
   | 'READ_SUMMARY'
   | 'FULL_BOOK';
 
+export type ReaderHelpAction =
+  | 'DEFINE_WORD'
+  | 'EXPLAIN_PARAGRAPH'
+  | 'SUMMARIZE_CHAPTER';
+
 export const createConversationSchema = z.object({
   title: z.string().trim().min(1).max(255).default('Story Companion'),
   companionMode: z.enum(['SILENT', 'BALANCED', 'TALKATIVE']).optional(),
@@ -41,6 +46,12 @@ export const sendCompanionMessageSchema = z.object({
   contextScope: z
     .enum(['AUTO', 'CURRENT_PASSAGE', 'READ_SUMMARY', 'FULL_BOOK'])
     .default('AUTO'),
+  interactionMode: z.enum(['COMPANION', 'NARRATOR_ASK']).default('COMPANION'),
+  chattinessLevel: z.enum(['NONE', 'MEDIUM', 'MORE']).optional(),
+  helpAction: z
+    .enum(['DEFINE_WORD', 'EXPLAIN_PARAGRAPH', 'SUMMARIZE_CHAPTER'])
+    .optional(),
+  targetText: z.string().trim().max(2000).optional(),
   narratorId: z.uuid().optional(),
   currentSegmentId: z.uuid().optional(),
   topK: z.coerce.number().int().min(1).max(12).default(5),

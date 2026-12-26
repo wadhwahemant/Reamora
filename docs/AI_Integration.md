@@ -184,7 +184,7 @@ flowchart TD
 
     PY["Python Processing Service"]
     DB[("PostgreSQL + pgvector")]
-    STORAGE[("Supabase Storage")]
+    R2[("Cloudflare R2")]
 
     USER --> WEB
     WEB --> API
@@ -201,7 +201,7 @@ flowchart TD
     API --> PRISM
     API --> VOICE
     API --> STUDIO
-    API --> STORAGE
+    API --> R2
 ```
 
 All AI requests must be routed through backend services.
@@ -233,7 +233,7 @@ It will convert uploaded books into structured content that Reamora can use for 
 
 ```mermaid
 flowchart TD
-    A["User uploads PDF"] --> B["Upload to Supabase Storage"]
+    A["User uploads PDF"] --> B["Upload to Cloudflare R2"]
     B --> C["Create processing job"]
     C --> D["Python PDF validation"]
     D --> E["Inspect page count and structure"]
@@ -396,7 +396,7 @@ sequenceDiagram
     participant API as NestJS
     participant DB as PostgreSQL
     participant Bulbul as Sarvam Bulbul
-    participant Storage as Supabase Storage
+    participant R2 as Cloudflare R2
 
     Reader->>Player: Play book
     Player->>API: Request audio segment
@@ -407,7 +407,7 @@ sequenceDiagram
         API->>DB: Retrieve text segment
         API->>Bulbul: Generate speech
         Bulbul-->>API: Generated audio
-        API->>Storage: Store audio
+        API->>R2: Store audio
         API->>DB: Save audio metadata
     end
     API-->>Player: Audio access URL
@@ -1084,3 +1084,26 @@ Additional Sarvam products will extend the experience through speech input, tran
 The highest priority is accuracy, reliable long-form narration, contextual understanding and spoiler protection—not simply the number of AI integrations.
 
 All model versions, endpoint schemas, request limits, pricing and product access must be verified against current official Sarvam documentation before production implementation.
+
+---
+
+# 21. Phase 3 Implementation Note — Ask Your Narrator
+
+Phase 3 (**Ask Your Narrator**) is implemented on top of the existing Story Companion (`sarvam-105b` + `pgvector`), Saaras (`saaras:v4`), and Bulbul (`bulbul:v4-flash`) services:
+
+- **Companion Schema & Prompting:** `POST /api/v1/companion/conversations/:conversationId/messages/stream` accepts `interactionMode: "COMPANION" | "NARRATOR_ASK"` and optional `chattinessLevel: "NONE" | "MEDIUM" | "MORE"`. `NARRATOR_ASK` instructs `sarvam-105b` to respond concisely for spoken delivery while preserving server-enforced `resolveReadingBoundary()` and `segmentIndex <= permittedMaxSegmentIndex` spoiler filtering.
+- **Voice Input:** `POST /api/v1/speech/transcribe` (Saaras) transcribes recorded questions into an editable draft without auto-submitting.
+- **Spoken Answer & Exact Resumption:** Answers are synthesized with the active audiobook `narratorId` via Bulbul while pausing audiobook playback, and closing via **Resume Narration** restores the exact `segmentIndex` and `offsetSeconds`.
+- See [ASK_YOUR_NARRATOR_PHASE_3.md](./ASK_YOUR_NARRATOR_PHASE_3.md) for full details.
+
+---
+
+# 22. Phase 4 Implementation Note — Predictive Story Intelligence
+
+Phase 4 (**Predictive Story Intelligence**) extends `EmotionAnalysisService` and `NarrationService` with non-blocking lookahead and background audio preparation:
+
+- **Predictive Lookahead (`EmotionAnalysisService.analyzeUpcomingWindow`):** Analyses the next 1–2 segments ahead of playback (`v2` schema with `narrative_tone`, `scene_type`, `dialogue_continuation`, `character_references`, `significant_events`, `tension_progression`, `emotional_transition`, `confidence`) while preserving emotional and dialogue speaker continuity.
+- **Background Pre-generation & Cancellation (`PredictiveNarrationService`):** Exposes `POST /api/v1/books/:bookId/narration/predictive/prepare`, `POST /cancel`, and `GET /metrics` with duplicate job prevention, epoch-based cancellation on chapter jumps or narrator/language/speed/book changes, and signature-aware audio caching.
+- **Spoiler Isolation:** Predictive metadata is strictly isolated from `CompanionService` (`resolveReadingBoundary()`) and `LivingNarratorService` (`BEYOND_READING_BOUNDARY`).
+- See [PREDICTIVE_STORY_INTELLIGENCE_PHASE_4.md](./PREDICTIVE_STORY_INTELLIGENCE_PHASE_4.md) for full details.
+

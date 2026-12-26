@@ -11,53 +11,82 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import type { AccessTier, CollectionVisibility } from "@/types";
+
+export interface PlaylistDialogSubmitPayload {
+  title: string;
+  description: string;
+  visibility: CollectionVisibility;
+  accessTier?: AccessTier;
+  isAdminCurated?: boolean;
+}
 
 interface PlaylistDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  mode: "create" | "rename";
+  mode: "create" | "edit" | "rename";
+  isAdmin?: boolean;
   initialName?: string;
   initialDescription?: string;
-  onSubmit: (name: string, description: string) => void;
+  initialVisibility?: CollectionVisibility;
+  initialAccessTier?: AccessTier;
+  initialIsAdminCurated?: boolean;
+  isSubmitting?: boolean;
+  onSubmit: (payload: PlaylistDialogSubmitPayload) => void | Promise<void>;
 }
 
 export function PlaylistDialog({
   open,
   onOpenChange,
   mode,
+  isAdmin = false,
   initialName = "",
   initialDescription = "",
+  initialVisibility = "PRIVATE",
+  initialAccessTier = "FREE",
+  initialIsAdminCurated = false,
+  isSubmitting = false,
   onSubmit,
 }: PlaylistDialogProps) {
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription);
+  const [visibility, setVisibility] = useState<CollectionVisibility>(initialVisibility);
+  const [accessTier, setAccessTier] = useState<AccessTier>(initialAccessTier);
+  const [isAdminCurated, setIsAdminCurated] = useState(initialIsAdminCurated);
 
-  const handleSubmit = (e: FormEvent) => {
+  const isCreate = mode === "create";
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    if (!name.trim()) return;
-    onSubmit(name.trim(), description.trim());
+    if (!name.trim() || isSubmitting) return;
+    await onSubmit({
+      title: name.trim(),
+      description: description.trim(),
+      visibility,
+      ...(isAdmin ? { accessTier, isAdminCurated } : {}),
+    });
     onOpenChange(false);
   };
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-border bg-card sm:max-w-[420px]">
-        <form onSubmit={handleSubmit}>
+      <DialogContent className="border-border bg-card sm:max-w-[440px]">
+        <form onSubmit={(e) => void handleSubmit(e)}>
           <DialogHeader>
             <DialogTitle className="font-serif text-2xl font-medium">
-              {mode === "create" ? "New Playlist" : "Rename Playlist"}
+              {isCreate ? "New Collection" : "Edit Collection"}
             </DialogTitle>
             <DialogDescription className="text-muted-foreground">
-              {mode === "create"
-                ? "Create a curated collection for your books."
-                : "Update the name of your playlist."}
+              {isCreate
+                ? "Create a persistent collection for your books."
+                : "Update your collection details."}
             </DialogDescription>
           </DialogHeader>
 
           <div className="space-y-3 py-4">
             <div className="space-y-1">
               <label htmlFor="playlist-name" className="text-xs font-medium text-foreground">
-                Playlist name
+                Collection name
               </label>
               <Input
                 id="playlist-name"
@@ -65,34 +94,94 @@ export function PlaylistDialog({
                 onChange={(e) => setName(e.target.value)}
                 placeholder="e.g. Late Night Classics"
                 required
+                disabled={isSubmitting}
                 className="bg-background"
               />
             </div>
 
-            {mode === "create" && (
-              <div className="space-y-1">
-                <label
-                  htmlFor="playlist-description"
-                  className="text-xs font-medium text-foreground"
-                >
-                  Description
+            <div className="space-y-1">
+              <label
+                htmlFor="playlist-description"
+                className="text-xs font-medium text-foreground"
+              >
+                Description
+              </label>
+              <Input
+                id="playlist-description"
+                value={description}
+                onChange={(e) => setDescription(e.target.value)}
+                placeholder="Optional short note..."
+                disabled={isSubmitting}
+                className="bg-background"
+              />
+            </div>
+
+            <div className="space-y-1">
+              <label
+                htmlFor="playlist-visibility"
+                className="text-xs font-medium text-foreground"
+              >
+                Visibility
+              </label>
+              <select
+                id="playlist-visibility"
+                value={visibility}
+                onChange={(e) => setVisibility(e.target.value as CollectionVisibility)}
+                disabled={isSubmitting}
+                className="h-9 w-full rounded-md border border-input bg-background px-2.5 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <option value="PRIVATE">Private (Only you)</option>
+                <option value="PUBLIC">Public (Discoverable)</option>
+              </select>
+            </div>
+
+            {isAdmin && (
+              <div className="grid grid-cols-2 gap-3 rounded-lg border border-border bg-background/60 p-3">
+                <div className="space-y-1">
+                  <label
+                    htmlFor="playlist-access-tier"
+                    className="text-xs font-medium text-foreground"
+                  >
+                    Access tier
+                  </label>
+                  <select
+                    id="playlist-access-tier"
+                    value={accessTier}
+                    onChange={(e) => setAccessTier(e.target.value as AccessTier)}
+                    disabled={isSubmitting}
+                    className="h-8 w-full rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <option value="FREE">FREE</option>
+                    <option value="PREMIUM">PREMIUM</option>
+                  </select>
+                </div>
+
+                <label className="flex cursor-pointer items-center gap-2 pt-5 text-xs font-medium text-foreground">
+                  <input
+                    type="checkbox"
+                    checked={isAdminCurated}
+                    onChange={(e) => setIsAdminCurated(e.target.checked)}
+                    disabled={isSubmitting}
+                    className="h-3.5 w-3.5 accent-primary"
+                  />
+                  <span>Admin curated</span>
                 </label>
-                <Input
-                  id="playlist-description"
-                  value={description}
-                  onChange={(e) => setDescription(e.target.value)}
-                  placeholder="Optional short note..."
-                  className="bg-background"
-                />
               </div>
             )}
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => onOpenChange(false)}
+            >
               Cancel
             </Button>
-            <Button type="submit">{mode === "create" ? "Create Playlist" : "Save Name"}</Button>
+            <Button type="submit" disabled={isSubmitting || !name.trim()}>
+              {isSubmitting ? "Saving..." : isCreate ? "Create Collection" : "Save Changes"}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

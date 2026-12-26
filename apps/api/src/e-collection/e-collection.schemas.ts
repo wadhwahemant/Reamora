@@ -1,5 +1,6 @@
 import path from 'node:path';
 import { z } from 'zod';
+import { docAiContentTypeSchema, type DocAiContentType } from '../doc-ai/doc-ai.module.js';
 
 export function isSafePdfFileName(raw: string): boolean {
   const trimmed = raw.trim();
@@ -20,9 +21,18 @@ export const parseCollectionPdfSchema = z.object({
   title: z.string().trim().min(1).max(500).optional(),
   author: z.string().trim().max(255).optional(),
   forceReparse: z.boolean().default(false),
+  contentType: docAiContentTypeSchema.default('printed'),
+  digitalText: z.boolean().default(false),
 });
 
-export type ParseCollectionPdfInput = z.infer<typeof parseCollectionPdfSchema>;
+export type ParseCollectionPdfInput = {
+  language: string;
+  title?: string;
+  author?: string;
+  forceReparse: boolean;
+  contentType?: DocAiContentType;
+  digitalText?: boolean;
+};
 
 export interface ECollectionBookItem {
   fileName: string;

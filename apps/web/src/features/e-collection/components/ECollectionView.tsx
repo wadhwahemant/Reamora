@@ -56,6 +56,10 @@ export function ECollectionView() {
   const [searchQuery, setSearchQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [selectedLanguage, setSelectedLanguage] = useState<DocumentAiLanguage>("en-IN");
+  const [selectedContentType, setSelectedContentType] = useState<
+    "printed" | "handwritten" | "mixed"
+  >("printed");
+  const [digitalText, setDigitalText] = useState(false);
   const [isUploadingToFolder, setIsUploadingToFolder] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [parsingByFile, setParsingByFile] = useState<Record<string, ActiveParseState>>({});
@@ -213,6 +217,8 @@ export function ECollectionView() {
         title: item.title,
         author: item.author ?? undefined,
         forceReparse,
+        contentType: selectedContentType,
+        digitalText,
       });
 
       if (submitted.alreadyParsed || !submitted.jobId) {
@@ -315,15 +321,19 @@ export function ECollectionView() {
     <AppShell searchQuery={searchQuery} onSearchChange={setSearchQuery}>
       <div className="space-y-6">
         {/* Header */}
-        <section className="flex flex-wrap items-end justify-between gap-4">
-          <div className="space-y-1">
-            <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[34px]">
-              E-Collection
-            </h1>
-            <p className="font-serif text-base italic text-primary sm:text-[18px]">
-              Your local PDF bookshelf — browse downloads, parse chapters with AI, and open to read.
-            </p>
-          </div>
+        <section className="relative overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-br from-card/90 via-card/75 to-primary/10 p-6 backdrop-blur-md shadow-[0_12px_36px_rgba(24,13,34,0.06)]">
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div className="space-y-1">
+              <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+                Curated Literary Space
+              </p>
+              <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[36px]">
+                E-Collection
+              </h1>
+              <p className="font-serif text-base italic text-muted-foreground sm:text-[18px]">
+                Your local PDF bookshelf — browse downloads, parse chapters with AI, and open to read.
+              </p>
+            </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             <Button
@@ -332,7 +342,7 @@ export function ECollectionView() {
               size="sm"
               onClick={() => void loadCollection()}
               disabled={isLoading}
-              className="rounded-full"
+              className="rounded-full bg-background/70 backdrop-blur-sm"
             >
               <RefreshCw className={`mr-1.5 h-3.5 w-3.5 ${isLoading ? "animate-spin" : ""}`} />
               <span>Refresh</span>
@@ -362,6 +372,7 @@ export function ECollectionView() {
               <span>Add PDFs to Folder</span>
             </Button>
           </div>
+          </div>
         </section>
 
         {/* Folder Dropzone & Directory Banner */}
@@ -372,10 +383,10 @@ export function ECollectionView() {
           }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
-          className={`rounded-xl border border-dashed p-5 transition-colors ${
+          className={`rounded-2xl border border-dashed p-5 backdrop-blur-md transition-colors ${
             isDragging
-              ? "border-primary bg-primary/8"
-              : "border-border bg-card/80"
+              ? "border-primary bg-primary/10"
+              : "border-border/80 bg-card/80"
           }`}
         >
           <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
@@ -434,6 +445,39 @@ export function ECollectionView() {
                   ))}
                 </select>
               </div>
+
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="ecollection-content-type"
+                  className="text-xs font-medium text-muted-foreground"
+                >
+                  Content type:
+                </label>
+                <select
+                  id="ecollection-content-type"
+                  value={selectedContentType}
+                  onChange={(e) =>
+                    setSelectedContentType(
+                      e.target.value as "printed" | "handwritten" | "mixed"
+                    )
+                  }
+                  className="h-8 rounded-full border border-border bg-background px-3 text-xs font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  <option value="printed">Printed</option>
+                  <option value="handwritten">Handwritten</option>
+                  <option value="mixed">Mixed</option>
+                </select>
+              </div>
+
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-foreground">
+                <input
+                  type="checkbox"
+                  checked={digitalText}
+                  onChange={(e) => setDigitalText(e.target.checked)}
+                  className="h-3.5 w-3.5 accent-primary"
+                />
+                <span>Digital text PDF</span>
+              </label>
             </div>
           </div>
         </div>
@@ -508,7 +552,7 @@ export function ECollectionView() {
               return (
                 <article
                   key={item.fileName}
-                  className="flex flex-col justify-between rounded-xl border border-border bg-card p-5 transition-colors hover:border-foreground/25"
+                  className="flex flex-col justify-between rounded-2xl border border-border/70 bg-card/85 p-5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_14px_30px_rgba(24,13,34,0.1)]"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
@@ -520,6 +564,11 @@ export function ECollectionView() {
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/12 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
                           <CheckCircle2 className="h-3 w-3" />
                           <span>Ready to Read</span>
+                        </span>
+                      ) : item.processingStatus === "FAILED" ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-destructive/12 px-2.5 py-0.5 text-[11px] font-medium text-destructive">
+                          <AlertCircle className="h-3 w-3" />
+                          <span>Parsing Failed</span>
                         </span>
                       ) : !item.isValidPdf ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-destructive/12 px-2.5 py-0.5 text-[11px] font-medium text-destructive">
@@ -550,6 +599,13 @@ export function ECollectionView() {
                         <span>· {item.segmentsCount} segments</span>
                       ) : null}
                     </div>
+
+                    {item.processingStatus === "FAILED" && item.processingError && !parseState && (
+                      <div className="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 p-3 text-xs text-destructive">
+                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span>{item.processingError}</span>
+                      </div>
+                    )}
 
                     {parseState && (
                       <div className="space-y-1.5 rounded-lg border border-border bg-background/70 p-3">
@@ -611,8 +667,17 @@ export function ECollectionView() {
                           </>
                         ) : (
                           <>
-                            <Sparkles className="mr-1.5 h-3.5 w-3.5" />
-                            <span>Parse for Reading</span>
+                            {item.processingStatus === "FAILED" ? (
+                              <>
+                                <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
+                                <span>Retry Parsing</span>
+                              </>
+                            ) : (
+                              <>
+                                <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                                <span>Parse for Reading</span>
+                              </>
+                            )}
                           </>
                         )}
                       </Button>

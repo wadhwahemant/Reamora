@@ -124,6 +124,9 @@ export class BulbulService {
         ...(input.pitch !== undefined ? { pitch: input.pitch } : {}),
         ...(input.loudness !== undefined ? { loudness: input.loudness } : {}),
         ...(input.temperature !== undefined ? { temperature: input.temperature } : {}),
+        ...(input.enablePreprocessing !== undefined
+          ? { enable_preprocessing: input.enablePreprocessing }
+          : {}),
         output_audio_codec: 'mp3',
         ...(input.speechSampleRate ? { speech_sample_rate: input.speechSampleRate } : {}),
       });

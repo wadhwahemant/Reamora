@@ -722,6 +722,19 @@ export class AuthService {
     };
   }
 
+  async revokeSession(accessToken?: string): Promise<void> {
+    if (!accessToken) {
+      return;
+    }
+
+    try {
+      const adminClient = this.getAdminClient();
+      await adminClient.auth.admin.signOut(accessToken, 'local');
+    } catch {
+      // Best-effort revocation; cookies are still cleared by controller
+    }
+  }
+
   /**
    * Ensures an application user row exists for a verified Supabase Auth UUID.
    */
@@ -732,6 +745,7 @@ export class AuthService {
         email: claims.email,
         displayName: claims.displayName,
         avatarUrl: claims.avatarUrl,
+        role: 'USER',
       };
     }
 
@@ -749,6 +763,7 @@ export class AuthService {
         email: true,
         displayName: true,
         avatarUrl: true,
+        role: true,
       },
     });
 
@@ -757,7 +772,10 @@ export class AuthService {
 
   async getCurrentProfile(currentUser: AuthenticatedUser): Promise<AuthenticatedUser> {
     if (!this.prisma.isDatabaseConfigured()) {
-      return currentUser;
+      return {
+        ...currentUser,
+        role: currentUser.role ?? 'USER',
+      };
     }
 
     const user = await this.prisma.user.findUnique({
@@ -767,10 +785,11 @@ export class AuthService {
         email: true,
         displayName: true,
         avatarUrl: true,
+        role: true,
       },
     });
 
-    return user ?? currentUser;
+    return user ?? { ...currentUser, role: currentUser.role ?? 'USER' };
   }
 
   async updateCurrentProfile(
@@ -788,6 +807,7 @@ export class AuthService {
         email: true,
         displayName: true,
         avatarUrl: true,
+        role: true,
       },
     });
   }

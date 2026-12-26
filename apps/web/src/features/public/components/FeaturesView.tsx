@@ -13,7 +13,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { ROUTES } from "@/constants";
-import { PublicFooter, PublicHeader } from "./PublicChrome";
+import { PublicHeader } from "./PublicChrome";
 
 const FEATURES = [
   {
@@ -136,7 +136,7 @@ export function FeaturesView() {
         </section>
       </main>
 
-      <PublicFooter />
+
     </div>
   );
 }

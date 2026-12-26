@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+export const narratorChattinessSchema = z.enum(['NONE', 'MEDIUM', 'MORE']);
+export type NarratorChattiness = z.infer<typeof narratorChattinessSchema>;
+
 export const updatePreferencesSchema = z
   .object({
     narrationSpeed: z.number().min(0.5).max(2.5),
@@ -7,6 +10,7 @@ export const updatePreferencesSchema = z
     companionPersonality: z.string().trim().min(1).max(100),
     companionMode: z.enum(['SILENT', 'BALANCED', 'TALKATIVE']),
     companionVoiceEnabled: z.boolean(),
+    narratorChattiness: narratorChattinessSchema,
     spoilerMode: z.enum(['PREVENT', 'ALLOW']),
     language: z.string().trim().min(2).max(32),
     theme: z.string().trim().min(1).max(32),
@@ -24,6 +28,7 @@ export interface UserPreferencesResponse {
   companionPersonality: string;
   companionMode: 'SILENT' | 'BALANCED' | 'TALKATIVE';
   companionVoiceEnabled: boolean;
+  narratorChattiness: NarratorChattiness;
   spoilerMode: 'PREVENT' | 'ALLOW';
   language: string;
   theme: string;

@@ -1,6 +1,6 @@
 import { ApiError, apiFetch, getApiBaseUrl } from "@/lib/api/client";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
-import type { User } from "@/types";
+import { getSupabaseAccessToken, getSupabaseBrowserClient } from "@/lib/supabase/client";
+import type { User, UserRole } from "@/types";
 import type {
   AuthProvidersStatus,
   IAuthService,
@@ -15,6 +15,7 @@ interface ApiUserMeResponse {
   email: string;
   displayName: string;
   avatarUrl: string | null;
+  role?: UserRole;
 }
 
 interface ApiAuthSessionResponse {
@@ -34,6 +35,7 @@ function toUser(me: ApiUserMeResponse): User {
     email: me.email,
     displayName: me.displayName,
     avatarUrl: me.avatarUrl,
+    role: me.role === "ADMIN" ? "ADMIN" : "USER",
     createdAt: now,
     updatedAt: now,
   };
@@ -164,9 +166,10 @@ export class AuthRestService implements IAuthService {
   }
 
   async logout(): Promise<void> {
+    const token = await getSupabaseAccessToken().catch(() => null);
     await apiFetch("/auth/logout", {
       method: "POST",
-      token: null,
+      token,
     }).catch(() => undefined);
 
     const supabase = getSupabaseBrowserClient();
@@ -184,7 +187,7 @@ export class AuthRestService implements IAuthService {
     }
 
     const redirectTo =
-      typeof window !== "undefined" ? `${window.location.origin}/login` : undefined;
+      typeof window !== "undefined" ? `${window.location.origin}/reset-password` : undefined;
 
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
       redirectTo,

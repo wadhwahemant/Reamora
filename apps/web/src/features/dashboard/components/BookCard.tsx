@@ -35,12 +35,15 @@ export function BookCard({ book, isPlaying, onTogglePlay, onOpenBook }: BookCard
         <button
           type="button"
           onClick={() => onOpenBook(book)}
+          title={book.title}
           className="min-w-0 text-left focus-visible:outline-none"
         >
-          <h3 className="truncate text-[14px] font-medium leading-snug text-foreground group-hover:text-primary">
+          <h3 className="line-clamp-2 text-[14px] font-medium leading-snug text-foreground group-hover:text-primary">
             {book.title}
           </h3>
-          <p className="truncate text-[12px] text-muted-foreground">{book.author}</p>
+          {book.author && (
+            <p className="truncate text-[12px] text-muted-foreground">{book.author}</p>
+          )}
         </button>
 
         <button

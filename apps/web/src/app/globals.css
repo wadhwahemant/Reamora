@@ -107,9 +107,48 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground font-sans;
+    @apply bg-background text-foreground font-sans antialiased;
   }
   html {
     @apply font-sans;
+  }
+}
+
+@keyframes reamora-wave {
+  0%,
+  100% {
+    transform: scaleY(0.35);
+    opacity: 0.55;
+  }
+  50% {
+    transform: scaleY(1);
+    opacity: 1;
+  }
+}
+
+@keyframes reamora-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-reamora-wave {
+  animation: reamora-wave 1.8s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.animate-reamora-fade {
+  animation: reamora-fade-up 0.35s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-reamora-wave,
+  .animate-reamora-fade {
+    animation: none !important;
   }
 }

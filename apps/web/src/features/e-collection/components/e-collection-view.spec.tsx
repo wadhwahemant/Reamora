@@ -202,4 +202,63 @@ describe("ECollectionView", () => {
       expect(uploadSpy).toHaveBeenCalledWith(file);
     });
   });
+
+  it("forwards contentType and digitalText options and shows Retry Parsing on FAILED books", async () => {
+    vi.spyOn(services.library, "listECollection").mockResolvedValue({
+      folderPath: "collections/users/user-1",
+      totalCount: 1,
+      items: [
+        {
+          fileName: "handwritten_notes.pdf",
+          title: "Handwritten Notes",
+          fileSize: 2048,
+          modifiedAt: "2026-12-26T00:00:00.000Z",
+          isValidPdf: true,
+          bookId: "book-failed-1",
+          author: null,
+          language: "en-IN",
+          processingStatus: "FAILED",
+          processingError: "Sarvam OCR rejected page 3",
+          totalPages: null,
+          segmentsCount: 0,
+          isParsed: false,
+        },
+      ],
+    });
+
+    const parseSpy = vi
+      .spyOn(services.library, "parseECollectionPdf")
+      .mockResolvedValue({
+        alreadyParsed: true,
+        bookId: "book-failed-1",
+        jobId: null,
+        status: "completed",
+        fileName: "handwritten_notes.pdf",
+        title: "Handwritten Notes",
+        language: "en-IN",
+      });
+
+    render(<ECollectionView />);
+
+    expect(await screen.findByText("Parsing Failed")).toBeInTheDocument();
+    expect(screen.getByText("Sarvam OCR rejected page 3")).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText(/Content type:/i), {
+      target: { value: "handwritten" },
+    });
+    fireEvent.click(screen.getByLabelText(/Digital text PDF/i));
+    fireEvent.click(screen.getByRole("button", { name: /Retry Parsing/i }));
+
+    await waitFor(() => {
+      expect(parseSpy).toHaveBeenCalledWith(
+        "handwritten_notes.pdf",
+        expect.objectContaining({
+          language: "en-IN",
+          contentType: "handwritten",
+          digitalText: true,
+          forceReparse: false,
+        })
+      );
+    });
+  });
 });

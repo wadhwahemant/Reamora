@@ -1,40 +1,39 @@
 /*
- * Reamora Design Tokens
- * Source of truth: docs/UI_UX.md
+ * Reamora Design Tokens — Dreamy Literary Aesthetic
  */
 
 :root {
-  --font-serif: "Cormorant Garamond", "Playfair Display", Georgia, Cambria, "Times New Roman", serif;
-  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-serif: var(--font-literata), var(--font-lora), Georgia, Cambria, "Times New Roman", serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-geist-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
-  --reamora-bg: #f5ede6;
-  --reamora-surface: #faf6f2;
-  --reamora-surface-hover: #f1e7df;
-  --reamora-sidebar: #e4d5d8;
-  --reamora-sidebar-active: #d4c2c7;
-  --reamora-accent: #76546f;
-  --reamora-accent-hover: #64455e;
-  --reamora-accent-soft: #b8a3b3;
-  --reamora-text-primary: #171414;
-  --reamora-text-secondary: #77706f;
-  --reamora-border: #d9cec8;
+  --reamora-bg: #f4ecf1;
+  --reamora-surface: #fbf7f9;
+  --reamora-surface-hover: #f1e6ed;
+  --reamora-sidebar: #22162b;
+  --reamora-sidebar-active: #624476;
+  --reamora-accent: #684979;
+  --reamora-accent-hover: #553964;
+  --reamora-accent-soft: #cbb7d4;
+  --reamora-text-primary: #1c1520;
+  --reamora-text-secondary: #6c5e72;
+  --reamora-border: #dfd1da;
 
-  --reamora-layout-max-width: 1240px;
+  --reamora-layout-max-width: 1280px;
   --reamora-reader-max-width: 68ch;
-  --reamora-sidebar-width: 204px;
+  --reamora-sidebar-width: 218px;
 }
 
 .dark {
-  --reamora-bg: #171414;
-  --reamora-surface: #221c1e;
-  --reamora-surface-hover: #2b2326;
-  --reamora-sidebar: #261e21;
-  --reamora-sidebar-active: #382c31;
-  --reamora-accent: #b58dad;
-  --reamora-accent-hover: #c59fbe;
-  --reamora-accent-soft: #6e5568;
-  --reamora-text-primary: #f5ede6;
-  --reamora-text-secondary: #b5aba9;
-  --reamora-border: #3a3033;
+  --reamora-bg: #16101c;
+  --reamora-surface: #22192b;
+  --reamora-surface-hover: #2c2037;
+  --reamora-sidebar: #140d1b;
+  --reamora-sidebar-active: #513665;
+  --reamora-accent: #b895cb;
+  --reamora-accent-hover: #caa8dc;
+  --reamora-accent-soft: #5f4272;
+  --reamora-text-primary: #f6eef3;
+  --reamora-text-secondary: #b4a5bd;
+  --reamora-border: #382a43;
 }

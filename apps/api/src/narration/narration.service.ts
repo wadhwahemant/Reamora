@@ -13,6 +13,16 @@ import {
 import { SarvamLlmService } from '../sarvam/llm/sarvam-llm.service.js';
 import { SARVAM_PROVIDER } from '../sarvam/sarvam.types.js';
 import { StorageService } from '../storage/storage.service.js';
+import {
+  DEFAULT_EMOTION_ANALYSIS,
+  EMOTION_ANALYSIS_VERSION,
+  type EmotionAnalysisResult,
+} from './emotion-analysis.schemas.js';
+import {
+  EmotionAnalysisService,
+  type SegmentContextItem,
+} from './emotion-analysis.service.js';
+import { mapEmotionToBulbulDelivery } from './emotion-delivery-mapper.js';
 import type {
   BatchNarrationInput,
   GenerateNarrationInput,
@@ -33,6 +43,7 @@ export class NarrationService {
     private readonly configService: ConfigService,
     @Optional() @Inject(CacheService) private readonly cache?: CacheService,
     @Optional() @Inject(SarvamLlmService) private readonly llm?: SarvamLlmService,
+    @Optional() @Inject(EmotionAnalysisService) private readonly emotionAnalysis?: EmotionAnalysisService,
   ) {}
 
   async generateSegmentNarration(
@@ -44,7 +55,7 @@ export class NarrationService {
 
     const book = await this.prisma.book.findFirst({
       where: { id: bookId, userId, isDeleted: false },
-      select: { id: true, userId: true, language: true },
+      select: { id: true, title: true, userId: true, language: true },
     });
 
     if (!book) {
@@ -84,8 +95,12 @@ export class NarrationService {
 
     const model =
       input.model ?? this.configService.get<string>('SARVAM_TTS_MODEL') ?? 'bulbul:v4-flash';
+    const targetLanguage = input.language ?? narrator.language ?? book.language;
+    const baseSpeed = input.speed ?? (userPrefs ? Number(userPrefs.narrationSpeed) : 1.0);
+    const speedKey = baseSpeed.toFixed(2);
+    const deliverySignature = `${targetLanguage}:${speedKey}:${EMOTION_ANALYSIS_VERSION}`;
 
-    const urlCacheKey = `narration:url:${userId}:${textSegment.id}:${narrator.id}:${model}`;
+    const urlCacheKey = `narration:url:v2:${userId}:${textSegment.id}:${narrator.id}:${model}:${targetLanguage}:${speedKey}:${EMOTION_ANALYSIS_VERSION}`;
     const fastCached = await this.cache?.getJson<NarrationSegmentResult>(urlCacheKey);
     if (fastCached) {
       return {
@@ -93,6 +108,10 @@ export class NarrationService {
         cached: true,
       };
     }
+
+    const sigKey = `narration:sig:v2:${textSegment.id}:${narrator.id}:${model}`;
+    const cachedSig = await this.cache?.getJson<{ signature: string }>(sigKey);
+    const signatureCompatible = !cachedSig || cachedSig.signature === deliverySignature;
 
     const cached = await this.prisma.audioSegment.findUnique({
       where: {
@@ -104,7 +123,12 @@ export class NarrationService {
       },
     });
 
-    if (cached && cached.generationStatus === 'COMPLETED' && cached.audioStorageKey) {
+    if (
+      cached &&
+      cached.generationStatus === 'COMPLETED' &&
+      cached.audioStorageKey &&
+      signatureCompatible
+    ) {
       this.storage.assertUserOwnsStorageKey(userId, cached.audioStorageKey);
       const signed = await this.storage.createSignedDownloadUrl({
         key: cached.audioStorageKey,
@@ -114,7 +138,10 @@ export class NarrationService {
         expiresAt: signed.expiresAt,
         cached: true,
       });
-      await this.cache?.setJson(urlCacheKey, hitResult, 720);
+      await Promise.all([
+        this.cache?.setJson(urlCacheKey, hitResult, 720),
+        this.cache?.setJson(sigKey, { signature: deliverySignature }, 86_400),
+      ]);
       return hitResult;
     }
 
@@ -143,12 +170,27 @@ export class NarrationService {
     });
 
     try {
-      const pace = input.speed ?? (userPrefs ? Number(userPrefs.narrationSpeed) : 1.0);
+      const emotionResult = await this.resolveSegmentEmotion(
+        userId,
+        book.id,
+        book.title,
+        textSegment,
+      );
+      const delivery = mapEmotionToBulbulDelivery(
+        textSegment.text,
+        emotionResult.analysis,
+        baseSpeed,
+      );
+
       const tts = await this.bulbul.synthesizeSpeech({
-        text: textSegment.text,
+        text: delivery.preparedText,
         speaker: narrator.providerVoiceId,
-        targetLanguageCode: narrator.language || book.language,
-        pace,
+        targetLanguageCode: targetLanguage,
+        pace: delivery.pace,
+        pitch: delivery.pitch,
+        loudness: delivery.loudness,
+        temperature: delivery.temperature,
+        enablePreprocessing: delivery.enablePreprocessing,
         model,
         userId,
         bookId: book.id,
@@ -182,8 +224,19 @@ export class NarrationService {
         audioUrl: signed.downloadUrl,
         expiresAt: signed.expiresAt,
         cached: false,
+        emotion: {
+          emotion: emotionResult.analysis.emotion,
+          intensity: emotionResult.analysis.intensity,
+          delivery: emotionResult.analysis.delivery,
+          isDialogue: emotionResult.analysis.is_dialogue,
+          speaker: emotionResult.analysis.speaker,
+          source: emotionResult.source,
+        },
       });
-      await this.cache?.setJson(urlCacheKey, createdResult, 720);
+      await Promise.all([
+        this.cache?.setJson(urlCacheKey, createdResult, 720),
+        this.cache?.setJson(sigKey, { signature: deliverySignature }, 86_400),
+      ]);
       return createdResult;
     } catch (error) {
       const errMessage = error instanceof Error ? error.message : 'TTS generation failed';
@@ -211,6 +264,28 @@ export class NarrationService {
     bookId: string,
     input: BatchNarrationInput,
   ): Promise<NarrationSegmentResult[]> {
+    // Pre-analyze the batch in a single windowed Sarvam 105B call for continuity and cache warmth
+    if (this.emotionAnalysis && typeof this.prisma.textSegment?.findMany === 'function') {
+      try {
+        const segRows = await this.prisma.textSegment.findMany({
+          where: { bookId, id: { in: input.textSegmentIds } },
+          orderBy: { segmentIndex: 'asc' },
+          select: { id: true, segmentIndex: true, text: true },
+        });
+        if (segRows.length > 1) {
+          await this.emotionAnalysis.analyzeSegmentBatch({
+            bookId,
+            segments: segRows,
+            userId,
+          });
+        }
+      } catch (err) {
+        this.logger.warn(
+          `Batch emotion pre-analysis skipped: ${err instanceof Error ? err.message : String(err)}`,
+        );
+      }
+    }
+
     const results: NarrationSegmentResult[] = [];
     for (const textSegmentId of input.textSegmentIds) {
       const item = await this.generateSegmentNarration(userId, bookId, {
@@ -222,6 +297,90 @@ export class NarrationService {
       results.push(item);
     }
     return results;
+  }
+
+  private async resolveSegmentEmotion(
+    userId: string,
+    bookId: string,
+    bookTitle: string | undefined,
+    textSegment: { id: string; segmentIndex?: number; text: string },
+  ): Promise<EmotionAnalysisResult> {
+    if (!this.emotionAnalysis) {
+      return {
+        analysis: { ...DEFAULT_EMOTION_ANALYSIS },
+        source: 'fallback',
+        latencyMs: 0,
+      };
+    }
+
+    const targetIdx = typeof textSegment.segmentIndex === 'number' ? textSegment.segmentIndex : 0;
+    let previousSegments: SegmentContextItem[] = [];
+    let lookaheadTargets: SegmentContextItem[] = [
+      { id: textSegment.id, segmentIndex: targetIdx, text: textSegment.text },
+    ];
+    let nextSegments: SegmentContextItem[] = [];
+
+    if (
+      typeof textSegment.segmentIndex === 'number' &&
+      typeof this.prisma.textSegment?.findMany === 'function'
+    ) {
+      try {
+        const windowRows = await this.prisma.textSegment.findMany({
+          where: {
+            bookId,
+            segmentIndex: {
+              gte: Math.max(0, targetIdx - 2),
+              lte: targetIdx + 4,
+            },
+          },
+          orderBy: { segmentIndex: 'asc' },
+          select: { id: true, segmentIndex: true, text: true },
+        });
+
+        if (windowRows.length > 0) {
+          previousSegments = windowRows.filter((r) => r.segmentIndex < targetIdx);
+          const forwardRows = windowRows.filter((r) => r.segmentIndex >= targetIdx);
+          if (forwardRows.length > 1) {
+            // Pre-analyze target + up to 3 lookahead segments in one LLM call
+            lookaheadTargets = forwardRows.slice(0, 4);
+            nextSegments = forwardRows.slice(4, 5);
+          }
+        }
+      } catch (err) {
+        this.logger.warn(
+          `Failed loading context window for emotion analysis: ${
+            err instanceof Error ? err.message : String(err)
+          }`,
+        );
+      }
+    }
+
+    if (lookaheadTargets.length > 1) {
+      const batchResults = await this.emotionAnalysis.analyzeSegmentBatch({
+        bookId,
+        bookTitle,
+        segments: lookaheadTargets,
+        previousSegments,
+        nextSegments,
+        userId,
+      });
+      return (
+        batchResults[0] ?? {
+          analysis: { ...DEFAULT_EMOTION_ANALYSIS },
+          source: 'fallback',
+          latencyMs: 0,
+        }
+      );
+    }
+
+    return this.emotionAnalysis.analyzeSegment({
+      bookId,
+      bookTitle,
+      target: lookaheadTargets[0],
+      previousSegments,
+      nextSegments,
+      userId,
+    });
   }
 
   async ingestBookSegments(
@@ -629,7 +788,12 @@ export class NarrationService {
 
   private toResponse(
     row: AudioSegment,
-    extra: { audioUrl: string | null; expiresAt: string | null; cached: boolean },
+    extra: {
+      audioUrl: string | null;
+      expiresAt: string | null;
+      cached: boolean;
+      emotion?: NarrationSegmentResult['emotion'];
+    },
   ): NarrationSegmentResult {
     return {
       id: row.id,
@@ -649,6 +813,7 @@ export class NarrationService {
           : null,
       expiresAt: extra.expiresAt,
       cached: extra.cached,
+      ...(extra.emotion ? { emotion: extra.emotion } : {}),
       createdAt: row.createdAt.toISOString(),
     };
   }

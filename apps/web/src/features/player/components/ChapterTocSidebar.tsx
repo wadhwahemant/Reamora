@@ -1,7 +1,7 @@
 "use client";
 
-import { BookOpen, X } from "lucide-react";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { BookOpen, Filter, X } from "lucide-react";
+import { useEffect, useRef } from "react";
 import type { BookNarrationSegment } from "@/lib/book-parser";
 import { cn } from "@/lib/utils";
 
@@ -42,75 +42,221 @@ export function extractChaptersFromSegments(
 
 interface ChapterTocSidebarProps {
   title?: string;
+  bookTitle?: string;
   segments: BookNarrationSegment[];
   currentSegmentIndex: number;
+  skippedSectionIndices?: Set<number>;
+  hideSkipped?: boolean;
+  showSkippedSections?: boolean;
+  onToggleShowSkipped?: () => void;
+  onOpenContentPreferences?: () => void;
   onSelectChapter: (segmentIndex: number) => void;
   onClose?: () => void;
 }
 
 export function ChapterTocSidebar({
   title = "Table of Contents",
+  bookTitle,
   segments,
   currentSegmentIndex,
+  skippedSectionIndices,
+  hideSkipped = false,
+  showSkippedSections = false,
+  onToggleShowSkipped,
+  onOpenContentPreferences,
   onSelectChapter,
   onClose,
 }: ChapterTocSidebarProps) {
   const chapters = extractChaptersFromSegments(segments);
+  const skippedCount = chapters.filter((ch) =>
+    skippedSectionIndices?.has(ch.sectionIndex)
+  ).length;
+  const visibleChapters =
+    hideSkipped && !showSkippedSections
+      ? chapters.filter((ch) => !skippedSectionIndices?.has(ch.sectionIndex))
+      : chapters;
   const activeSection = segments[currentSegmentIndex]?.sectionIndex;
+  const activeChapterPos = Math.max(
+    0,
+    chapters.findIndex((ch) => ch.sectionIndex === activeSection)
+  );
+  const progressPct =
+    segments.length > 0
+      ? Math.min(100, Math.round(((currentSegmentIndex + 1) / segments.length) * 100))
+      : 0;
+
+  const activeItemRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    const el = activeItemRef.current;
+    if (el && typeof el.scrollIntoView === "function") {
+      el.scrollIntoView({ block: "nearest" });
+    }
+  }, [activeSection]);
 
   return (
     <aside
       aria-label="Chapter Table of Contents"
-      className="flex h-full flex-col border-r border-border bg-card/85"
+      data-testid="chapter-toc-sidebar"
+      className="flex h-full max-h-dvh min-h-0 flex-col overflow-hidden bg-[#f7efe6] text-[#231921]"
     >
-      <div className="flex items-center justify-between border-b border-border px-4 py-3.5">
-        <div className="flex items-center gap-2">
-          <BookOpen className="h-4 w-4 text-primary" />
-          <h2 className="font-serif text-lg font-medium text-foreground">{title}</h2>
+      {/* Fixed Top Header */}
+      <header className="shrink-0 border-b border-[#dfd0c4] bg-[#f5ebe2] px-5 py-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <BookOpen className="h-4 w-4 shrink-0 text-[#725779]" strokeWidth={1.75} />
+              <h2 className="font-serif text-xl font-medium tracking-tight text-[#231921]">
+                {title}
+              </h2>
+            </div>
+            {bookTitle && (
+              <p className="mt-1 truncate text-xs text-[#6a5866]">{bookTitle}</p>
+            )}
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            {onOpenContentPreferences && (
+              <button
+                type="button"
+                onClick={onOpenContentPreferences}
+                aria-label="Content Preferences"
+                title="Content Preferences"
+                className="inline-flex h-8 items-center gap-1 rounded-full border border-[#d6c5ba] bg-[#f7efe8] px-2.5 text-[11px] font-medium text-[#594654] transition-colors hover:bg-[#eadcd2]"
+              >
+                <Filter className="h-3 w-3" />
+                <span>Filter</span>
+              </button>
+            )}
+            {onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close Table of Contents"
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[#6a5866] transition-colors hover:bg-[#eadfd6] hover:text-[#231921]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            )}
+          </div>
         </div>
-        {onClose && (
+
+        <div className="mt-2.5 flex items-center justify-between text-[11px] font-medium text-[#7a6774]">
+          <span>
+            {chapters.length} {chapters.length === 1 ? "chapter" : "chapters"}
+          </span>
+          {chapters.length > 0 && (
+            <span>
+              Chapter {activeChapterPos + 1} of {chapters.length}
+            </span>
+          )}
+        </div>
+        {hideSkipped && skippedCount > 0 && onToggleShowSkipped && (
           <button
             type="button"
-            onClick={onClose}
-            aria-label="Close chapters"
-            className="inline-flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+            onClick={onToggleShowSkipped}
+            className="mt-2 text-[11px] font-medium text-[#725779] hover:underline"
           >
-            <X className="h-4 w-4" />
+            {showSkippedSections
+              ? "Hide skipped sections"
+              : `Show skipped sections (${skippedCount})`}
           </button>
         )}
-      </div>
+      </header>
 
-      <ScrollArea className="flex-1 p-3">
+      {/* Independently Scrollable Chapter List */}
+      <div
+        data-testid="chapter-toc-scroll-list"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-3 [scrollbar-color:rgba(114,87,121,0.35)_transparent] [scrollbar-width:thin]"
+      >
         {chapters.length === 0 ? (
-          <p className="px-2 py-4 text-xs text-muted-foreground">No chapters detected.</p>
+          <p className="px-3 py-6 text-center text-xs text-[#6a5866]">
+            No chapters detected.
+          </p>
         ) : (
-          <nav className="space-y-1">
-            {chapters.map((ch) => {
+          <nav aria-label="Chapters" className="space-y-1">
+            {visibleChapters.map((ch, idx) => {
               const isActive = ch.sectionIndex === activeSection;
+              const isSkipped = skippedSectionIndices?.has(ch.sectionIndex) ?? false;
+              const chapterNum = String(idx + 1).padStart(2, "0");
+
               return (
                 <button
                   key={`${ch.sectionIndex}-${ch.firstSegmentIndex}`}
+                  ref={isActive ? activeItemRef : undefined}
                   type="button"
                   onClick={() => onSelectChapter(ch.firstSegmentIndex)}
                   aria-current={isActive ? "location" : undefined}
                   className={cn(
-                    "flex w-full flex-col rounded-lg px-3 py-2.5 text-left transition-colors",
+                    "group flex w-full items-start gap-2.5 rounded-lg border-l-2 px-3 py-2.5 text-left transition-colors",
                     isActive
-                      ? "bg-secondary font-medium text-foreground"
-                      : "text-foreground/80 hover:bg-muted/70 hover:text-foreground"
+                      ? "border-[#725779] bg-[#e7dce6] text-[#231921]"
+                      : "border-transparent text-[#3a2b36]/85 hover:bg-[#ede2d8] hover:text-[#231921]"
                   )}
                 >
-                  <span className="line-clamp-2 text-[13px] leading-snug">{ch.title}</span>
-                  <span className="mt-0.5 text-[11px] text-muted-foreground">
-                    {ch.pageNumber ? `Page ${ch.pageNumber} · ` : ""}
-                    {ch.segmentCount} {ch.segmentCount === 1 ? "segment" : "segments"}
+                  <span
+                    className={cn(
+                      "mt-0.5 w-5 shrink-0 text-[11px] font-medium tabular-nums",
+                      isActive ? "text-[#725779]" : "text-[#8a7684] group-hover:text-[#594654]"
+                    )}
+                  >
+                    {chapterNum}
                   </span>
+
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-start justify-between gap-2">
+                      <span
+                        className={cn(
+                          "block line-clamp-2 text-[13.5px] leading-snug [overflow-wrap:anywhere]",
+                          isActive ? "font-medium text-[#171414]" : "font-normal"
+                        )}
+                      >
+                        {ch.title}
+                      </span>
+                      {isSkipped && (
+                        <span className="shrink-0 rounded-full bg-[#dfd0c4] px-1.5 py-0.5 text-[10px] font-medium text-[#594654]">
+                          Skipped
+                        </span>
+                      )}
+                    </span>
+
+                    <span className="mt-1 flex items-center gap-2 text-[11px] text-[#7a6774]">
+                      {ch.pageNumber ? <span>Page {ch.pageNumber}</span> : null}
+                      {ch.pageNumber ? <span aria-hidden="true">·</span> : null}
+                      <span>
+                        {ch.segmentCount} {ch.segmentCount === 1 ? "passage" : "passages"}
+                      </span>
+                    </span>
+                  </span>
+
+                  {isActive && (
+                    <span
+                      aria-hidden="true"
+                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[#725779]"
+                    />
+                  )}
                 </button>
               );
             })}
           </nav>
         )}
-      </ScrollArea>
+      </div>
+
+      {/* Fixed Bottom Reading Progress Footer */}
+      {segments.length > 0 && (
+        <footer className="shrink-0 border-t border-[#dfd0c4] bg-[#f5ebe2] px-5 py-2.5 text-[11px] text-[#6a5866]">
+          <div className="flex items-center justify-between">
+            <span>Reading progress</span>
+            <span className="font-medium tabular-nums text-[#231921]">{progressPct}%</span>
+          </div>
+          <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-[#dfd0c4]">
+            <div
+              className="h-full rounded-full bg-[#725779] transition-all duration-300"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+        </footer>
+      )}
     </aside>
   );
 }

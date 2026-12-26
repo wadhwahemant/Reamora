@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { ReamoraFooter } from "@/components/shared/ReamoraFooter";
+import { AuthGuard } from "@/components/shared/auth-session-provider";
 import { UserMenu } from "@/components/shared/UserMenu";
 import { services } from "@/services";
 import { useAuthStore, useSettingsStore } from "@/stores";
@@ -18,6 +18,7 @@ vi.mock("next/navigation", () => ({
     push: pushMock,
     replace: replaceMock,
   }),
+  usePathname: () => "/library",
   useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -110,42 +111,10 @@ describe("Public & Auth routes", () => {
     });
   });
 
-  it("renders ReamoraFooter maker credits with verified GitHub URLs, valid links, and legal placeholders", async () => {
-    render(<ReamoraFooter />);
-
-    expect(screen.getByText(/Built with passion by/i)).toBeInTheDocument();
-    expect(screen.getByText(/Listen to more\. Remember more\./i)).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /Your books, reimagined through intelligent narration and AI-powered storytelling\./i
-      )
-    ).toBeInTheDocument();
-    expect(screen.getByText("© 2026 Reamora. All rights reserved.")).toBeInTheDocument();
-    expect(
-      screen.getByText("Designed and developed with care by Hemant Wadhwa & Tathagat Aryan.")
-    ).toBeInTheDocument();
-
-    const hemantLink = screen.getByRole("link", { name: /Hemant Wadhwa/i });
-    expect(hemantLink).toHaveAttribute("href", "https://github.com/wadhwahemant");
-    expect(hemantLink).toHaveTextContent(/Co-Creator & Developer/i);
-
-    const aryanLink = screen.getByRole("link", { name: /Tathagat Aryan/i });
-    expect(aryanLink).toHaveAttribute("href", "https://github.com/Aryan689t");
-    expect(aryanLink).toHaveTextContent(/Co-Creator & Developer/i);
-
-    expect(screen.getByRole("link", { name: "My Library" })).toHaveAttribute("href", "/library");
-    expect(screen.getByRole("link", { name: "Discover" })).toHaveAttribute("href", "/explore");
-    expect(screen.getByRole("link", { name: "Story Companion" })).toHaveAttribute(
-      "href",
-      "/features"
-    );
-    expect(screen.getByRole("link", { name: "About Reamora" })).toHaveAttribute("href", "/about");
-
-    // Placeholder resources/legal buttons open informational dialog without broken routes
-    fireEvent.click(screen.getByRole("button", { name: "Privacy Policy" }));
-    expect(
-      await screen.findByText(/live Voice Mode turns are never persisted/i)
-    ).toBeInTheDocument();
+  it("renders public pages without the removed global ReamoraFooter", () => {
+    render(<AboutView />);
+    expect(screen.queryByText(/Built with passion by/i)).not.toBeInTheDocument();
+    expect(screen.queryByText("© 2026 Reamora. All rights reserved.")).not.toBeInTheDocument();
   });
 
   it("renders prominent Continue with Google buttons on LoginView and SignupView", () => {
@@ -193,5 +162,37 @@ describe("Public & Auth routes", () => {
     const trigger = screen.getByRole("button", { name: "Open user menu" });
     expect(trigger).toBeInTheDocument();
     expect(trigger.textContent || trigger.innerHTML).toContain("H");
+  });
+
+  it("blocks protected content in AuthGuard while loading or unauthenticated and redirects to login", () => {
+    replaceMock.mockClear();
+    useAuthStore.setState({
+      user: null,
+      isAuthenticated: false,
+      hasCheckedSession: false,
+      isLoading: true,
+    });
+
+    const { rerender } = render(
+      <AuthGuard>
+        <div>Secret Library Content</div>
+      </AuthGuard>
+    );
+    expect(screen.queryByText("Secret Library Content")).not.toBeInTheDocument();
+    expect(screen.getByText(/Verifying your reading session/i)).toBeInTheDocument();
+
+    useAuthStore.setState({
+      user: null,
+      isAuthenticated: false,
+      hasCheckedSession: true,
+      isLoading: false,
+    });
+    rerender(
+      <AuthGuard>
+        <div>Secret Library Content</div>
+      </AuthGuard>
+    );
+    expect(screen.queryByText("Secret Library Content")).not.toBeInTheDocument();
+    expect(replaceMock).toHaveBeenCalledWith("/login?next=%2Flibrary");
   });
 });

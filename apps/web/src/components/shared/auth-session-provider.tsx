@@ -4,19 +4,28 @@ import { Loader2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, type ReactNode } from "react";
 import { ROUTES } from "@/constants";
+import { migrateLocalCollectionsIfNeeded } from "@/features/library/utils/local-collections-migration";
+import { isDevPreviewEnabled, seedDevPreviewLibrary } from "@/lib/dev-preview";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { services } from "@/services";
 import { useAuthStore, useLibraryStore, useSettingsStore } from "@/stores";
+import { DevPreviewBanner } from "./DevPreviewBanner";
 
 export async function hydrateAuthenticatedSession(): Promise<boolean> {
   const user = await services.auth.getCurrentUser();
   if (!user) {
+    if (isDevPreviewEnabled()) {
+      useAuthStore.getState().enterDevPreview("USER");
+      seedDevPreviewLibrary();
+      return true;
+    }
     useAuthStore.getState().clearAuth();
     useLibraryStore.getState().resetLibrary();
     return false;
   }
 
   useAuthStore.getState().setUser(user);
+  useSettingsStore.getState().syncReaderAppearanceForUser(user.id);
 
   const [prefsResult, booksResult, progressResult] = await Promise.allSettled([
     services.settings.getPreferences(),
@@ -36,6 +45,24 @@ export async function hydrateAuthenticatedSession(): Promise<boolean> {
       .syncFromServer(
         booksResult.value,
         progressResult.status === "fulfilled" ? progressResult.value : []
+      );
+
+    await migrateLocalCollectionsIfNeeded({
+      userId: user.id,
+      serverBooks: booksResult.value,
+      importFn: (items) => services.collections.importLocalCollections(items),
+    });
+  }
+
+  try {
+    useLibraryStore.getState().setCollectionsLoading(true);
+    const collections = await services.collections.listCollections();
+    useLibraryStore.getState().syncCollectionsFromServer(collections);
+  } catch (err) {
+    useLibraryStore
+      .getState()
+      .setCollectionsError(
+        err instanceof Error ? err.message : "Could not load collections."
       );
   }
 
@@ -77,7 +104,12 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  return <>{children}</>;
+  return (
+    <>
+      {children}
+      <DevPreviewBanner />
+    </>
+  );
 }
 
 export function AuthGuard({ children }: { children: ReactNode }) {

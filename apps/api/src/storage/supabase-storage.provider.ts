@@ -20,6 +20,22 @@ import type {
 
 const SUPABASE_SIGNED_UPLOAD_TTL_SECONDS = 7200; // Supabase Storage signed upload URLs are valid for 2 hours
 
+const ALLOWED_BUCKET_MIME_TYPES = [
+  'application/pdf',
+  'application/epub+zip',
+  'application/zip',
+  'application/octet-stream',
+  'text/plain',
+  'audio/mpeg',
+  'audio/mp3',
+  'audio/wav',
+  'audio/webm',
+  'image/png',
+  'image/jpeg',
+  'image/webp',
+  'image/svg+xml',
+];
+
 function isNotFoundStorageError(err: { message?: string; statusCode?: string; status?: number }): boolean {
   const status = err.status ?? Number(err.statusCode);
   return status === 404 || err.message?.toLowerCase().includes('not found') === true;
@@ -78,11 +94,37 @@ export class SupabaseStorageProvider implements StorageProvider {
 
   async uploadObject(params: UploadObjectParams): Promise<UploadedObjectResult> {
     const { client, bucket } = this.getClientAndBucket();
-    const { data, error } = await client.storage.from(bucket).upload(params.key, params.body, {
+    let { data, error } = await client.storage.from(bucket).upload(params.key, params.body, {
       contentType: params.contentType,
       upsert: params.upsert ?? false,
       cacheControl: params.cacheControl ?? '3600',
     });
+
+    if (
+      error &&
+      error.message?.toLowerCase().includes('mime type') &&
+      error.message?.toLowerCase().includes('not supported')
+    ) {
+      this.logger.warn(
+        `Bucket "${bucket}" rejected MIME "${params.contentType}"; updating bucket allowedMimeTypes and retrying.`,
+      );
+      const updateRes = await client.storage
+        .updateBucket(bucket, {
+          public: false,
+          allowedMimeTypes: ALLOWED_BUCKET_MIME_TYPES,
+        })
+        .catch(() => ({ error: null }));
+
+      if (!updateRes?.error) {
+        const retry = await client.storage.from(bucket).upload(params.key, params.body, {
+          contentType: params.contentType,
+          upsert: params.upsert ?? false,
+          cacheControl: params.cacheControl ?? '3600',
+        });
+        data = retry.data;
+        error = retry.error;
+      }
+    }
 
     if (error || !data) {
       this.logger.error(`Supabase Storage upload failed for "${params.key}": ${error?.message}`);

@@ -240,10 +240,35 @@ export class AuthController {
   }
 
   @Public()
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Session refreshed successfully')
+  async refreshSession(
+    @Req() req: ExpressRequest,
+    @Res({ passthrough: true }) res: ExpressResponse,
+  ): Promise<AuthSessionResponse> {
+    const cookies = parseCookies(req.headers.cookie);
+    const result = await this.authService.resolveSessionFromCookies({
+      refreshToken: cookies[REFRESH_TOKEN_COOKIE],
+    });
+    this.writeSessionCookies(res, result.session);
+    return result;
+  }
+
+  @Public()
   @Post('logout')
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('Signed out successfully')
-  logout(@Res({ passthrough: true }) res: ExpressResponse): { signedOut: true } {
+  async logout(
+    @Req() req: ExpressRequest,
+    @Res({ passthrough: true }) res: ExpressResponse,
+  ): Promise<{ signedOut: true }> {
+    const authHeader = req.headers.authorization;
+    const match = typeof authHeader === 'string' ? authHeader.match(/^Bearer\s+(.+)$/i) : null;
+    const cookies = parseCookies(req.headers.cookie);
+    const token = match?.[1]?.trim() || cookies[ACCESS_TOKEN_COOKIE]?.trim();
+
+    await this.authService.revokeSession(token);
     this.clearAllAuthCookies(res);
     return { signedOut: true };
   }

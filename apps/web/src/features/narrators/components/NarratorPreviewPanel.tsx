@@ -33,7 +33,7 @@ export function NarratorPreviewPanel({
   return (
     <section
       aria-label="Narrator Voice Preview"
-      className="rounded-xl border border-border bg-card p-4"
+      className="relative overflow-hidden rounded-2xl border border-primary/25 bg-gradient-to-r from-card/90 via-card/85 to-primary/10 p-5 backdrop-blur-md shadow-[0_14px_34px_rgba(24,13,34,0.08)]"
     >
       <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
         <div className="min-w-0 flex-1 space-y-1">

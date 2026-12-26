@@ -1,4 +1,6 @@
 import { apiFetch } from "@/lib/api/client";
+import { isDevPreviewSession } from "@/lib/dev-preview-session";
+import { useLibraryStore } from "@/stores/library.store";
 import type { PlaybackProgress } from "@/types";
 import type { IProgressService, SaveProgressInput } from "../interfaces/progress.service";
 
@@ -33,11 +35,44 @@ function mapApiProgress(row: ApiReadingProgress): PlaybackProgress {
 
 export class ProgressRestService implements IProgressService {
   async listRecentProgress(): Promise<PlaybackProgress[]> {
+    if (isDevPreviewSession()) {
+      const positions = Object.values(useLibraryStore.getState().readingPositions);
+      return positions.map((pos) => ({
+        id: `preview-prog-${pos.bookId}`,
+        userId: "",
+        bookId: pos.bookId,
+        chapterId: pos.chapterId ?? "",
+        textSegmentId: pos.textSegmentId ?? "",
+        pageNumber: pos.pageNumber ?? 1,
+        audioOffsetSeconds: pos.audioOffsetSeconds,
+        progressPercentage: pos.progressPercentage ?? 0,
+        lastListenedAt: pos.updatedAt,
+        completedAt: null,
+        updatedAt: pos.updatedAt,
+      }));
+    }
     const rows = await apiFetch<ApiReadingProgress[]>("/progress");
     return rows.map(mapApiProgress);
   }
 
   async getProgressByBookId(bookId: string): Promise<PlaybackProgress | null> {
+    if (isDevPreviewSession()) {
+      const pos = useLibraryStore.getState().readingPositions[bookId];
+      if (!pos) return null;
+      return {
+        id: `preview-prog-${pos.bookId}`,
+        userId: "",
+        bookId: pos.bookId,
+        chapterId: pos.chapterId ?? "",
+        textSegmentId: pos.textSegmentId ?? "",
+        pageNumber: pos.pageNumber ?? 1,
+        audioOffsetSeconds: pos.audioOffsetSeconds,
+        progressPercentage: pos.progressPercentage ?? 0,
+        lastListenedAt: pos.updatedAt,
+        completedAt: null,
+        updatedAt: pos.updatedAt,
+      };
+    }
     const row = await apiFetch<ApiReadingProgress>(
       `/books/${encodeURIComponent(bookId)}/progress`
     );
@@ -48,6 +83,23 @@ export class ProgressRestService implements IProgressService {
   }
 
   async saveProgress(input: SaveProgressInput): Promise<PlaybackProgress> {
+    if (isDevPreviewSession()) {
+      const now = new Date().toISOString();
+      return {
+        id: `preview-prog-${input.bookId}`,
+        userId: "",
+        bookId: input.bookId,
+        chapterId: input.chapterId ?? "",
+        textSegmentId: input.textSegmentId ?? "",
+        pageNumber: input.pageNumber ?? 1,
+        audioOffsetSeconds: input.audioOffsetSeconds,
+        progressPercentage: input.progressPercentage,
+        lastListenedAt: now,
+        completedAt: null,
+        updatedAt: now,
+      };
+    }
+
     const isUuid = (val: string | undefined) =>
       Boolean(val && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val));
 

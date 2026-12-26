@@ -110,4 +110,88 @@ describe("StoryCompanionDrawer context scope & spoiler unlocking", () => {
     });
     expect(screen.getByText(/Spoiler Protection: OFF/i)).toBeInTheDocument();
   });
+
+  it("triggers Define Word, Explain Paragraph, and Summarize Chapter Reader Help actions", async () => {
+    let helpSeq = 0;
+    const streamSpy = vi
+      .spyOn(services.companion, "streamMessage")
+      .mockImplementation(async (params) => {
+        helpSeq += 1;
+        return {
+          userMessage: {
+            id: `u-msg-help-${helpSeq}`,
+            conversationId,
+            role: "USER",
+            content: params.content,
+            inputType: "TEXT",
+            createdAt: new Date().toISOString(),
+          },
+          assistantMessage: {
+            id: `a-msg-help-${helpSeq}`,
+            conversationId,
+            role: "ASSISTANT",
+            content: `Reader Help response ${helpSeq} grounded in Chapter 1.`,
+            inputType: "TEXT",
+            audioUrl: null,
+            createdAt: new Date().toISOString(),
+          },
+        };
+      });
+
+    render(
+      <StoryCompanionDrawer
+        open={true}
+        onOpenChange={vi.fn()}
+        bookId={bookId}
+        bookTitle="Field Notes"
+        bookAuthor="Test Author"
+        segments={segments}
+        currentSegmentIndex={0}
+      />
+    );
+
+    // 1. Define Word
+    fireEvent.click(screen.getByRole("button", { name: "Define Word" }));
+    const wordInput = screen.getByLabelText("Word or phrase to define");
+    fireEvent.change(wordInput, { target: { value: "clarity" } });
+    fireEvent.click(screen.getByRole("button", { name: "Define" }));
+
+    await waitFor(() => {
+      expect(streamSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          conversationId,
+          contextScope: "CURRENT_PASSAGE",
+          helpAction: "DEFINE_WORD",
+          targetText: "clarity",
+        })
+      );
+    });
+
+    // 2. Explain Paragraph
+    fireEvent.click(screen.getByRole("button", { name: "Explain Paragraph" }));
+
+    await waitFor(() => {
+      expect(streamSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          conversationId,
+          contextScope: "CURRENT_PASSAGE",
+          helpAction: "EXPLAIN_PARAGRAPH",
+          targetText: "Opening clarity paragraph.",
+        })
+      );
+    });
+
+    // 3. Summarize Chapter
+    fireEvent.click(screen.getByRole("button", { name: "Summarize Chapter" }));
+
+    await waitFor(() => {
+      expect(streamSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          conversationId,
+          contextScope: "READ_SUMMARY",
+          helpAction: "SUMMARIZE_CHAPTER",
+        })
+      );
+    });
+  });
 });

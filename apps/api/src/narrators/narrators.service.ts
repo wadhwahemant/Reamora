@@ -100,6 +100,7 @@ export class NarratorsService implements OnApplicationBootstrap {
       count += 1;
     }
 
+    await this.cache?.delete('narrators:active');
     return count;
   }
 

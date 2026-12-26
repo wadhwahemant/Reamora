@@ -56,6 +56,13 @@ export type StringNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedStringNullableFilter<$PrismaModel> | string | null
 }
 
+export type EnumUserRoleFilter<$PrismaModel = never> = {
+  equals?: $Enums.UserRole | Prisma.EnumUserRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.UserRole[] | Prisma.ListEnumUserRoleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UserRole[] | Prisma.ListEnumUserRoleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUserRoleFilter<$PrismaModel> | $Enums.UserRole
+}
+
 export type DateTimeFilter<$PrismaModel = never> = {
   equals?: Date | string | Prisma.DateTimeFieldRefInput<$PrismaModel>
   in?: Date[] | string[] | Prisma.ListDateTimeFieldRefInput<$PrismaModel>
@@ -123,6 +130,16 @@ export type StringNullableWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedStringNullableFilter<$PrismaModel>
 }
 
+export type EnumUserRoleWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.UserRole | Prisma.EnumUserRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.UserRole[] | Prisma.ListEnumUserRoleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UserRole[] | Prisma.ListEnumUserRoleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUserRoleWithAggregatesFilter<$PrismaModel> | $Enums.UserRole
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumUserRoleFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumUserRoleFilter<$PrismaModel>
+}
+
 export type DateTimeWithAggregatesFilter<$PrismaModel = never> = {
   equals?: Date | string | Prisma.DateTimeFieldRefInput<$PrismaModel>
   in?: Date[] | string[] | Prisma.ListDateTimeFieldRefInput<$PrismaModel>
@@ -170,6 +187,13 @@ export type EnumCompanionModeFilter<$PrismaModel = never> = {
 export type BoolFilter<$PrismaModel = never> = {
   equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>
   not?: Prisma.NestedBoolFilter<$PrismaModel> | boolean
+}
+
+export type EnumNarratorChattinessFilter<$PrismaModel = never> = {
+  equals?: $Enums.NarratorChattiness | Prisma.EnumNarratorChattinessFieldRefInput<$PrismaModel>
+  in?: $Enums.NarratorChattiness[] | Prisma.ListEnumNarratorChattinessFieldRefInput<$PrismaModel>
+  notIn?: $Enums.NarratorChattiness[] | Prisma.ListEnumNarratorChattinessFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumNarratorChattinessFilter<$PrismaModel> | $Enums.NarratorChattiness
 }
 
 export type EnumSpoilerModeFilter<$PrismaModel = never> = {
@@ -228,6 +252,16 @@ export type BoolWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedBoolFilter<$PrismaModel>
 }
 
+export type EnumNarratorChattinessWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.NarratorChattiness | Prisma.EnumNarratorChattinessFieldRefInput<$PrismaModel>
+  in?: $Enums.NarratorChattiness[] | Prisma.ListEnumNarratorChattinessFieldRefInput<$PrismaModel>
+  notIn?: $Enums.NarratorChattiness[] | Prisma.ListEnumNarratorChattinessFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumNarratorChattinessWithAggregatesFilter<$PrismaModel> | $Enums.NarratorChattiness
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumNarratorChattinessFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumNarratorChattinessFilter<$PrismaModel>
+}
+
 export type EnumSpoilerModeWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.SpoilerMode | Prisma.EnumSpoilerModeFieldRefInput<$PrismaModel>
   in?: $Enums.SpoilerMode[] | Prisma.ListEnumSpoilerModeFieldRefInput<$PrismaModel>
@@ -265,6 +299,13 @@ export type EnumBookProcessingStatusFilter<$PrismaModel = never> = {
   in?: $Enums.BookProcessingStatus[] | Prisma.ListEnumBookProcessingStatusFieldRefInput<$PrismaModel>
   notIn?: $Enums.BookProcessingStatus[] | Prisma.ListEnumBookProcessingStatusFieldRefInput<$PrismaModel>
   not?: Prisma.NestedEnumBookProcessingStatusFilter<$PrismaModel> | $Enums.BookProcessingStatus
+}
+
+export type EnumAccessTierFilter<$PrismaModel = never> = {
+  equals?: $Enums.AccessTier | Prisma.EnumAccessTierFieldRefInput<$PrismaModel>
+  in?: $Enums.AccessTier[] | Prisma.ListEnumAccessTierFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AccessTier[] | Prisma.ListEnumAccessTierFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAccessTierFilter<$PrismaModel> | $Enums.AccessTier
 }
 
 export type BigIntWithAggregatesFilter<$PrismaModel = never> = {
@@ -307,6 +348,16 @@ export type EnumBookProcessingStatusWithAggregatesFilter<$PrismaModel = never> =
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumBookProcessingStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumBookProcessingStatusFilter<$PrismaModel>
+}
+
+export type EnumAccessTierWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AccessTier | Prisma.EnumAccessTierFieldRefInput<$PrismaModel>
+  in?: $Enums.AccessTier[] | Prisma.ListEnumAccessTierFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AccessTier[] | Prisma.ListEnumAccessTierFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAccessTierWithAggregatesFilter<$PrismaModel> | $Enums.AccessTier
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAccessTierFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAccessTierFilter<$PrismaModel>
 }
 
 export type IntFilter<$PrismaModel = never> = {
@@ -524,6 +575,23 @@ export type EnumProcessingJobStatusWithAggregatesFilter<$PrismaModel = never> = 
   _max?: Prisma.NestedEnumProcessingJobStatusFilter<$PrismaModel>
 }
 
+export type EnumCollectionVisibilityFilter<$PrismaModel = never> = {
+  equals?: $Enums.CollectionVisibility | Prisma.EnumCollectionVisibilityFieldRefInput<$PrismaModel>
+  in?: $Enums.CollectionVisibility[] | Prisma.ListEnumCollectionVisibilityFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CollectionVisibility[] | Prisma.ListEnumCollectionVisibilityFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCollectionVisibilityFilter<$PrismaModel> | $Enums.CollectionVisibility
+}
+
+export type EnumCollectionVisibilityWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CollectionVisibility | Prisma.EnumCollectionVisibilityFieldRefInput<$PrismaModel>
+  in?: $Enums.CollectionVisibility[] | Prisma.ListEnumCollectionVisibilityFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CollectionVisibility[] | Prisma.ListEnumCollectionVisibilityFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCollectionVisibilityWithAggregatesFilter<$PrismaModel> | $Enums.CollectionVisibility
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCollectionVisibilityFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCollectionVisibilityFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -561,6 +629,13 @@ export type NestedStringNullableFilter<$PrismaModel = never> = {
   startsWith?: string | Prisma.StringFieldRefInput<$PrismaModel>
   endsWith?: string | Prisma.StringFieldRefInput<$PrismaModel>
   not?: Prisma.NestedStringNullableFilter<$PrismaModel> | string | null
+}
+
+export type NestedEnumUserRoleFilter<$PrismaModel = never> = {
+  equals?: $Enums.UserRole | Prisma.EnumUserRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.UserRole[] | Prisma.ListEnumUserRoleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UserRole[] | Prisma.ListEnumUserRoleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUserRoleFilter<$PrismaModel> | $Enums.UserRole
 }
 
 export type NestedDateTimeFilter<$PrismaModel = never> = {
@@ -644,6 +719,16 @@ export type NestedIntNullableFilter<$PrismaModel = never> = {
   not?: Prisma.NestedIntNullableFilter<$PrismaModel> | number | null
 }
 
+export type NestedEnumUserRoleWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.UserRole | Prisma.EnumUserRoleFieldRefInput<$PrismaModel>
+  in?: $Enums.UserRole[] | Prisma.ListEnumUserRoleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.UserRole[] | Prisma.ListEnumUserRoleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumUserRoleWithAggregatesFilter<$PrismaModel> | $Enums.UserRole
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumUserRoleFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumUserRoleFilter<$PrismaModel>
+}
+
 export type NestedDateTimeWithAggregatesFilter<$PrismaModel = never> = {
   equals?: Date | string | Prisma.DateTimeFieldRefInput<$PrismaModel>
   in?: Date[] | string[] | Prisma.ListDateTimeFieldRefInput<$PrismaModel>
@@ -690,6 +775,13 @@ export type NestedEnumCompanionModeFilter<$PrismaModel = never> = {
 export type NestedBoolFilter<$PrismaModel = never> = {
   equals?: boolean | Prisma.BooleanFieldRefInput<$PrismaModel>
   not?: Prisma.NestedBoolFilter<$PrismaModel> | boolean
+}
+
+export type NestedEnumNarratorChattinessFilter<$PrismaModel = never> = {
+  equals?: $Enums.NarratorChattiness | Prisma.EnumNarratorChattinessFieldRefInput<$PrismaModel>
+  in?: $Enums.NarratorChattiness[] | Prisma.ListEnumNarratorChattinessFieldRefInput<$PrismaModel>
+  notIn?: $Enums.NarratorChattiness[] | Prisma.ListEnumNarratorChattinessFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumNarratorChattinessFilter<$PrismaModel> | $Enums.NarratorChattiness
 }
 
 export type NestedEnumSpoilerModeFilter<$PrismaModel = never> = {
@@ -747,6 +839,16 @@ export type NestedBoolWithAggregatesFilter<$PrismaModel = never> = {
   _max?: Prisma.NestedBoolFilter<$PrismaModel>
 }
 
+export type NestedEnumNarratorChattinessWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.NarratorChattiness | Prisma.EnumNarratorChattinessFieldRefInput<$PrismaModel>
+  in?: $Enums.NarratorChattiness[] | Prisma.ListEnumNarratorChattinessFieldRefInput<$PrismaModel>
+  notIn?: $Enums.NarratorChattiness[] | Prisma.ListEnumNarratorChattinessFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumNarratorChattinessWithAggregatesFilter<$PrismaModel> | $Enums.NarratorChattiness
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumNarratorChattinessFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumNarratorChattinessFilter<$PrismaModel>
+}
+
 export type NestedEnumSpoilerModeWithAggregatesFilter<$PrismaModel = never> = {
   equals?: $Enums.SpoilerMode | Prisma.EnumSpoilerModeFieldRefInput<$PrismaModel>
   in?: $Enums.SpoilerMode[] | Prisma.ListEnumSpoilerModeFieldRefInput<$PrismaModel>
@@ -773,6 +875,13 @@ export type NestedEnumBookProcessingStatusFilter<$PrismaModel = never> = {
   in?: $Enums.BookProcessingStatus[] | Prisma.ListEnumBookProcessingStatusFieldRefInput<$PrismaModel>
   notIn?: $Enums.BookProcessingStatus[] | Prisma.ListEnumBookProcessingStatusFieldRefInput<$PrismaModel>
   not?: Prisma.NestedEnumBookProcessingStatusFilter<$PrismaModel> | $Enums.BookProcessingStatus
+}
+
+export type NestedEnumAccessTierFilter<$PrismaModel = never> = {
+  equals?: $Enums.AccessTier | Prisma.EnumAccessTierFieldRefInput<$PrismaModel>
+  in?: $Enums.AccessTier[] | Prisma.ListEnumAccessTierFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AccessTier[] | Prisma.ListEnumAccessTierFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAccessTierFilter<$PrismaModel> | $Enums.AccessTier
 }
 
 export type NestedBigIntWithAggregatesFilter<$PrismaModel = never> = {
@@ -837,6 +946,16 @@ export type NestedEnumBookProcessingStatusWithAggregatesFilter<$PrismaModel = ne
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumBookProcessingStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumBookProcessingStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumAccessTierWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.AccessTier | Prisma.EnumAccessTierFieldRefInput<$PrismaModel>
+  in?: $Enums.AccessTier[] | Prisma.ListEnumAccessTierFieldRefInput<$PrismaModel>
+  notIn?: $Enums.AccessTier[] | Prisma.ListEnumAccessTierFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumAccessTierWithAggregatesFilter<$PrismaModel> | $Enums.AccessTier
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumAccessTierFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumAccessTierFilter<$PrismaModel>
 }
 
 export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {
@@ -1014,6 +1133,23 @@ export type NestedEnumProcessingJobStatusWithAggregatesFilter<$PrismaModel = nev
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumProcessingJobStatusFilter<$PrismaModel>
   _max?: Prisma.NestedEnumProcessingJobStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumCollectionVisibilityFilter<$PrismaModel = never> = {
+  equals?: $Enums.CollectionVisibility | Prisma.EnumCollectionVisibilityFieldRefInput<$PrismaModel>
+  in?: $Enums.CollectionVisibility[] | Prisma.ListEnumCollectionVisibilityFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CollectionVisibility[] | Prisma.ListEnumCollectionVisibilityFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCollectionVisibilityFilter<$PrismaModel> | $Enums.CollectionVisibility
+}
+
+export type NestedEnumCollectionVisibilityWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CollectionVisibility | Prisma.EnumCollectionVisibilityFieldRefInput<$PrismaModel>
+  in?: $Enums.CollectionVisibility[] | Prisma.ListEnumCollectionVisibilityFieldRefInput<$PrismaModel>
+  notIn?: $Enums.CollectionVisibility[] | Prisma.ListEnumCollectionVisibilityFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumCollectionVisibilityWithAggregatesFilter<$PrismaModel> | $Enums.CollectionVisibility
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCollectionVisibilityFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCollectionVisibilityFilter<$PrismaModel>
 }
 
 

@@ -13,7 +13,7 @@ import {
 import { ROUTES } from "@/constants";
 import { NARRATORS_MOCK } from "@/features/narrators";
 import { useAuthStore } from "@/stores";
-import { PublicFooter, PublicHeader } from "./PublicChrome";
+import { PublicHeader } from "./PublicChrome";
 
 const CORE_PILLARS = [
   {
@@ -200,7 +200,7 @@ export function LandingView() {
         </section>
       </main>
 
-      <PublicFooter />
+
     </div>
   );
 }

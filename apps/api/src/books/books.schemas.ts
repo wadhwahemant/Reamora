@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import type { BookProcessingStatus } from '../generated/prisma/enums.js';
+import type { AccessTier, BookProcessingStatus } from '../generated/prisma/enums.js';
 
 export const audioSegmentIdParamSchema = z.uuid();
 
@@ -21,13 +21,24 @@ export const requestBookUploadUrlSchema = z.object({
     .trim()
     .min(1, 'File name is required.')
     .max(500)
-    .refine((val) => val.toLowerCase().endsWith('.pdf'), 'Only .pdf files are supported.'),
+    .refine(
+      (val) => /\.(pdf|epub|txt)$/i.test(val),
+      'Only .pdf, .epub, and .txt files are supported.',
+    ),
   fileSize: z
     .number()
     .int()
     .positive('File size must be greater than zero.')
     .max(MAX_BOOK_PDF_BYTES, 'File size exceeds 100 MiB limit.'),
-  contentType: z.literal('application/pdf').default('application/pdf'),
+  contentType: z
+    .enum([
+      'application/pdf',
+      'application/epub+zip',
+      'application/zip',
+      'application/octet-stream',
+      'text/plain',
+    ])
+    .default('application/pdf'),
 });
 
 export type RequestBookUploadUrlInput = z.infer<typeof requestBookUploadUrlSchema>;
@@ -74,6 +85,19 @@ export const createBookSchema = z.object({
 
 export type CreateBookInput = z.infer<typeof createBookSchema>;
 
+export interface InspectBookMetadataResponse {
+  format: 'PDF' | 'EPUB' | 'TXT';
+  title: string | null;
+  author: string | null;
+  language: string | null;
+  publisher: string | null;
+  description: string | null;
+  pageCount: number | null;
+  coverDataUrl: string | null;
+  coverSource: 'embedded' | 'generated' | 'none';
+  hasExtractableText: boolean;
+}
+
 export interface BookResponse {
   id: string;
   userId: string;
@@ -86,13 +110,31 @@ export interface BookResponse {
   coverUrl: string | null;
   originalFileKey: string;
   fileName: string;
+  format: 'PDF' | 'EPUB' | 'TXT';
   fileSize: number;
   totalPages: number | null;
   processingStatus: BookProcessingStatus;
   processingError: string | null;
+  accessTier: AccessTier;
   createdAt: string;
   updatedAt: string;
 }
+
+export const updateBookMetadataSchema = z.object({
+  title: z.string().trim().min(1, 'Book title is required.').max(500).optional(),
+  author: z.string().trim().max(255).nullable().optional(),
+  language: z.string().trim().min(2).max(32).optional(),
+  description: z.string().trim().max(5000).nullable().optional(),
+  publisher: z.string().trim().max(255).nullable().optional(),
+});
+
+export type UpdateBookMetadataInput = z.infer<typeof updateBookMetadataSchema>;
+
+export const updateBookAccessTierSchema = z.object({
+  accessTier: z.enum(['FREE', 'PREMIUM']),
+});
+
+export type UpdateBookAccessTierInput = z.infer<typeof updateBookAccessTierSchema>;
 
 export interface ListBooksResponse {
   books: BookResponse[];

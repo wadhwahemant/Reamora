@@ -16,6 +16,7 @@ import { toast } from "sonner";
 import { Slider } from "@/components/ui/slider";
 import { PLAYBACK_SPEED_OPTIONS, ROUTES } from "@/constants";
 import { getNarratorProfileById } from "@/features/narrators";
+import { isDevPreviewSession } from "@/lib/dev-preview-session";
 import { formatDuration } from "@/lib/formatters";
 import { services } from "@/services";
 import {
@@ -141,7 +142,14 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
           if (err instanceof DOMException && err.name === "AbortError") return;
           setIsPlaying(false);
           setIsGenerating(false);
-          toast.error(err instanceof Error ? err.message : "Failed to generate narration.");
+          const msg = err instanceof Error ? err.message : "Failed to generate narration.";
+          if (isDevPreviewSession()) {
+            toast.info("Audio narration unavailable in Dev Preview", {
+              description: "Open the Book Player to read demo chapters, or sign in for live Sarvam audio.",
+            });
+          } else {
+            toast.error(msg);
+          }
           return;
         } finally {
           if (!controller.signal.aborted) {
@@ -242,7 +250,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
   return (
     <footer
       aria-label="Audio player"
-      className="sticky bottom-0 z-30 border-t border-border bg-card/95 px-4 py-2.5 backdrop-blur-sm sm:px-8 lg:px-10"
+      className="sticky bottom-0 z-30 border-t border-border/70 bg-card/88 px-4 py-2.5 backdrop-blur-md shadow-[0_-10px_30px_rgba(24,13,34,0.08)] sm:px-8 lg:px-10"
     >
       <audio
         ref={audioRef}

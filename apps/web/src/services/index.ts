@@ -1,4 +1,5 @@
 import { AuthRestService } from "./rest/auth.rest";
+import { CollectionsRestService } from "./rest/collections.rest";
 import { CompanionRestService } from "./rest/companion.rest";
 import { LibraryRestService } from "./rest/library.rest";
 import { NarratorRestService } from "./rest/narrator.rest";
@@ -6,6 +7,7 @@ import { ProgressRestService } from "./rest/progress.rest";
 import { SettingsRestService } from "./rest/settings.rest";
 
 export const authRestService = new AuthRestService();
+export const collectionsRestService = new CollectionsRestService();
 export const libraryRestService = new LibraryRestService();
 export const narratorRestService = new NarratorRestService();
 export const progressRestService = new ProgressRestService();
@@ -14,6 +16,7 @@ export const settingsRestService = new SettingsRestService();
 
 export interface ServiceRegistry {
   auth: AuthRestService;
+  collections: CollectionsRestService;
   library: LibraryRestService;
   narrators: NarratorRestService;
   progress: ProgressRestService;
@@ -26,6 +29,7 @@ export interface ServiceRegistry {
  */
 export const services: ServiceRegistry = {
   auth: authRestService,
+  collections: collectionsRestService,
   library: libraryRestService,
   narrators: narratorRestService,
   progress: progressRestService,
@@ -34,6 +38,7 @@ export const services: ServiceRegistry = {
 };
 
 export * from "./interfaces/auth.service";
+export * from "./interfaces/collections.service";
 export * from "./interfaces/companion.service";
 export * from "./interfaces/library.service";
 export * from "./interfaces/narrator.service";

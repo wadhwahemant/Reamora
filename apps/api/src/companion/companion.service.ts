@@ -21,6 +21,7 @@ import type {
   CompanionReplyResponse,
   ConversationResponse,
   CreateConversationInput,
+  ReaderHelpAction,
   RetrievedPassage,
   SendCompanionMessageInput,
   UpdateConversationInput,
@@ -883,13 +884,22 @@ export class CompanionService {
       }),
     ]);
 
+    const requestedScope: CompanionContextScope =
+      input.contextScope !== 'AUTO'
+        ? input.contextScope
+        : input.helpAction === 'DEFINE_WORD' || input.helpAction === 'EXPLAIN_PARAGRAPH'
+          ? 'CURRENT_PASSAGE'
+          : input.helpAction === 'SUMMARIZE_CHAPTER'
+            ? 'READ_SUMMARY'
+            : 'AUTO';
+
     const { passages, retrievalMode, effectiveScope } = await this.retrievePassages({
       userId,
       bookId: book.id,
-      query: input.content,
+      query: input.targetText ? `${input.content}\n${input.targetText}` : input.content,
       boundary,
       topK: input.topK,
-      contextScope: input.contextScope,
+      contextScope: requestedScope,
     });
 
     let eligibleSegmentCount = boundary.totalSegments;
@@ -934,9 +944,12 @@ export class CompanionService {
       bookAuthor: book.author,
       personality,
       companionMode,
+      interactionMode: input.interactionMode,
       boundary,
       eligibleSegmentCount,
       effectiveScope,
+      helpAction: input.helpAction,
+      targetText: input.targetText,
       passages,
       retrievalMode,
     });
@@ -1069,19 +1082,43 @@ export class CompanionService {
     bookAuthor: string | null;
     personality: string;
     companionMode: CompanionMode;
+    interactionMode?: 'COMPANION' | 'NARRATOR_ASK';
     boundary: ReadingBoundaryState;
     eligibleSegmentCount: number;
     effectiveScope: CompanionContextScope;
+    helpAction?: ReaderHelpAction;
+    targetText?: string;
     passages: RetrievedPassage[];
     retrievalMode: 'semantic' | 'keyword';
   }): string {
     const authorPart = params.bookAuthor ? ` by ${params.bookAuthor}` : '';
-    const modeDirective =
-      params.companionMode === 'SILENT'
+    const isNarratorAsk = params.interactionMode === 'NARRATOR_ASK';
+    const modeDirective = isNarratorAsk
+      ? 'Narrator Ask Mode: The reader paused audiobook narration to ask you a direct question. Answer concisely (2-4 natural, conversational sentences) in the same narrator voice, without generic chatbot greetings like "Certainly!" or "I would be delighted". If the permitted excerpts do not reveal the answer yet, state clearly that the book has not revealed that information yet.'
+      : params.companionMode === 'SILENT'
         ? 'Companion Mode: SILENT. Give a clear, direct, concise explanation (2-3 crisp sentences) grounded in the text.'
         : params.companionMode === 'TALKATIVE'
           ? 'Companion Mode: TALKATIVE. Respond warmly with a rich explanation tailored to the reader and end with one short thought-provoking question.'
           : 'Companion Mode: BALANCED. Explain ideas clearly and thoroughly in everyday language tailored directly to what the reader asked.';
+
+    const helpActionDirective =
+      params.helpAction === 'DEFINE_WORD'
+        ? `Reader Help Mode (DEFINE_WORD):${
+            params.targetText ? ` Target word/phrase: "${params.targetText}".` : ''
+          } Define the word clearly in plain language, explain how it is used in the active passage, and never reveal anything beyond the allowed reading boundary.`
+        : params.helpAction === 'EXPLAIN_PARAGRAPH'
+          ? `Reader Help Mode (EXPLAIN_PARAGRAPH):${
+              params.targetText
+                ? ` Target paragraph excerpt: "${params.targetText.slice(0, 600)}".`
+                : ''
+            } Break down the core meaning, imagery, or argument in plain language and connect it only to what has been read so far.`
+          : params.helpAction === 'SUMMARIZE_CHAPTER'
+            ? `Reader Help Mode (SUMMARIZE_CHAPTER): Summarize ${
+                params.boundary.currentSectionTitle ?? 'the current chapter or section'
+              } using only the eligible read segments (1 to ${params.eligibleSegmentCount} of ${
+                params.boundary.totalSegments
+              }). If spoiler protection is ON and the chapter extends past the reader's progress, summarize only up to their current position.`
+            : '';
 
     const scopeDirective =
       params.effectiveScope === 'CURRENT_PASSAGE'
@@ -1118,13 +1155,16 @@ export class CompanionService {
     return [
       `You are Reamora's AI Story Companion (${params.personality}) discussing "${params.bookTitle}"${authorPart}.`,
       modeDirective,
+      helpActionDirective,
       scopeDirective,
       'Clarity & Voice Directive: Explain concepts so any listener can easily understand. Write in clean natural sentences (no markdown bullets, headings, asterisks, or raw code formatting) so replies sound natural when read aloud.',
       spoilerDirective,
       `Retrieval Mode: ${params.retrievalMode}. Ground every point in the supplied book excerpts below:`,
       '--- BOOK EXCERPTS ---',
       formattedPassages,
-    ].join('\n\n');
+    ]
+      .filter(Boolean)
+      .join('\n\n');
   }
 
   private temperatureForMode(mode: CompanionMode): number {

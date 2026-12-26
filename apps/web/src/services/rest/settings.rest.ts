@@ -1,6 +1,14 @@
 import { apiFetch } from "@/lib/api/client";
+import { isDevPreviewSession } from "@/lib/dev-preview-session";
 import { resolveNarratorUuid } from "@/features/narrators/mocks/narrators.mock";
-import type { CompanionMode, SpoilerMode, ThemeMode, UserPreferences } from "@/types";
+import { useSettingsStore } from "@/stores/settings.store";
+import type {
+  CompanionMode,
+  NarratorChattiness,
+  SpoilerMode,
+  ThemeMode,
+  UserPreferences,
+} from "@/types";
 import type { ISettingsService, UpdatePreferencesInput } from "../interfaces/settings.service";
 
 interface ApiPreferencesResponse {
@@ -11,6 +19,7 @@ interface ApiPreferencesResponse {
   companionPersonality: string;
   companionMode: CompanionMode;
   companionVoiceEnabled: boolean;
+  narratorChattiness?: NarratorChattiness;
   spoilerMode: "PREVENT" | "ALLOW";
   language: string;
   theme: "LIGHT" | "DARK" | "SYSTEM";
@@ -56,6 +65,7 @@ function mapApiPrefs(row: ApiPreferencesResponse): UserPreferences {
     companionPersonality: row.companionPersonality,
     companionMode: row.companionMode,
     companionVoiceEnabled: row.companionVoiceEnabled,
+    narratorChattiness: row.narratorChattiness ?? "MEDIUM",
     spoilerMode: toFrontendSpoiler(row.spoilerMode),
     language: row.language,
     theme: toFrontendTheme(row.theme),
@@ -65,11 +75,45 @@ function mapApiPrefs(row: ApiPreferencesResponse): UserPreferences {
 
 export class SettingsRestService implements ISettingsService {
   async getPreferences(): Promise<UserPreferences> {
+    if (isDevPreviewSession()) {
+      const s = useSettingsStore.getState();
+      return {
+        id: "preview-prefs",
+        userId: "dev-preview",
+        narrationSpeed: s.narrationSpeed,
+        narratorId: s.defaultNarratorId,
+        companionPersonality: s.companionPersonality,
+        companionMode: s.companionMode,
+        companionVoiceEnabled: s.companionVoiceEnabled,
+        narratorChattiness: s.narratorChattiness,
+        spoilerMode: "STRICT",
+        language: s.language,
+        theme: s.theme,
+        updatedAt: new Date().toISOString(),
+      };
+    }
     const row = await apiFetch<ApiPreferencesResponse>("/users/preferences");
     return mapApiPrefs(row);
   }
 
   async updatePreferences(input: UpdatePreferencesInput): Promise<UserPreferences> {
+    if (isDevPreviewSession()) {
+      const s = useSettingsStore.getState();
+      return {
+        id: "preview-prefs",
+        userId: "dev-preview",
+        narrationSpeed: input.narrationSpeed ?? s.narrationSpeed,
+        narratorId: input.narratorId ?? s.defaultNarratorId,
+        companionPersonality: input.companionPersonality ?? s.companionPersonality,
+        companionMode: input.companionMode ?? s.companionMode,
+        companionVoiceEnabled: input.companionVoiceEnabled ?? s.companionVoiceEnabled,
+        narratorChattiness: input.narratorChattiness ?? s.narratorChattiness,
+        spoilerMode: input.spoilerMode ?? "STRICT",
+        language: input.language ?? s.language,
+        theme: input.theme ?? s.theme,
+        updatedAt: new Date().toISOString(),
+      };
+    }
     const payload: Record<string, unknown> = {};
 
     if (input.narrationSpeed !== undefined) {
@@ -86,6 +130,9 @@ export class SettingsRestService implements ISettingsService {
     }
     if (input.companionVoiceEnabled !== undefined) {
       payload.companionVoiceEnabled = input.companionVoiceEnabled;
+    }
+    if (input.narratorChattiness !== undefined) {
+      payload.narratorChattiness = input.narratorChattiness;
     }
     if (input.spoilerMode !== undefined) {
       payload.spoilerMode = toBackendSpoiler(input.spoilerMode);

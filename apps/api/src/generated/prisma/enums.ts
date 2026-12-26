@@ -89,3 +89,36 @@ export const ProcessingJobStatus = {
 } as const
 
 export type ProcessingJobStatus = (typeof ProcessingJobStatus)[keyof typeof ProcessingJobStatus]
+
+
+export const UserRole = {
+  USER: 'USER',
+  ADMIN: 'ADMIN'
+} as const
+
+export type UserRole = (typeof UserRole)[keyof typeof UserRole]
+
+
+export const CollectionVisibility = {
+  PRIVATE: 'PRIVATE',
+  PUBLIC: 'PUBLIC'
+} as const
+
+export type CollectionVisibility = (typeof CollectionVisibility)[keyof typeof CollectionVisibility]
+
+
+export const AccessTier = {
+  FREE: 'FREE',
+  PREMIUM: 'PREMIUM'
+} as const
+
+export type AccessTier = (typeof AccessTier)[keyof typeof AccessTier]
+
+
+export const NarratorChattiness = {
+  NONE: 'NONE',
+  MEDIUM: 'MEDIUM',
+  MORE: 'MORE'
+} as const
+
+export type NarratorChattiness = (typeof NarratorChattiness)[keyof typeof NarratorChattiness]

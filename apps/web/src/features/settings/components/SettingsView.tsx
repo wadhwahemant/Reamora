@@ -104,15 +104,20 @@ export function SettingsView() {
 
   return (
     <AppShell>
-      <div className="space-y-5 pt-1">
-        {/* Compact Header */}
-        <section className="space-y-0.5">
-          <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[34px]">
-            Settings
-          </h1>
-          <p className="font-serif text-base italic text-primary sm:text-[18px]">
-            Personalize your experience, from voices to playback.
-          </p>
+      <div className="space-y-6 pt-1">
+        {/* Editorial Header */}
+        <section className="relative overflow-hidden rounded-2xl border border-border/70 bg-gradient-to-br from-card/90 via-card/75 to-primary/10 p-6 backdrop-blur-md shadow-[0_12px_36px_rgba(24,13,34,0.06)]">
+          <div className="space-y-1">
+            <p className="text-[11px] font-medium uppercase tracking-[0.18em] text-primary">
+              Preferences
+            </p>
+            <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[36px]">
+              Settings
+            </h1>
+            <p className="font-serif text-base italic text-muted-foreground sm:text-[18px]">
+              Personalize your experience, from voices to playback.
+            </p>
+          </div>
         </section>
 
         {/* Settings Cards 2-Column Grid */}
