@@ -13,6 +13,7 @@ import {
   MessageSquareQuote,
   Minimize2,
   Pause,
+  Play,
   RotateCcw,
   Settings,
   Sparkles,
@@ -72,6 +73,7 @@ function HydratedBookPlayer({
   segments,
 }: HydratedBookPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const readerContainerRef = useRef<HTMLDivElement | null>(null);
   const reactionAudioRef = useRef<HTMLAudioElement | null>(null);
   const explainAudioRef = useRef<HTMLAudioElement | null>(null);
   const [companionOpen, setCompanionOpen] = useState(false);
@@ -175,6 +177,7 @@ function HydratedBookPlayer({
     duration,
     bookProgressPercentage,
     errorMessage,
+    activeEmotion,
     activeReaction,
     isPlayingReaction,
     setVolume,
@@ -240,9 +243,8 @@ function HydratedBookPlayer({
 
   useEffect(() => {
     const handleFullscreenChange = () => {
-      if (typeof document !== "undefined" && !document.fullscreenElement) {
-        setIsFullscreenReading(false);
-      }
+      if (typeof document === "undefined") return;
+      setIsFullscreenReading(Boolean(document.fullscreenElement));
     };
     const isEditableTarget = (target: EventTarget | null): boolean => {
       if (!(target instanceof HTMLElement)) return false;
@@ -311,15 +313,41 @@ function HydratedBookPlayer({
     togglePlay,
   ]);
 
-  const toggleFullscreenReading = () => {
-    const next = !isFullscreenReading;
-    setIsFullscreenReading(next);
-    if (typeof document !== "undefined") {
-      if (next && document.documentElement.requestFullscreen) {
-        void document.documentElement.requestFullscreen().catch(() => undefined);
-      } else if (!next && document.fullscreenElement && document.exitFullscreen) {
-        void document.exitFullscreen().catch(() => undefined);
+  const toggleFullscreenReading = async () => {
+    if (typeof document === "undefined") return;
+
+    if (document.fullscreenElement) {
+      try {
+        await document.exitFullscreen();
+      } catch (err) {
+        setIsFullscreenReading(false);
+        toast.error(
+          err instanceof Error ? err.message : "Could not exit full-screen mode."
+        );
       }
+      return;
+    }
+
+    if (isFullscreenReading) {
+      setIsFullscreenReading(false);
+      return;
+    }
+
+    const target = readerContainerRef.current ?? document.documentElement;
+    if (typeof target?.requestFullscreen === "function") {
+      try {
+        await target.requestFullscreen();
+        setIsFullscreenReading(Boolean(document.fullscreenElement) || true);
+      } catch (err) {
+        setIsFullscreenReading(false);
+        toast.error(
+          err instanceof Error
+            ? `Full-screen mode was blocked by the browser: ${err.message}`
+            : "Full-screen mode was blocked by browser permissions."
+        );
+      }
+    } else {
+      setIsFullscreenReading(true);
     }
   };
 
@@ -355,6 +383,7 @@ function HydratedBookPlayer({
 
   return (
     <div
+      ref={readerContainerRef}
       data-testid="book-player-backdrop"
       className={cn(
         "relative flex h-dvh flex-col overflow-hidden transition-[background] duration-300",
@@ -370,10 +399,10 @@ function HydratedBookPlayer({
           resolvedAppearance.highlightTokens.selectionRgba,
       }}
     >
-      {/* Subtle atmospheric starlight overlay */}
+      {/* Atmospheric starlight overlay */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 opacity-35"
+        className="pointer-events-none fixed inset-0 opacity-80"
         style={{
           backgroundImage:
             "radial-gradient(circle at 14% 22%, rgba(247,239,230,0.55) 1px, transparent 1.5px), radial-gradient(circle at 86% 18%, rgba(247,239,230,0.5) 1px, transparent 1.5px), radial-gradient(circle at 24% 68%, rgba(247,239,230,0.35) 1px, transparent 1.5px), radial-gradient(circle at 78% 72%, rgba(247,239,230,0.4) 1px, transparent 1.5px), radial-gradient(circle at 92% 45%, rgba(247,239,230,0.35) 1px, transparent 1.5px)",
@@ -469,22 +498,42 @@ function HydratedBookPlayer({
       )}
 
       {isFullscreenReading && (
-        <button
-          type="button"
-          aria-label="Exit full-screen reading mode"
-          title="Exit full-screen (Esc)"
-          onClick={toggleFullscreenReading}
-          className="fixed right-3 top-3 z-50 inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#d8c7bc] bg-[#efe4db]/75 text-[#2b1f27] opacity-45 shadow-md backdrop-blur-sm transition-all hover:opacity-100"
-        >
-          <Minimize2 className="h-4 w-4" />
-        </button>
+        <div className="fixed right-3 top-3 z-50 flex items-center gap-1.5 opacity-45 transition-opacity hover:opacity-100 focus-within:opacity-100">
+          {segments.length > 0 && (
+            <button
+              type="button"
+              aria-label={isPlaying ? "Pause narration" : "Play narration"}
+              title={isPlaying ? "Pause narration (Space)" : "Play narration (Space)"}
+              onClick={() => void togglePlay()}
+              disabled={isGenerating}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#d8c7bc] bg-[#efe4db]/85 text-[#2b1f27] shadow-md backdrop-blur-sm disabled:opacity-60"
+            >
+              {isGenerating ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : isPlaying ? (
+                <Pause className="h-3.5 w-3.5" />
+              ) : (
+                <Play className="ml-0.5 h-3.5 w-3.5" />
+              )}
+            </button>
+          )}
+          <button
+            type="button"
+            aria-label="Exit full-screen reading mode"
+            title="Exit full-screen (Esc)"
+            onClick={() => void toggleFullscreenReading()}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#d8c7bc] bg-[#efe4db]/85 text-[#2b1f27] shadow-md backdrop-blur-sm"
+          >
+            <Minimize2 className="h-4 w-4" />
+          </button>
+        </div>
       )}
 
       {/* Main Open-Book Reading Stage */}
       <main
         className={
           isFullscreenReading
-            ? "relative z-10 flex min-h-0 w-full flex-1 flex-col items-center justify-center p-1.5 sm:p-2"
+            ? "relative z-10 flex min-h-0 w-full flex-1 flex-col items-center justify-center p-3 sm:p-4"
             : "relative z-10 mx-auto flex min-h-0 w-full max-w-[1240px] flex-1 flex-col items-center justify-center px-3 pb-16 pt-1 sm:px-8 sm:pb-16"
         }
       >
@@ -550,6 +599,11 @@ function HydratedBookPlayer({
               <div className="flex items-center gap-2 text-xs font-medium text-[#e2cde8]">
                 <Sparkles className="h-3.5 w-3.5 text-[#c79ce0]" />
                 <span>Narrator Reaction</span>
+                {activeReaction.emotion && (
+                  <span className="rounded-full border border-[#c79ce0]/35 bg-[#c79ce0]/15 px-2 py-0.5 text-[10px] capitalize text-[#eadbf3]">
+                    {activeReaction.emotion}
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-1.5">
                 {activeReaction.audioUrl && (
@@ -694,6 +748,11 @@ function HydratedBookPlayer({
           >
             <Headphones className="h-3.5 w-3.5 text-[#5b3f63]" />
             <span>{isPlaying ? "Playing" : isGenerating ? "Preparing..." : "Listen"}</span>
+            {activeEmotion?.emotion && (
+              <span className="rounded-full bg-[#5b3f63]/12 px-2 py-0.5 text-[10px] capitalize text-[#5b3f63]">
+                {activeEmotion.emotion}
+              </span>
+            )}
             {isPlaying && (
               <span
                 aria-hidden="true"
@@ -805,6 +864,7 @@ function HydratedBookPlayer({
           totalPages={pageInfo.totalPages}
           bookProgressPercentage={bookProgressPercentage}
           narratorId={narratorId}
+          activeEmotion={activeEmotion}
           playbackSpeed={playbackSpeed}
           volume={volume}
           isMuted={isMuted}

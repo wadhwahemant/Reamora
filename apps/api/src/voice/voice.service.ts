@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { buildReadableBookWhere } from '../books/book-access.util.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { DictateService } from '../sarvam/dictate/dictate.service.js';
 import { SaarasService } from '../sarvam/saaras/saaras.service.js';
@@ -115,7 +116,7 @@ export class VoiceService {
   private async assertOwnedBook(userId: string, bookId: string): Promise<void> {
     this.prisma.ensureConfigured();
     const book = await this.prisma.book.findFirst({
-      where: { id: bookId, userId, isDeleted: false },
+      where: buildReadableBookWhere(userId, bookId),
       select: { id: true },
     });
     if (!book) {

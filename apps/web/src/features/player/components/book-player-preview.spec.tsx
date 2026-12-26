@@ -257,4 +257,57 @@ describe("BookPlayerView in Development Preview Mode", () => {
     expect(findSegmentIndexForPercentage(idx, 25)).toBe(1);
     expect(findSegmentIndexForPercentage(idx, 65)).toBe(2);
   });
+
+  it("activates and exits browser Fullscreen API on the reader container and syncs with fullscreenchange", async () => {
+    render(<BookPlayerView bookId="book-1" />);
+
+    const backdrop = await screen.findByTestId("book-player-backdrop");
+    let currentFullscreenElement: Element | null = null;
+
+    Object.defineProperty(document, "fullscreenElement", {
+      configurable: true,
+      get: () => currentFullscreenElement,
+    });
+
+    const requestFullscreenMock = vi.fn().mockImplementation(async () => {
+      currentFullscreenElement = backdrop;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    });
+    const exitFullscreenMock = vi.fn().mockImplementation(async () => {
+      currentFullscreenElement = null;
+      document.dispatchEvent(new Event("fullscreenchange"));
+    });
+
+    Object.defineProperty(backdrop, "requestFullscreen", {
+      configurable: true,
+      value: requestFullscreenMock,
+    });
+    Object.defineProperty(document, "exitFullscreen", {
+      configurable: true,
+      value: exitFullscreenMock,
+    });
+
+    const enterBtn = screen.getByRole("button", { name: "Enter full-screen reading mode" });
+    fireEvent.click(enterBtn);
+
+    await waitFor(() => {
+      expect(requestFullscreenMock).toHaveBeenCalledTimes(1);
+      expect(
+        screen.getByRole("button", { name: "Exit full-screen reading mode" })
+      ).toBeInTheDocument();
+    });
+
+    // Non-essential header is hidden while essential playback remains available
+    expect(screen.queryByRole("button", { name: "Toggle Chapters sidebar" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Play narration" })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: "Exit full-screen reading mode" }));
+
+    await waitFor(() => {
+      expect(exitFullscreenMock).toHaveBeenCalledTimes(1);
+      expect(
+        screen.getByRole("button", { name: "Enter full-screen reading mode" })
+      ).toBeInTheDocument();
+    });
+  });
 });

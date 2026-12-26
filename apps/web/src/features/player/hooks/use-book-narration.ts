@@ -93,6 +93,9 @@ export function useBookNarration({
   skippedSegmentIndices,
 }: UseBookNarrationOptions) {
   const audioCacheRef = useRef<Map<string, string>>(new Map());
+  const emotionCacheRef = useRef<
+    Map<string, { emotion: string; intensity?: string; delivery?: string } | null>
+  >(new Map());
   const abortRef = useRef<AbortController | null>(null);
   const pendingNextSegmentIndexRef = useRef<number | null>(null);
 
@@ -135,6 +138,11 @@ export function useBookNarration({
   const [currentTime, setCurrentTime] = useState<number>(initialSavedOffset);
   const [duration, setDuration] = useState<number>(0);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [activeEmotion, setActiveEmotion] = useState<{
+    emotion: string;
+    intensity?: string;
+    delivery?: string;
+  } | null>(null);
   const [activeReaction, setActiveReaction] = useState<ActiveNarratorReaction | null>(null);
   const [isPlayingReaction, setIsPlayingReaction] = useState<boolean>(false);
 
@@ -322,6 +330,11 @@ export function useBookNarration({
 
       const cacheKey = buildAudioCacheKey(segment.id, targetNarrator, playbackSpeed);
       let audioUrl = audioCacheRef.current.get(cacheKey);
+      if (emotionCacheRef.current.has(cacheKey)) {
+        setActiveEmotion(emotionCacheRef.current.get(cacheKey) ?? null);
+      } else {
+        setActiveEmotion(null);
+      }
 
       if (!audioUrl) {
         setIsGenerating(true);
@@ -338,6 +351,15 @@ export function useBookNarration({
               controller.signal
             );
             audioUrl = generated.audioUrl ?? undefined;
+            const emotionMeta = generated.emotion?.emotion
+              ? {
+                  emotion: generated.emotion.emotion,
+                  intensity: generated.emotion.intensity,
+                  delivery: generated.emotion.delivery,
+                }
+              : null;
+            emotionCacheRef.current.set(cacheKey, emotionMeta);
+            setActiveEmotion(emotionMeta);
           } else {
             const cleanedText = prepareTextForNarration(segment.text);
             const preview = await services.narrators.generatePreview(targetNarrator.dbId, {
@@ -411,7 +433,7 @@ export function useBookNarration({
       return;
     }
 
-    const cacheKey = `${activeSegment.id}:${currentNarrator.dbId}`;
+    const cacheKey = buildAudioCacheKey(activeSegment.id, currentNarrator, playbackSpeed);
     const cachedUrl = audioCacheRef.current.get(cacheKey);
 
     if (audio && cachedUrl && audio.src === cachedUrl) {
@@ -819,12 +841,14 @@ export function useBookNarration({
   ]);
 
   const retryCurrentSegment = useCallback(() => {
-    const cacheKey = activeSegment ? `${activeSegment.id}:${currentNarrator.dbId}` : null;
+    const cacheKey = activeSegment
+      ? buildAudioCacheKey(activeSegment.id, currentNarrator, playbackSpeed)
+      : null;
     if (cacheKey) {
       audioCacheRef.current.delete(cacheKey);
     }
     void playSegmentAt(currentSegmentIndex, currentNarrator, true, currentTime);
-  }, [activeSegment, currentNarrator, currentSegmentIndex, currentTime, playSegmentAt]);
+  }, [activeSegment, currentNarrator, playbackSpeed, currentSegmentIndex, currentTime, playSegmentAt]);
 
   useEffect(() => {
     const cache = audioCacheRef.current;
@@ -848,6 +872,7 @@ export function useBookNarration({
     duration,
     bookProgressPercentage,
     errorMessage,
+    activeEmotion,
     activeReaction,
     isPlayingReaction,
     narrators: NARRATORS_MOCK,

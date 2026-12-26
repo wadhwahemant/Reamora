@@ -378,6 +378,17 @@ export function BookReaderPage({
     const el = articleRef.current;
     if (!el || typeof ResizeObserver === "undefined") return;
 
+    const measure = () => {
+      const rect = el.getBoundingClientRect();
+      const width = Math.round(rect.width);
+      const height = Math.round(rect.height);
+      if (width <= 0 || height <= 0) return;
+      setContainerSize((prev) =>
+        prev && prev.width === width && prev.height === height ? prev : { width, height }
+      );
+      setOverflowReductionLines(0);
+    };
+
     const observer = new ResizeObserver((entries) => {
       const entry = entries[0];
       if (!entry) return;
@@ -390,7 +401,18 @@ export function BookReaderPage({
       setOverflowReductionLines(0);
     });
     observer.observe(el);
-    return () => observer.disconnect();
+
+    const handleRelayout = () => {
+      requestAnimationFrame(measure);
+    };
+    document.addEventListener("fullscreenchange", handleRelayout);
+    window.addEventListener("resize", handleRelayout);
+
+    return () => {
+      observer.disconnect();
+      document.removeEventListener("fullscreenchange", handleRelayout);
+      window.removeEventListener("resize", handleRelayout);
+    };
   }, []);
 
   // Reset overflow reduction when typography or segments change
@@ -814,12 +836,19 @@ export function BookReaderPage({
       aria-label={`${title} open book reader`}
       style={resolvedTypography.cssVariables as CSSProperties}
       className={cn(
-        "mx-auto flex h-full min-h-0 w-full flex-col rounded-[18px] bg-[#2a1f28] p-2 shadow-[0_26px_64px_-16px_rgba(10,4,16,0.75)] ring-1 ring-white/10 selection:bg-[var(--reamora-reader-selection-bg,rgba(203,183,212,0.65))] selection:text-[var(--reamora-reader-highlight-fg,#211620)] sm:p-2.5",
-        fullScreen ? "flex-1" : "max-w-[1160px] sm:p-3"
+        "mx-auto flex h-full min-h-0 w-full flex-col bg-[#2a1f28] ring-1 ring-white/10 selection:bg-[var(--reamora-reader-selection-bg,rgba(203,183,212,0.65))] selection:text-[var(--reamora-reader-highlight-fg,#211620)]",
+        fullScreen
+          ? "flex-1 rounded-[12px] p-1.5 shadow-[0_20px_50px_-14px_rgba(10,4,16,0.75)]"
+          : "max-w-[1160px] rounded-[18px] p-2 shadow-[0_26px_64px_-16px_rgba(10,4,16,0.75)] sm:p-3"
       )}
     >
       {/* Subtle stacked paper-edge border */}
-      <div className="flex min-h-0 flex-1 flex-col rounded-[12px] bg-[var(--reader-edge-color)] p-[3px] shadow-inner">
+      <div
+        className={cn(
+          "flex min-h-0 flex-1 flex-col bg-[var(--reader-edge-color)] shadow-inner",
+          fullScreen ? "rounded-[9px] p-[2px]" : "rounded-[12px] p-[3px]"
+        )}
+      >
         {/* Desktop Two-Page Spread */}
         <div className="relative hidden min-h-0 flex-1 lg:grid lg:grid-cols-2">
           {leftPage ? (

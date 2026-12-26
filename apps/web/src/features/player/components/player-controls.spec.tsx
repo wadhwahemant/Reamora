@@ -258,4 +258,74 @@ describe("BookPlayerBar & Audio Controls", () => {
       globalThis.Audio = OriginalAudio;
     }
   });
+
+  it("resumes from saved segment/offset, hits audio cache on togglePlay, and evicts exact cache key on retryCurrentSegment", async () => {
+    vi.spyOn(services.settings, "updatePreferences").mockResolvedValue({} as never);
+    const generateSpy = vi
+      .spyOn(services.library, "generateSegmentNarration")
+      .mockResolvedValueOnce({ audioUrl: "https://storage.local/seg2-first.mp3" } as never)
+      .mockResolvedValueOnce({ audioUrl: "https://storage.local/seg2-retried.mp3" } as never);
+
+    useLibraryStore.setState({
+      readingPositions: {
+        [BOOK_ID]: {
+          bookId: BOOK_ID,
+          textSegmentId: SEG_2,
+          segmentIndex: 1,
+          audioOffsetSeconds: 9,
+          narratorId: "11110000-0000-4000-8000-000000000001",
+          playbackSpeed: 1,
+          updatedAt: "2026-12-26T12:00:00Z",
+        },
+      },
+    });
+
+    const mockAudio = createMockAudioElement(30);
+    const audioRef = { current: mockAudio };
+
+    const { result } = renderHook(() =>
+      useBookNarration({
+        bookId: BOOK_ID,
+        segments: SEGMENTS,
+        audioRef,
+      })
+    );
+
+    // Initializes at saved segment index 1 (SEG_2) and saved offset 9s
+    expect(result.current.currentSegmentIndex).toBe(1);
+    expect(result.current.currentTime).toBe(9);
+
+    // First play fetches audio and caches under buildAudioCacheKey
+    await act(async () => {
+      await result.current.togglePlay();
+    });
+    expect(generateSpy).toHaveBeenCalledTimes(1);
+    expect(mockAudio.src).toBe("https://storage.local/seg2-first.mp3");
+
+    // Simulate metadata load restoring offset 9s, then pause
+    act(() => {
+      result.current.handleLoadedMetadata();
+    });
+    expect(mockAudio.currentTime).toBe(9);
+
+    act(() => {
+      (mockAudio as unknown as { paused: boolean }).paused = true;
+      result.current.handlePlayStateChange(false);
+    });
+
+    // togglePlay hits the cache without calling generateSegmentNarration again
+    await act(async () => {
+      await result.current.togglePlay();
+    });
+    expect(generateSpy).toHaveBeenCalledTimes(1);
+
+    // retryCurrentSegment evicts the exact cache key and fetches fresh audio
+    await act(async () => {
+      result.current.retryCurrentSegment();
+    });
+    await waitFor(() => {
+      expect(generateSpy).toHaveBeenCalledTimes(2);
+    });
+    expect(mockAudio.src).toBe("https://storage.local/seg2-retried.mp3");
+  });
 });

@@ -35,9 +35,9 @@ describe("Public & Auth routes", () => {
   it("renders public Landing, Features, and About views cleanly", () => {
     const { unmount } = render(<LandingView />);
     expect(
-      screen.getByText(/Turn any book into a quiet, intelligent listening sanctuary/i)
+      screen.getByRole("heading", { level: 1, name: /Every book/i })
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Start Listening Free/i })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: /Start Reading Free/i })).toHaveAttribute(
       "href",
       "/signup"
     );

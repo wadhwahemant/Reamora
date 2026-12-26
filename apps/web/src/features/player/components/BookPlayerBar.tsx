@@ -33,6 +33,8 @@ interface BookPlayerBarProps {
   totalPages?: number;
   bookProgressPercentage: number;
   narratorId: string;
+  narrators?: Array<{ id: string; name: string }>;
+  activeEmotion?: { emotion: string; intensity?: string; delivery?: string } | null;
   playbackSpeed: number;
   volume: number;
   isMuted: boolean;
@@ -60,6 +62,8 @@ export function BookPlayerBar({
   totalPages,
   bookProgressPercentage,
   narratorId,
+  narrators,
+  activeEmotion,
   playbackSpeed,
   volume,
   isMuted,
@@ -294,8 +298,20 @@ export function BookPlayerBar({
             </button>
           </div>
 
-          {/* RIGHT SECTION — Narrator */}
+          {/* RIGHT SECTION — Emotion Badge + Narrator */}
           <div className="order-3 flex items-center justify-center gap-2 sm:justify-end">
+            {activeEmotion?.emotion && (
+              <span
+                title={
+                  activeEmotion.delivery
+                    ? `Sarvam 105B delivery: ${activeEmotion.delivery}`
+                    : "Detected scene tone"
+                }
+                className="hidden rounded-full border border-[#d6c5ba] bg-[#f7efe8] px-2.5 py-1 text-[11px] font-medium capitalize text-[#5b3f63] sm:inline-flex dark:border-[#533e61] dark:bg-[#32223d] dark:text-[#e2cde8]"
+              >
+                {activeEmotion.emotion}
+              </span>
+            )}
             <div className="relative inline-flex items-center">
               <User className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#594654] dark:text-[#cbb9d4]" />
               <select
@@ -304,7 +320,7 @@ export function BookPlayerBar({
                 onChange={(e) => onNarratorChange(e.target.value)}
                 className="h-8 appearance-none rounded-full border border-[#d6c5ba] bg-[#f7efe8] pl-8 pr-7 text-[12px] font-medium text-[#2b1f27] transition-colors hover:bg-[#eadcd2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b3f63] dark:border-[#533e61] dark:bg-[#32223d] dark:text-[#f7efe6] dark:hover:bg-[#412d4f]"
               >
-                {NARRATORS_MOCK.map((n) => (
+                {(narrators && narrators.length > 0 ? narrators : NARRATORS_MOCK).map((n) => (
                   <option key={n.id} value={n.id}>
                     {n.name}
                   </option>

@@ -168,7 +168,10 @@ export function AskYourNarratorPanel({
               <ShieldOff className="h-3 w-3 text-[#8a7684]" />
             )}
             <span>
-              Spoiler Shield: {spoilerProtectionEnabled ? "ON" : "OFF"}
+              Spoiler Shield:{" "}
+              {spoilerProtectionEnabled
+                ? `ON (up to Seg ${currentSegmentIndex + 1})`
+                : "OFF"}
             </span>
           </span>
           <button
