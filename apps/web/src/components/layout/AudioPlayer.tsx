@@ -97,7 +97,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
 
       const firstSeg = segments[0];
       if (!firstSeg) {
-        toast.error("Open the Book Player or upload a parsed PDF to start listening.");
+        toast.error("Open the Book Player or upload a PDF, EPUB, or TXT book to start listening.");
         setIsPlaying(false);
         return;
       }
@@ -265,7 +265,20 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
           if (audioRef.current) setCurrentTime(audioRef.current.currentTime);
         }}
         onLoadedMetadata={() => {
-          if (audioRef.current && Number.isFinite(audioRef.current.duration)) {
+          if (
+            audioRef.current &&
+            Number.isFinite(audioRef.current.duration) &&
+            audioRef.current.duration > 0
+          ) {
+            setDuration(audioRef.current.duration);
+          }
+        }}
+        onDurationChange={() => {
+          if (
+            audioRef.current &&
+            Number.isFinite(audioRef.current.duration) &&
+            audioRef.current.duration > 0
+          ) {
             setDuration(audioRef.current.duration);
           }
         }}
@@ -350,7 +363,11 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
               className="flex-1"
             />
             <span className="shrink-0 text-[11.5px] tabular-nums text-muted-foreground">
-              {formatDuration(currentTime)} / {formatDuration(duration)}
+              {isGenerating
+                ? "Loading..."
+                : duration > 0
+                  ? `${formatDuration(currentTime)} / ${formatDuration(duration)}`
+                  : "--:-- / --:--"}
             </span>
           </div>
         </div>

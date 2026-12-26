@@ -1,12 +1,13 @@
 "use client";
 
-import { Heart, Loader2, MoreHorizontal, Pause, Play, Plus, Trash2 } from "lucide-react";
+import { Heart, Loader2, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout";
 import { ProgressBar } from "@/components/shared/ProgressBar";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
   Dialog,
   DialogContent,
@@ -38,6 +39,10 @@ export function LibraryView() {
   const [isSavingCollection, setIsSavingCollection] = useState(false);
   const [bookPendingDelete, setBookPendingDelete] = useState<AppBook | null>(null);
   const [isDeletingBook, setIsDeletingBook] = useState(false);
+  const [bookPendingEdit, setBookPendingEdit] = useState<AppBook | null>(null);
+  const [editTitle, setEditTitle] = useState("");
+  const [editAuthor, setEditAuthor] = useState("");
+  const [isSavingMetadata, setIsSavingMetadata] = useState(false);
 
   const user = useAuthStore((s) => s.user);
   const isAdmin = user?.role === "ADMIN";
@@ -55,6 +60,7 @@ export function LibraryView() {
     syncCollectionsFromServer,
     setCollectionsLoading,
     setCollectionsError,
+    updateBookDetails,
     removeBook,
   } = useLibraryStore();
 
@@ -258,6 +264,17 @@ export function LibraryView() {
                   )}
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
+                    onClick={() => {
+                      setBookPendingEdit(book);
+                      setEditTitle(book.title);
+                      setEditAuthor(book.author || "");
+                    }}
+                    className="cursor-pointer"
+                  >
+                    <Pencil className="mr-2 h-3.5 w-3.5" />
+                    <span>Edit Details</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
                     onClick={() => setBookPendingDelete(book)}
                     className="cursor-pointer text-destructive focus:text-destructive"
                   >
@@ -269,11 +286,17 @@ export function LibraryView() {
             </div>
 
             <div className="mb-2.5 flex items-start justify-between gap-2">
-              <Link href={ROUTES.PLAYER(book.id)} className="min-w-0 flex-1">
-                <h3 className="truncate text-[14px] font-medium text-foreground group-hover:text-primary">
+              <Link
+                href={ROUTES.PLAYER(book.id)}
+                title={book.title}
+                className="min-w-0 flex-1"
+              >
+                <h3 className="line-clamp-2 text-[14px] font-medium leading-snug text-foreground group-hover:text-primary">
                   {book.title}
                 </h3>
-                <p className="truncate text-[12px] text-muted-foreground">{book.author}</p>
+                {book.author && (
+                  <p className="truncate text-[12px] text-muted-foreground">{book.author}</p>
+                )}
               </Link>
               <button
                 type="button"
@@ -403,7 +426,7 @@ export function LibraryView() {
               <div className="rounded-xl border border-border bg-card px-6 py-10 text-center">
                 <p className="font-serif text-lg text-foreground">No books found</p>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Upload a PDF to start building your library.
+                  Upload a PDF, EPUB, or TXT book to start building your library.
                 </p>
               </div>
             ) : (
@@ -512,6 +535,86 @@ export function LibraryView() {
               }}
             >
               {isDeletingBook ? "Deleting..." : "Delete Book"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={Boolean(bookPendingEdit)}
+        onOpenChange={(open) => {
+          if (!open && !isSavingMetadata) setBookPendingEdit(null);
+        }}
+      >
+        <DialogContent className="border-border bg-card sm:max-w-[440px]">
+          <DialogHeader>
+            <DialogTitle className="font-serif text-2xl font-medium">Edit Book Details</DialogTitle>
+            <DialogDescription className="text-muted-foreground">
+              Update the display title or author name shown in your library.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-3 py-1">
+            <div className="space-y-1">
+              <label htmlFor="edit-book-title" className="text-xs font-medium text-foreground">
+                Title
+              </label>
+              <Input
+                id="edit-book-title"
+                value={editTitle}
+                onChange={(e) => setEditTitle(e.target.value)}
+                disabled={isSavingMetadata}
+                className="bg-background"
+              />
+            </div>
+            <div className="space-y-1">
+              <label htmlFor="edit-book-author" className="text-xs font-medium text-foreground">
+                Author
+              </label>
+              <Input
+                id="edit-book-author"
+                value={editAuthor}
+                onChange={(e) => setEditAuthor(e.target.value)}
+                placeholder="Optional author name"
+                disabled={isSavingMetadata}
+                className="bg-background"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSavingMetadata}
+              onClick={() => setBookPendingEdit(null)}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              disabled={isSavingMetadata || !editTitle.trim()}
+              onClick={async () => {
+                if (!bookPendingEdit || !editTitle.trim()) return;
+                setIsSavingMetadata(true);
+                try {
+                  const updated = await services.library.updateBookMetadata(bookPendingEdit.id, {
+                    title: editTitle.trim(),
+                    author: editAuthor.trim() || null,
+                  });
+                  updateBookDetails(bookPendingEdit.id, {
+                    title: updated.title,
+                    author: updated.author ?? "",
+                    ...(updated.coverUrl ? { coverUrl: updated.coverUrl } : {}),
+                  });
+                  toast.success("Book details updated.");
+                  setBookPendingEdit(null);
+                } catch (err) {
+                  toast.error(err instanceof Error ? err.message : "Failed to update book details.");
+                } finally {
+                  setIsSavingMetadata(false);
+                }
+              }}
+            >
+              {isSavingMetadata ? "Saving..." : "Save Changes"}
             </Button>
           </DialogFooter>
         </DialogContent>

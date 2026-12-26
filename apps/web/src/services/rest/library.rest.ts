@@ -156,6 +156,17 @@ export class LibraryRestService implements ILibraryService {
     return res.books.map(mapApiBook);
   }
 
+  async updateBookMetadata(
+    bookId: string,
+    payload: { title?: string; author?: string | null; language?: string }
+  ): Promise<Book> {
+    const row = await apiFetch<ApiBookResponse>(`/books/${encodeURIComponent(bookId)}`, {
+      method: "PATCH",
+      body: payload,
+    });
+    return mapApiBook(row);
+  }
+
   async getBookById(bookId: string): Promise<Book> {
     if (isDevPreviewSession()) {
       const found = mockBooks.find((b) => b.id === bookId);

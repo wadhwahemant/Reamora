@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { buildReadableBookWhere } from '../books/book-access.util.js';
 import { CacheService } from '../cache/cache.module.js';
 import { CompanionService } from '../companion/companion.service.js';
 import { DEFAULT_NARRATOR_ID } from '../narrators/narrators.seed.js';
@@ -91,7 +92,7 @@ export class LivingNarratorService {
 
     const [book, targetSegment, userRow, userPrefs] = await Promise.all([
       this.prisma.book.findFirst({
-        where: { id: bookId, userId, isDeleted: false },
+        where: buildReadableBookWhere(userId, bookId),
         select: { id: true, title: true, author: true, language: true },
       }),
       this.prisma.textSegment.findFirst({

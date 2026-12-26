@@ -100,6 +100,40 @@ export class HttpExceptionFilter implements ExceptionFilter {
         });
         return;
       }
+      if (exception.code === 'P2021' || exception.code === 'P2022') {
+        this.logger.error(
+          `Database schema mismatch (${exception.code}): ${exception.message}`,
+          exception instanceof Error ? exception.stack : undefined,
+        );
+        res.status(HttpStatus.SERVICE_UNAVAILABLE).json({
+          success: false,
+          error: {
+            code: 'DATABASE_SCHEMA_OUT_OF_SYNC',
+            message:
+              'Database schema is out of date. Please apply pending database migrations and try again.',
+          },
+        });
+        return;
+      }
+      if (
+        exception.code === 'P1001' ||
+        exception.code === 'P1002' ||
+        exception.code === 'P1008' ||
+        exception.code === 'P1017'
+      ) {
+        this.logger.error(
+          `Database connectivity error (${exception.code}): ${exception.message}`,
+          exception instanceof Error ? exception.stack : undefined,
+        );
+        res.status(HttpStatus.SERVICE_UNAVAILABLE).json({
+          success: false,
+          error: {
+            code: 'DATABASE_UNAVAILABLE',
+            message: 'Database service is temporarily unavailable. Please try again shortly.',
+          },
+        });
+        return;
+      }
     }
 
     const safeErrorMessage =

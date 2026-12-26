@@ -171,3 +171,8 @@ export type CollectionFavourite = Prisma.CollectionFavouriteModel
  * 
  */
 export type NarratorReaction = Prisma.NarratorReactionModel
+/**
+ * Model UserLibraryBook
+ * 
+ */
+export type UserLibraryBook = Prisma.UserLibraryBookModel

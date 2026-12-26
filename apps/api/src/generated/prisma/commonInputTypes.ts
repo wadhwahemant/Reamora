@@ -384,6 +384,20 @@ export type EnumAccessTierFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumAccessTierFilter<$PrismaModel> | $Enums.AccessTier
 }
 
+export type EnumBookSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.BookSource | Prisma.EnumBookSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.BookSource[] | Prisma.ListEnumBookSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BookSource[] | Prisma.ListEnumBookSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBookSourceFilter<$PrismaModel> | $Enums.BookSource
+}
+
+export type EnumCatalogueStatusNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.CatalogueStatus | Prisma.EnumCatalogueStatusFieldRefInput<$PrismaModel> | null
+  in?: $Enums.CatalogueStatus[] | Prisma.ListEnumCatalogueStatusFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.CatalogueStatus[] | Prisma.ListEnumCatalogueStatusFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumCatalogueStatusNullableFilter<$PrismaModel> | $Enums.CatalogueStatus | null
+}
+
 export type BigIntWithAggregatesFilter<$PrismaModel = never> = {
   equals?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
   in?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel>
@@ -434,6 +448,26 @@ export type EnumAccessTierWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumAccessTierFilter<$PrismaModel>
   _max?: Prisma.NestedEnumAccessTierFilter<$PrismaModel>
+}
+
+export type EnumBookSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.BookSource | Prisma.EnumBookSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.BookSource[] | Prisma.ListEnumBookSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BookSource[] | Prisma.ListEnumBookSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBookSourceWithAggregatesFilter<$PrismaModel> | $Enums.BookSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumBookSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumBookSourceFilter<$PrismaModel>
+}
+
+export type EnumCatalogueStatusNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CatalogueStatus | Prisma.EnumCatalogueStatusFieldRefInput<$PrismaModel> | null
+  in?: $Enums.CatalogueStatus[] | Prisma.ListEnumCatalogueStatusFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.CatalogueStatus[] | Prisma.ListEnumCatalogueStatusFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumCatalogueStatusNullableWithAggregatesFilter<$PrismaModel> | $Enums.CatalogueStatus | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCatalogueStatusNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCatalogueStatusNullableFilter<$PrismaModel>
 }
 
 export type IntFilter<$PrismaModel = never> = {
@@ -933,6 +967,20 @@ export type NestedEnumAccessTierFilter<$PrismaModel = never> = {
   not?: Prisma.NestedEnumAccessTierFilter<$PrismaModel> | $Enums.AccessTier
 }
 
+export type NestedEnumBookSourceFilter<$PrismaModel = never> = {
+  equals?: $Enums.BookSource | Prisma.EnumBookSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.BookSource[] | Prisma.ListEnumBookSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BookSource[] | Prisma.ListEnumBookSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBookSourceFilter<$PrismaModel> | $Enums.BookSource
+}
+
+export type NestedEnumCatalogueStatusNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.CatalogueStatus | Prisma.EnumCatalogueStatusFieldRefInput<$PrismaModel> | null
+  in?: $Enums.CatalogueStatus[] | Prisma.ListEnumCatalogueStatusFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.CatalogueStatus[] | Prisma.ListEnumCatalogueStatusFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumCatalogueStatusNullableFilter<$PrismaModel> | $Enums.CatalogueStatus | null
+}
+
 export type NestedBigIntWithAggregatesFilter<$PrismaModel = never> = {
   equals?: bigint | number | Prisma.BigIntFieldRefInput<$PrismaModel>
   in?: bigint[] | number[] | Prisma.ListBigIntFieldRefInput<$PrismaModel>
@@ -1005,6 +1053,26 @@ export type NestedEnumAccessTierWithAggregatesFilter<$PrismaModel = never> = {
   _count?: Prisma.NestedIntFilter<$PrismaModel>
   _min?: Prisma.NestedEnumAccessTierFilter<$PrismaModel>
   _max?: Prisma.NestedEnumAccessTierFilter<$PrismaModel>
+}
+
+export type NestedEnumBookSourceWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.BookSource | Prisma.EnumBookSourceFieldRefInput<$PrismaModel>
+  in?: $Enums.BookSource[] | Prisma.ListEnumBookSourceFieldRefInput<$PrismaModel>
+  notIn?: $Enums.BookSource[] | Prisma.ListEnumBookSourceFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumBookSourceWithAggregatesFilter<$PrismaModel> | $Enums.BookSource
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumBookSourceFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumBookSourceFilter<$PrismaModel>
+}
+
+export type NestedEnumCatalogueStatusNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.CatalogueStatus | Prisma.EnumCatalogueStatusFieldRefInput<$PrismaModel> | null
+  in?: $Enums.CatalogueStatus[] | Prisma.ListEnumCatalogueStatusFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.CatalogueStatus[] | Prisma.ListEnumCatalogueStatusFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumCatalogueStatusNullableWithAggregatesFilter<$PrismaModel> | $Enums.CatalogueStatus | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumCatalogueStatusNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumCatalogueStatusNullableFilter<$PrismaModel>
 }
 
 export type NestedIntWithAggregatesFilter<$PrismaModel = never> = {

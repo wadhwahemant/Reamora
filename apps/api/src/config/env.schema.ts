@@ -44,6 +44,7 @@ const envSchema = z.object({
   COOKIE_DOMAIN: optionalTrimmedString,
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(14),
   SESSION_IDLE_HOURS: z.coerce.number().int().min(1).max(720).default(168),
+  ADMIN_EMAILS: optionalTrimmedString,
 
   // Sarvam AI (server-side only; never expose to frontend)
   SARVAM_API_KEY: optionalTrimmedString,

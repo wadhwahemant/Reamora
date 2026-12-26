@@ -4,6 +4,7 @@ import { Injectable, Logger, NotFoundException, StreamableFile } from '@nestjs/c
 import type { Response as ExpressResponse } from 'express';
 import type { CompanionMode, Conversation, Message } from '../generated/prisma/client.js';
 import { DEFAULT_NARRATOR_ID } from '../narrators/narrators.seed.js';
+import { buildReadableBookWhere } from '../books/book-access.util.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { BulbulService, splitTextForBulbul } from '../sarvam/bulbul/bulbul.service.js';
 import {
@@ -1181,7 +1182,7 @@ export class CompanionService {
 
   private async assertBookOwnership(userId: string, bookId: string) {
     const book = await this.prisma.book.findFirst({
-      where: { id: bookId, userId, isDeleted: false },
+      where: buildReadableBookWhere(userId, bookId),
       select: { id: true, title: true, author: true, language: true },
     });
 

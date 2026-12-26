@@ -1007,7 +1007,7 @@ function BookPlayerLoader({ bookId }: BookPlayerViewProps) {
       <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background px-6 text-center">
         <h1 className="font-serif text-3xl font-medium text-foreground">Book not found</h1>
         <p className="max-w-md text-sm text-muted-foreground">
-          This book does not exist in your Reamora library. Upload a PDF from Home or Library to
+          This book does not exist in your Reamora library. Upload a PDF, EPUB, or TXT book from Home or Library to
           begin listening.
         </p>
         <Link

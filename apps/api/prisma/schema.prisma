@@ -84,6 +84,17 @@ enum AccessTier {
   PREMIUM
 }
 
+enum BookSource {
+  PERSONAL
+  CATALOGUE
+}
+
+enum CatalogueStatus {
+  DRAFT
+  PUBLISHED
+  UNPUBLISHED
+}
+
 enum NarratorChattiness {
   NONE
   MEDIUM
@@ -117,6 +128,7 @@ model User {
   collections             Collection[]
   favouriteCollections    CollectionFavourite[]
   narratorReactions       NarratorReaction[]
+  libraryEntries          UserLibraryBook[]
 
   @@map("users")
 }
@@ -221,6 +233,16 @@ model Book {
   processingStatus BookProcessingStatus @default(UPLOADED) @map("processing_status")
   processingError  String?              @map("processing_error") @db.Text
   accessTier       AccessTier           @default(FREE) @map("access_tier")
+  source           BookSource           @default(PERSONAL)
+  catalogueStatus  CatalogueStatus?     @map("catalogue_status")
+  genre            String?              @db.VarChar(100)
+  tags             String[]             @default([])
+  sourceName       String?              @map("source_name") @db.VarChar(255)
+  sourceUrl        String?              @map("source_url") @db.Text
+  licenseInfo      String?              @map("license_info") @db.Text
+  isFeatured       Boolean              @default(false) @map("is_featured")
+  publishedAt      DateTime?            @map("published_at") @db.Timestamptz(6)
+  publishedById    String?              @map("published_by_id") @db.Uuid
   isDeleted        Boolean              @default(false) @map("is_deleted")
   createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt        DateTime             @updatedAt @map("updated_at") @db.Timestamptz(6)
@@ -236,11 +258,13 @@ model Book {
   processingJobs   ProcessingJob[]
   aiGenerationLogs AiGenerationLog[]
   voiceSessions    VoiceConversationSession[]
-  collectionBooks  CollectionBook[]
+  collectionBooks   CollectionBook[]
   narratorReactions NarratorReaction[]
+  libraryEntries    UserLibraryBook[]
 
   @@index([userId])
   @@index([processingStatus])
+  @@index([source, catalogueStatus])
   @@index([createdAt])
   @@map("books")
 }
@@ -648,4 +672,20 @@ model NarratorReaction {
   @@unique([userId, textSegmentId, narratorId])
   @@index([userId, bookId, segmentIndex])
   @@map("narrator_reactions")
+}
+
+model UserLibraryBook {
+  id          String   @id @default(uuid()) @db.Uuid
+  userId      String   @map("user_id") @db.Uuid
+  bookId      String   @map("book_id") @db.Uuid
+  isFavourite Boolean  @default(false) @map("is_favourite")
+  addedAt     DateTime @default(now()) @map("added_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bookId])
+  @@index([userId, addedAt])
+  @@index([bookId])
+  @@map("user_library_books")
 }

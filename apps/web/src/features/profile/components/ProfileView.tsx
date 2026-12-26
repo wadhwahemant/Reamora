@@ -98,16 +98,35 @@ export function ProfileView() {
     <AppShell>
       <div className="space-y-6 pt-1">
         <section className="flex flex-wrap items-center justify-between gap-4">
-          <div className="space-y-0.5">
-            <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[34px]">
-              Profile
-            </h1>
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h1 className="font-serif text-3xl font-medium tracking-[-0.015em] text-foreground sm:text-[34px]">
+                Profile
+              </h1>
+              {user?.role === "ADMIN" && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold text-primary">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>ADMIN</span>
+                </span>
+              )}
+            </div>
             <p className="font-serif text-base italic text-primary sm:text-[18px]">
-              Your account details and reading footprint.
+              {user?.role === "ADMIN"
+                ? "Logged in as Administrator"
+                : "Your account details and reading footprint."}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {user?.role === "ADMIN" && (
+              <Link
+                href={ROUTES.ADMIN}
+                className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-4 py-2 text-xs font-medium text-primary hover:bg-primary/20"
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Admin Dashboard</span>
+              </Link>
+            )}
             <Button
               type="button"
               variant="outline"
@@ -125,6 +144,7 @@ export function ProfileView() {
               <LogOut className="mr-1.5 h-4 w-4" />
               <span>Sign out</span>
             </Button>
+          </div>
           </div>
         </section>
 

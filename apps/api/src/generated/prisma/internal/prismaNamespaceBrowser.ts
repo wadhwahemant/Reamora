@@ -76,7 +76,8 @@ export const ModelName = {
   Collection: 'Collection',
   CollectionBook: 'CollectionBook',
   CollectionFavourite: 'CollectionFavourite',
-  NarratorReaction: 'NarratorReaction'
+  NarratorReaction: 'NarratorReaction',
+  UserLibraryBook: 'UserLibraryBook'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -202,6 +203,16 @@ export const BookScalarFieldEnum = {
   processingStatus: 'processingStatus',
   processingError: 'processingError',
   accessTier: 'accessTier',
+  source: 'source',
+  catalogueStatus: 'catalogueStatus',
+  genre: 'genre',
+  tags: 'tags',
+  sourceName: 'sourceName',
+  sourceUrl: 'sourceUrl',
+  licenseInfo: 'licenseInfo',
+  isFeatured: 'isFeatured',
+  publishedAt: 'publishedAt',
+  publishedById: 'publishedById',
   isDeleted: 'isDeleted',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -513,6 +524,17 @@ export const NarratorReactionScalarFieldEnum = {
 } as const
 
 export type NarratorReactionScalarFieldEnum = (typeof NarratorReactionScalarFieldEnum)[keyof typeof NarratorReactionScalarFieldEnum]
+
+
+export const UserLibraryBookScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  isFavourite: 'isFavourite',
+  addedAt: 'addedAt'
+} as const
+
+export type UserLibraryBookScalarFieldEnum = (typeof UserLibraryBookScalarFieldEnum)[keyof typeof UserLibraryBookScalarFieldEnum]
 
 
 export const SortOrder = {
