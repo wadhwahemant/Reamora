@@ -1,4 +1,3 @@
-import { getSupabaseAccessToken, getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useAuthStore } from "@/stores/auth.store";
 
 export class ApiError extends Error {
@@ -46,50 +45,102 @@ const AUTH_ENDPOINTS_WITHOUT_REFRESH = new Set([
   "/auth/refresh",
   "/auth/me",
   "/auth/google/session",
+  "/auth/google/link",
+  "/auth/google/link-context",
 ]);
 
-let activeRefreshPromise: Promise<string | null> | null = null;
+const STATE_CHANGING_METHODS = new Set(["POST", "PATCH", "PUT", "DELETE"]);
 
-async function attemptSessionRefresh(): Promise<string | null> {
+const PUBLIC_CSRF_EXEMPT_PATHS = new Set([
+  "/auth/login",
+  "/auth/signup",
+  "/auth/google/link",
+]);
+
+// Stored strictly in memory (never in localStorage or sessionStorage)
+let csrfTokenInMemory: string | null = null;
+let activeRefreshPromise: Promise<boolean> | null = null;
+let activeCsrfFetchPromise: Promise<string | null> | null = null;
+
+export function getCsrfToken(): string | null {
+  return csrfTokenInMemory;
+}
+
+export function setCsrfToken(token: string | null): void {
+  csrfTokenInMemory = token && token.trim() ? token.trim() : null;
+}
+
+export function clearCsrfToken(): void {
+  csrfTokenInMemory = null;
+}
+
+function captureCsrfFromResponse(response: Response): void {
+  const nextCsrf = response.headers?.get?.("X-CSRF-Token");
+  if (nextCsrf && nextCsrf.trim()) {
+    setCsrfToken(nextCsrf);
+  }
+}
+
+async function ensureCsrfToken(): Promise<string | null> {
+  if (csrfTokenInMemory) {
+    return csrfTokenInMemory;
+  }
+  if (activeCsrfFetchPromise) {
+    return activeCsrfFetchPromise;
+  }
+
+  activeCsrfFetchPromise = (async () => {
+    try {
+      const res = await fetch(`${getApiBaseUrl()}/auth/csrf`, {
+        method: "GET",
+        credentials: "include",
+        cache: "no-store",
+      });
+      captureCsrfFromResponse(res);
+      if (!res.ok) {
+        return csrfTokenInMemory;
+      }
+      const payload = (await res.json().catch(() => null)) as ApiEnvelope<{
+        csrfToken?: string;
+      }> | null;
+      const bodyToken = payload?.data?.csrfToken?.trim();
+      if (bodyToken) {
+        setCsrfToken(bodyToken);
+      }
+      return csrfTokenInMemory;
+    } catch {
+      return null;
+    } finally {
+      activeCsrfFetchPromise = null;
+    }
+  })();
+
+  return activeCsrfFetchPromise;
+}
+
+async function attemptSessionRefresh(): Promise<boolean> {
   if (activeRefreshPromise) {
     return activeRefreshPromise;
   }
 
   activeRefreshPromise = (async () => {
     try {
-      const supabase = getSupabaseBrowserClient();
-      if (supabase) {
-        const { data, error } = await supabase.auth.refreshSession();
-        if (!error && data.session?.access_token) {
-          return data.session.access_token;
-        }
+      const csrf = await ensureCsrfToken();
+      const headers: Record<string, string> = {};
+      if (csrf) {
+        headers["X-CSRF-Token"] = csrf;
       }
 
       const refreshRes = await fetch(`${getApiBaseUrl()}/auth/refresh`, {
         method: "POST",
+        headers,
         credentials: "include",
         cache: "no-store",
       });
-      if (!refreshRes.ok) {
-        return null;
-      }
-
-      const payload = (await refreshRes.json().catch(() => null)) as ApiEnvelope<{
-        session?: { accessToken?: string; refreshToken?: string };
-      }> | null;
-      const accessToken = payload?.data?.session?.accessToken ?? null;
-      const refreshToken = payload?.data?.session?.refreshToken ?? null;
-
-      if (supabase && accessToken && refreshToken) {
-        await supabase.auth.setSession({
-          access_token: accessToken,
-          refresh_token: refreshToken,
-        });
-      }
-
-      return accessToken;
+      captureCsrfFromResponse(refreshRes);
+      return refreshRes.ok;
     } catch {
-      return null;
+      return false;
     } finally {
       activeRefreshPromise = null;
     }
@@ -100,16 +151,28 @@ async function attemptSessionRefresh(): Promise<string | null> {
 
 export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): Promise<T> {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const method = (options.method ?? "GET").toUpperCase();
   const url = `${getApiBaseUrl()}${normalizedPath}`;
-  const token =
-    options.token !== undefined ? options.token : await getSupabaseAccessToken();
 
   const headers: Record<string, string> = {
     ...(options.headers ?? {}),
   };
 
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
+  if (options.token) {
+    headers.Authorization = `Bearer ${options.token}`;
+  } else if (
+    STATE_CHANGING_METHODS.has(method) &&
+    !PUBLIC_CSRF_EXEMPT_PATHS.has(normalizedPath) &&
+    normalizedPath !== "/auth/csrf"
+  ) {
+    const csrf =
+      csrfTokenInMemory ||
+      (normalizedPath === "/auth/logout" && !useAuthStore.getState().isAuthenticated
+        ? null
+        : await ensureCsrfToken());
+    if (csrf) {
+      headers["X-CSRF-Token"] = csrf;
+    }
   }
 
   let requestBody: BodyInit | undefined;
@@ -121,7 +184,7 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   }
 
   const response = await fetch(url, {
-    method: options.method ?? "GET",
+    method,
     headers,
     body: requestBody,
     signal: options.signal,
@@ -129,20 +192,28 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     cache: "no-store",
   });
 
+  captureCsrfFromResponse(response);
+
   if (
     response.status === 401 &&
     !options.skipAuthRefresh &&
+    !options.token &&
     !AUTH_ENDPOINTS_WITHOUT_REFRESH.has(normalizedPath)
   ) {
-    const refreshedToken = await attemptSessionRefresh();
-    if (refreshedToken) {
+    const refreshed = await attemptSessionRefresh();
+    if (refreshed) {
       return apiFetch<T>(path, {
         ...options,
-        token: refreshedToken,
         skipAuthRefresh: true,
       });
     }
-    useAuthStore.getState().clearAuth();
+    clearCsrfToken();
+    const wasAuthenticated = useAuthStore.getState().isAuthenticated;
+    if (wasAuthenticated) {
+      useAuthStore.getState().markSessionExpired();
+    } else {
+      useAuthStore.getState().clearAuth();
+    }
   }
 
   const payload = (await response.json().catch(() => null)) as ApiEnvelope<T> | null;
@@ -167,19 +238,24 @@ export async function apiStreamRequest(
   path: string,
   body: unknown,
   signal?: AbortSignal,
-  explicitToken?: string | null
+  explicitToken?: string | null,
+  skipAuthRefresh = false
 ): Promise<Response> {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = `${getApiBaseUrl()}${normalizedPath}`;
-  const token = explicitToken !== undefined ? explicitToken : await getSupabaseAccessToken();
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: "text/event-stream",
   };
 
-  if (token) {
-    headers.Authorization = `Bearer ${token}`;
+  if (explicitToken) {
+    headers.Authorization = `Bearer ${explicitToken}`;
+  } else {
+    const csrf = await ensureCsrfToken();
+    if (csrf) {
+      headers["X-CSRF-Token"] = csrf;
+    }
   }
 
   const response = await fetch(url, {
@@ -190,6 +266,21 @@ export async function apiStreamRequest(
     credentials: "include",
     cache: "no-store",
   });
+
+  captureCsrfFromResponse(response);
+
+  if (response.status === 401 && !skipAuthRefresh && !explicitToken) {
+    const refreshed = await attemptSessionRefresh();
+    if (refreshed) {
+      return apiStreamRequest(path, body, signal, explicitToken, true);
+    }
+    clearCsrfToken();
+    if (useAuthStore.getState().isAuthenticated) {
+      useAuthStore.getState().markSessionExpired();
+    } else {
+      useAuthStore.getState().clearAuth();
+    }
+  }
 
   if (!response.ok) {
     const err = (await response.json().catch(() => null)) as ApiEnvelope<unknown> | null;

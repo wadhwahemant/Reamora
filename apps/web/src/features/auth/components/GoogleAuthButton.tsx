@@ -9,6 +9,7 @@ import { services } from "@/services";
 
 interface GoogleAuthButtonProps {
   nextPath?: string;
+  mode?: "login" | "signup" | "link";
   disabled?: boolean;
   label?: string;
   className?: string;
@@ -17,6 +18,7 @@ interface GoogleAuthButtonProps {
 
 export function GoogleAuthButton({
   nextPath = ROUTES.APP_HOME,
+  mode = "login",
   disabled = false,
   label = "Continue with Google",
   className,
@@ -25,8 +27,9 @@ export function GoogleAuthButton({
   const [isRedirecting, setIsRedirecting] = useState(false);
 
   const handleClick = () => {
+    if (isRedirecting || disabled) return;
     setIsRedirecting(true);
-    const authUrl = services.auth.getGoogleAuthUrl(nextPath);
+    const authUrl = services.auth.getGoogleAuthUrl(nextPath, mode);
     if (onNavigate) {
       onNavigate(authUrl);
       return;
@@ -40,8 +43,9 @@ export function GoogleAuthButton({
       variant="outline"
       disabled={disabled || isRedirecting}
       onClick={handleClick}
+      aria-busy={isRedirecting}
       className={cn(
-        "h-10 w-full rounded-full border-border bg-background/90 text-sm font-medium text-foreground shadow-xs transition-colors hover:bg-muted/80 hover:text-foreground",
+        "h-11 w-full rounded-full border-border bg-background text-sm font-medium text-foreground shadow-sm transition-all hover:border-primary/40 hover:bg-muted/70 hover:text-foreground",
         className
       )}
     >

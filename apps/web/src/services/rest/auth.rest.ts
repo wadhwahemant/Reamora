@@ -1,8 +1,10 @@
-import { ApiError, apiFetch, getApiBaseUrl } from "@/lib/api/client";
-import { getSupabaseAccessToken, getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { ApiError, apiFetch, clearCsrfToken, getApiBaseUrl } from "@/lib/api/client";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useAuthStore } from "@/stores/auth.store";
 import type { User, UserRole } from "@/types";
 import type {
   AuthProvidersStatus,
+  GoogleLinkContext,
   IAuthService,
   LoginInput,
   OAuthSessionResult,
@@ -16,14 +18,15 @@ interface ApiUserMeResponse {
   displayName: string;
   avatarUrl: string | null;
   role?: UserRole;
+  emailVerified?: boolean;
+  authProvider?: string;
+  lastLoginAt?: string | null;
 }
 
 interface ApiAuthSessionResponse {
   user: ApiUserMeResponse;
   session: {
-    accessToken: string;
-    refreshToken: string;
-    expiresAt: number | null;
+    expiresAt: string | null;
   };
   isNewUser?: boolean;
 }
@@ -36,6 +39,9 @@ function toUser(me: ApiUserMeResponse): User {
     displayName: me.displayName,
     avatarUrl: me.avatarUrl,
     role: me.role === "ADMIN" ? "ADMIN" : "USER",
+    emailVerified: me.emailVerified,
+    authProvider: me.authProvider,
+    lastLoginAt: me.lastLoginAt ?? null,
     createdAt: now,
     updatedAt: now,
   };
@@ -43,78 +49,49 @@ function toUser(me: ApiUserMeResponse): User {
 
 export class AuthRestService implements IAuthService {
   async getCurrentUser(): Promise<User | null> {
-    const supabase = getSupabaseBrowserClient();
-    const sessionResult = supabase ? await supabase.auth.getSession() : null;
-    const session = sessionResult && !sessionResult.error ? sessionResult.data.session : null;
-
-    if (session) {
-      try {
-        const me = await apiFetch<ApiUserMeResponse>("/auth/me", {
-          token: session.access_token,
-        });
-        return toUser(me);
-      } catch (err) {
-        if (err instanceof ApiError && err.status === 401) {
-          try {
-            const cookieUser = await apiFetch<ApiUserMeResponse>("/auth/me", {
-              token: null,
-            });
-            return toUser(cookieUser);
-          } catch {
-            return null;
-          }
-        }
-
-        const authUser = session.user;
-        return {
-          id: authUser.id,
-          email: authUser.email ?? "",
-          displayName:
-            (authUser.user_metadata?.full_name as string | undefined) ||
-            authUser.email?.split("@")[0] ||
-            "Reader",
-          avatarUrl: (authUser.user_metadata?.avatar_url as string | undefined) ?? null,
-          createdAt: authUser.created_at,
-          updatedAt: authUser.updated_at ?? authUser.created_at,
-        };
-      }
-    }
-
     try {
       const me = await apiFetch<ApiUserMeResponse>("/auth/me", {
-        token: null,
+        skipAuthRefresh: true,
       });
       return toUser(me);
-    } catch {
+    } catch (err) {
+      if (
+        err instanceof ApiError &&
+        err.status === 401 &&
+        (err.code === "SESSION_EXPIRED" || err.code === "SESSION_REVOKED")
+      ) {
+        clearCsrfToken();
+        useAuthStore.getState().markSessionExpired();
+        return null;
+      }
       return null;
     }
   }
 
   async getAuthProviders(): Promise<AuthProvidersStatus> {
-    return apiFetch<AuthProvidersStatus>("/auth/providers", {
-      token: null,
-    });
+    return apiFetch<AuthProvidersStatus>("/auth/providers");
   }
 
-  getGoogleAuthUrl(nextPath = "/home"): string {
+  getGoogleAuthUrl(
+    nextPath = "/home",
+    mode: "login" | "signup" | "link" = "login"
+  ): string {
     const safeNext =
       nextPath.startsWith("/") && !nextPath.startsWith("//") ? nextPath : "/home";
-    return `${getApiBaseUrl()}/auth/google?next=${encodeURIComponent(safeNext)}`;
+    const params = new URLSearchParams({ next: safeNext });
+    if (mode !== "login") {
+      params.set("mode", mode);
+    }
+    if (typeof window !== "undefined" && window.location?.origin) {
+      params.set("origin", window.location.origin);
+    }
+    return `${getApiBaseUrl()}/auth/google?${params.toString()}`;
   }
 
   async completeGoogleSession(): Promise<OAuthSessionResult> {
     const res = await apiFetch<ApiAuthSessionResponse>("/auth/google/session", {
       method: "POST",
-      token: null,
     });
-
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      await supabase.auth.setSession({
-        access_token: res.session.accessToken,
-        refresh_token: res.session.refreshToken,
-      });
-    }
 
     return {
       user: toUser(res.user),
@@ -122,23 +99,38 @@ export class AuthRestService implements IAuthService {
     };
   }
 
+  async getGoogleLinkContext(): Promise<GoogleLinkContext> {
+    return apiFetch<GoogleLinkContext>("/auth/google/link-context");
+  }
+
+  async linkGoogleAccount(password: string): Promise<User> {
+    const res = await apiFetch<ApiAuthSessionResponse>("/auth/google/link", {
+      method: "POST",
+      body: { password },
+    });
+    return toUser(res.user);
+  }
+
+  async refreshSession(): Promise<User | null> {
+    try {
+      const res = await apiFetch<ApiAuthSessionResponse>("/auth/refresh", {
+        method: "POST",
+      });
+      return toUser(res.user);
+    } catch {
+      clearCsrfToken();
+      return null;
+    }
+  }
+
   async login(input: LoginInput): Promise<User> {
     const res = await apiFetch<ApiAuthSessionResponse>("/auth/login", {
       method: "POST",
-      token: null,
       body: {
         email: input.email.trim(),
         password: input.password,
       },
     });
-
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      await supabase.auth.setSession({
-        access_token: res.session.accessToken,
-        refresh_token: res.session.refreshToken,
-      });
-    }
 
     return toUser(res.user);
   }
@@ -146,7 +138,6 @@ export class AuthRestService implements IAuthService {
   async signup(input: SignupInput): Promise<User> {
     const res = await apiFetch<ApiAuthSessionResponse>("/auth/signup", {
       method: "POST",
-      token: null,
       body: {
         displayName: input.displayName.trim(),
         email: input.email.trim(),
@@ -154,35 +145,28 @@ export class AuthRestService implements IAuthService {
       },
     });
 
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      await supabase.auth.setSession({
-        access_token: res.session.accessToken,
-        refresh_token: res.session.refreshToken,
-      });
-    }
-
     return toUser(res.user);
   }
 
   async logout(): Promise<void> {
-    const token = await getSupabaseAccessToken().catch(() => null);
     await apiFetch("/auth/logout", {
       method: "POST",
-      token,
     }).catch(() => undefined);
+    clearCsrfToken();
+  }
 
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      await supabase.auth.signOut();
-    }
+  async logoutAll(): Promise<void> {
+    await apiFetch("/auth/logout-all", {
+      method: "POST",
+    }).catch(() => undefined);
+    clearCsrfToken();
   }
 
   async requestPasswordReset(email: string): Promise<void> {
     const supabase = getSupabaseBrowserClient();
     if (!supabase) {
       throw new Error(
-        "Supabase Auth is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY in apps/web/.env.local."
+        "Password reset requires Supabase Auth client configuration in apps/web/.env.local."
       );
     }
 
@@ -206,16 +190,6 @@ export class AuthRestService implements IAuthService {
         ...(input.avatarUrl !== undefined ? { avatarUrl: input.avatarUrl } : {}),
       },
     });
-
-    const supabase = getSupabaseBrowserClient();
-    if (supabase) {
-      await supabase.auth.updateUser({
-        data: {
-          ...(input.displayName !== undefined ? { full_name: input.displayName } : {}),
-          ...(input.avatarUrl !== undefined ? { avatar_url: input.avatarUrl } : {}),
-        },
-      });
-    }
 
     return toUser(updated);
   }

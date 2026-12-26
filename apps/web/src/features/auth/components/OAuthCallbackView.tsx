@@ -5,15 +5,24 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { hydrateAuthenticatedSession } from "@/components/shared/auth-session-provider";
+import {
+  hydrateAuthenticatedSession,
+  notifyAuthBroadcast,
+} from "@/components/shared/auth-session-provider";
 import { ROUTES } from "@/constants";
 import { services } from "@/services";
 import { AuthCardShell } from "./AuthCardShell";
 
 function sanitizeNextPath(nextParam: string | null): string {
-  return nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
-    ? nextParam
-    : ROUTES.APP_HOME;
+  if (!nextParam) return ROUTES.APP_HOME;
+  const trimmed = nextParam.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+    return ROUTES.APP_HOME;
+  }
+  if (trimmed === ROUTES.LOGIN || trimmed === ROUTES.SIGNUP) {
+    return ROUTES.APP_HOME;
+  }
+  return trimmed;
 }
 
 export function OAuthCallbackView() {
@@ -43,9 +52,14 @@ export function OAuthCallbackView() {
     void (async () => {
       try {
         const result = await services.auth.completeGoogleSession();
-        await hydrateAuthenticatedSession();
+        const hydrated = await hydrateAuthenticatedSession();
         if (cancelled) return;
 
+        if (!hydrated) {
+          throw new Error("Could not restore your authenticated Reamora session.");
+        }
+
+        notifyAuthBroadcast("signed_in");
         toast.success(
           result.isNewUser
             ? "Welcome to Reamora! Let us personalise your reading room."

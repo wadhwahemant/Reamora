@@ -541,6 +541,17 @@ export class LivingNarratorService {
   ): Promise<NarratorReactionResponse[]> {
     this.prisma.ensureConfigured();
 
+    const book = await this.prisma.book.findFirst({
+      where: { id: bookId, userId, isDeleted: false },
+      select: { id: true },
+    });
+    if (!book) {
+      throw new NotFoundException({
+        code: 'BOOK_NOT_FOUND',
+        message: 'Book not found.',
+      });
+    }
+
     const rows = await this.prisma.narratorReaction.findMany({
       where: { userId, bookId, generationStatus: 'COMPLETED' },
       orderBy: { segmentIndex: 'asc' },

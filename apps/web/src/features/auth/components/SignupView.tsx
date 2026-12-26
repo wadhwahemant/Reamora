@@ -1,18 +1,20 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, CheckCircle2, Loader2 } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { hydrateAuthenticatedSession } from "@/components/shared/auth-session-provider";
+import {
+  hydrateAuthenticatedSession,
+  notifyAuthBroadcast,
+} from "@/components/shared/auth-session-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ROUTES } from "@/constants";
-import { getSupabaseAccessToken } from "@/lib/supabase/client";
 import { services } from "@/services";
 import { useAuthStore } from "@/stores";
 import { AuthCardShell } from "./AuthCardShell";
@@ -27,9 +29,15 @@ const signupSchema = z.object({
 type SignupFormValues = z.infer<typeof signupSchema>;
 
 function sanitizeNextPath(nextParam: string | null): string {
-  return nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
-    ? nextParam
-    : ROUTES.APP_HOME;
+  if (!nextParam) return ROUTES.APP_HOME;
+  const trimmed = nextParam.trim();
+  if (!trimmed.startsWith("/") || trimmed.startsWith("//") || trimmed.includes("\\")) {
+    return ROUTES.APP_HOME;
+  }
+  if (trimmed === ROUTES.LOGIN || trimmed === ROUTES.SIGNUP) {
+    return ROUTES.APP_HOME;
+  }
+  return trimmed;
 }
 
 export function SignupView() {
@@ -37,7 +45,6 @@ export function SignupView() {
   const searchParams = useSearchParams();
   const { isAuthenticated, hasCheckedSession } = useAuthStore();
   const [serverError, setServerError] = useState<string | null>(null);
-  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
 
   const safeNext = sanitizeNextPath(searchParams.get("next"));
 
@@ -58,19 +65,12 @@ export function SignupView() {
 
   const onSubmit = async (values: SignupFormValues) => {
     setServerError(null);
-    setConfirmationEmail(null);
     try {
       await services.auth.signup(values);
-      const token = await getSupabaseAccessToken();
-
-      if (token) {
-        await hydrateAuthenticatedSession();
-        toast.success("Account created! Let us personalise your reading room.");
-        router.replace(ROUTES.ONBOARDING);
-      } else {
-        setConfirmationEmail(values.email);
-        toast.success("Account created. Check your email to confirm before signing in.");
-      }
+      await hydrateAuthenticatedSession();
+      notifyAuthBroadcast("signed_in");
+      toast.success("Account created! Let us personalise your reading room.");
+      router.replace(ROUTES.ONBOARDING);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Could not create account.";
       setServerError(msg);
@@ -78,10 +78,19 @@ export function SignupView() {
     }
   };
 
+  if (hasCheckedSession && isAuthenticated) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
+        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+        <p className="text-sm">Opening your library...</p>
+      </div>
+    );
+  }
+
   return (
     <AuthCardShell
       title="Create your library"
-      subtitle="Start listening with natural voices and a spoiler-shield companion."
+      subtitle="Begin your reading journey with expressive narration and a spoiler-shield companion."
       footer={
         <p className="text-center text-xs text-muted-foreground">
           Already have an account?{" "}
@@ -91,50 +100,33 @@ export function SignupView() {
         </p>
       }
     >
-      {confirmationEmail ? (
-        <div className="space-y-4 rounded-xl border border-border bg-background/70 p-4 text-sm">
-          <div className="flex items-start gap-2.5 text-foreground">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
-            <div className="space-y-1">
-              <p className="font-medium">Confirm your email address</p>
-              <p className="text-xs leading-relaxed text-muted-foreground">
-                We sent a confirmation link to{" "}
-                <span className="font-medium text-foreground">{confirmationEmail}</span>. Open
-                the link, then sign in to begin onboarding.
-              </p>
-            </div>
-          </div>
-          <Link
-            href={ROUTES.LOGIN}
-            className="inline-flex w-full items-center justify-center rounded-full bg-primary px-5 py-2 text-xs font-medium text-primary-foreground hover:bg-[var(--reamora-accent-hover)]"
+      <div className="space-y-4">
+        {serverError && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
           >
-            Go to Sign In
-          </Link>
-        </div>
-      ) : (
-        <div className="space-y-4">
-          {serverError && (
-            <div
-              role="alert"
-              className="flex items-start gap-2 rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2.5 text-xs text-destructive"
-            >
-              <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-              <span>{serverError}</span>
-            </div>
-          )}
-
-          <GoogleAuthButton nextPath={safeNext} disabled={isSubmitting} />
-
-          <div className="relative flex items-center py-1">
-            <div className="flex-grow border-t border-border" />
-            <span className="mx-3 shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">
-              or sign up with email
-            </span>
-            <div className="flex-grow border-t border-border" />
+            <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>{serverError}</span>
           </div>
+        )}
 
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
+        <GoogleAuthButton
+          nextPath={safeNext}
+          mode="signup"
+          label="Continue with Google"
+          disabled={isSubmitting}
+        />
 
+        <div className="relative flex items-center py-1">
+          <div className="flex-grow border-t border-border" />
+          <span className="mx-3 shrink-0 text-[11px] uppercase tracking-wider text-muted-foreground">
+            or sign up with email
+          </span>
+          <div className="flex-grow border-t border-border" />
+        </div>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
           <div className="space-y-1.5">
             <label htmlFor="signup-name" className="text-xs font-medium text-foreground">
               Display name
@@ -186,7 +178,7 @@ export function SignupView() {
           <Button
             type="submit"
             disabled={isSubmitting}
-            className="w-full rounded-full bg-primary text-primary-foreground hover:bg-[var(--reamora-accent-hover)]"
+            className="h-10 w-full rounded-full bg-primary text-primary-foreground hover:bg-[var(--reamora-accent-hover)]"
           >
             {isSubmitting ? (
               <>
@@ -197,9 +189,8 @@ export function SignupView() {
               <span>Create account</span>
             )}
           </Button>
-          </form>
-        </div>
-      )}
+        </form>
+      </div>
     </AuthCardShell>
   );
 }

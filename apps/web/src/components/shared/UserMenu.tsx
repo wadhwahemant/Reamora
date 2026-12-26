@@ -3,6 +3,7 @@
 import { ChevronDown, LogOut, Settings, User as UserIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
+import { notifyAuthBroadcast } from "@/components/shared/auth-session-provider";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
   DropdownMenu,
@@ -14,6 +15,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ROUTES } from "@/constants";
+import { clearCsrfToken } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { services } from "@/services";
 import { useAuthStore, useLibraryStore } from "@/stores";
@@ -41,10 +43,12 @@ export function UserMenu({
   const handleSignOut = async () => {
     try {
       await services.auth.logout();
+      clearCsrfToken();
       clearAuth();
       resetLibrary();
+      notifyAuthBroadcast("signed_out");
       toast.success("Signed out.");
-      router.replace(ROUTES.HOME_PUBLIC);
+      router.replace(ROUTES.LOGIN);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Failed to sign out.";
       toast.error(msg);

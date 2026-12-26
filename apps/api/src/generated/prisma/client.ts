@@ -47,6 +47,21 @@ export { Prisma }
  */
 export type User = Prisma.UserModel
 /**
+ * Model AuthIdentity
+ * 
+ */
+export type AuthIdentity = Prisma.AuthIdentityModel
+/**
+ * Model AuthSession
+ * 
+ */
+export type AuthSession = Prisma.AuthSessionModel
+/**
+ * Model OAuthTransaction
+ * 
+ */
+export type OAuthTransaction = Prisma.OAuthTransactionModel
+/**
  * Model UserPreference
  * 
  */

@@ -26,14 +26,25 @@ export interface OAuthSessionResult {
   isNewUser: boolean;
 }
 
+export interface GoogleLinkContext {
+  required: boolean;
+  provider: "google";
+  emailHint: string | null;
+  expiresAt: string | null;
+}
+
 export interface IAuthService {
   getCurrentUser(): Promise<User | null>;
   getAuthProviders(): Promise<AuthProvidersStatus>;
-  getGoogleAuthUrl(nextPath?: string): string;
+  getGoogleAuthUrl(nextPath?: string, mode?: "login" | "signup" | "link"): string;
   completeGoogleSession(): Promise<OAuthSessionResult>;
+  getGoogleLinkContext(): Promise<GoogleLinkContext>;
+  linkGoogleAccount(password: string): Promise<User>;
+  refreshSession(): Promise<User | null>;
   login(input: LoginInput): Promise<User>;
   signup(input: SignupInput): Promise<User>;
   logout(): Promise<void>;
+  logoutAll(): Promise<void>;
   requestPasswordReset(email: string): Promise<void>;
   updateProfile(input: UpdateProfileInput): Promise<User>;
 }

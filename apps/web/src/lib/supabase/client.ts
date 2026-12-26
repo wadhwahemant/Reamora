@@ -9,6 +9,11 @@ export function isSupabaseBrowserConfigured(): boolean {
   );
 }
 
+/**
+ * Ephemeral browser client used strictly for password recovery links.
+ * Session persistence in localStorage/sessionStorage is disabled because
+ * Reamora uses HTTP-only server-managed cookies for all authentication.
+ */
 export function getSupabaseBrowserClient(): SupabaseClient | null {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
   const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
@@ -20,21 +25,12 @@ export function getSupabaseBrowserClient(): SupabaseClient | null {
   if (!browserClient) {
     browserClient = createClient(url, anonKey, {
       auth: {
-        persistSession: true,
-        autoRefreshToken: true,
+        persistSession: false,
+        autoRefreshToken: false,
         detectSessionInUrl: true,
       },
     });
   }
 
   return browserClient;
-}
-
-export async function getSupabaseAccessToken(): Promise<string | null> {
-  const client = getSupabaseBrowserClient();
-  if (!client) {
-    return null;
-  }
-  const { data } = await client.auth.getSession();
-  return data.session?.access_token ?? null;
 }

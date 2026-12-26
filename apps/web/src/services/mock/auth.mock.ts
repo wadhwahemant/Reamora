@@ -3,6 +3,7 @@ import { mockUsers } from "@/mocks";
 import type { User } from "@/types";
 import type {
   AuthProvidersStatus,
+  GoogleLinkContext,
   IAuthService,
   LoginInput,
   OAuthSessionResult,
@@ -34,6 +35,26 @@ export class MockAuthService implements IAuthService {
     const user = { ...mockUsers[0] };
     this.currentUser = user;
     return { user, isNewUser: false };
+  }
+
+  async getGoogleLinkContext(): Promise<GoogleLinkContext> {
+    return {
+      required: false,
+      provider: "google",
+      emailHint: null,
+      expiresAt: null,
+    };
+  }
+
+  async linkGoogleAccount(_password: string): Promise<User> {
+    await delay(100);
+    const user = { ...mockUsers[0] };
+    this.currentUser = user;
+    return user;
+  }
+
+  async refreshSession(): Promise<User | null> {
+    return this.getCurrentUser();
   }
 
   async login(input: LoginInput): Promise<User> {
@@ -71,6 +92,10 @@ export class MockAuthService implements IAuthService {
   async logout(): Promise<void> {
     await delay(100);
     this.currentUser = null;
+  }
+
+  async logoutAll(): Promise<void> {
+    await this.logout();
   }
 
   async requestPasswordReset(email: string): Promise<void> {

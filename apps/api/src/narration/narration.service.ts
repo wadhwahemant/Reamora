@@ -264,6 +264,20 @@ export class NarrationService {
     bookId: string,
     input: BatchNarrationInput,
   ): Promise<NarrationSegmentResult[]> {
+    this.prisma.ensureConfigured();
+
+    const book = await this.prisma.book.findFirst({
+      where: { id: bookId, userId, isDeleted: false },
+      select: { id: true },
+    });
+
+    if (!book) {
+      throw new NotFoundException({
+        code: 'BOOK_NOT_FOUND',
+        message: 'Book not found.',
+      });
+    }
+
     // Pre-analyze the batch in a single windowed Sarvam 105B call for continuity and cache warmth
     if (this.emotionAnalysis && typeof this.prisma.textSegment?.findMany === 'function') {
       try {

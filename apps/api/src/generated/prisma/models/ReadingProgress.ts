@@ -685,10 +685,6 @@ export type ReadingProgressUncheckedUpdateManyWithoutTextSegmentNestedInput = {
   deleteMany?: Prisma.ReadingProgressScalarWhereInput | Prisma.ReadingProgressScalarWhereInput[]
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type ReadingProgressCreateWithoutUserInput = {
   id?: string
   pageNumber?: number

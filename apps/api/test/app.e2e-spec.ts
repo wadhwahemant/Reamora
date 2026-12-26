@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -158,9 +159,93 @@ describe('Reamora API (e2e)', () => {
     },
   };
 
-  const mockPrisma = {
+    const sessionStore = new Map<string, Record<string, unknown>>();
+    const oauthTxStore = new Map<string, Record<string, unknown>>();
+
+    const mockPrisma = {
     isDatabaseConfigured: vi.fn().mockReturnValue(true),
     ensureConfigured: vi.fn(),
+    authIdentity: {
+      upsert: vi.fn().mockResolvedValue({}),
+      findUnique: vi.fn().mockResolvedValue(null),
+    },
+    authSession: {
+      create: vi.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => {
+        const id = crypto.randomUUID();
+        const row = {
+          id,
+          ...data,
+          previousTokenHash: null,
+          previousTokenGraceUntil: null,
+          revokedAt: null,
+          createdAt: new Date(),
+        };
+        sessionStore.set(id, row);
+        return { id, expiresAt: data.expiresAt };
+      }),
+      findFirst: vi.fn().mockImplementation(async ({ where }: { where: { OR?: Array<{ tokenHash?: string; previousTokenHash?: string }> } }) => {
+        const hashes = (where.OR ?? []).flatMap((o) => [o.tokenHash, o.previousTokenHash].filter(Boolean));
+        for (const row of sessionStore.values()) {
+          if (hashes.includes(row.tokenHash as string) || hashes.includes(row.previousTokenHash as string)) {
+            return {
+              ...row,
+              user: {
+                id: userId,
+                email: 'aryan@reamora.app',
+                displayName: 'Aryan',
+                avatarUrl: null,
+                role: 'USER',
+                emailVerified: true,
+                authProvider: 'google',
+                lastLoginAt: now,
+              },
+            };
+          }
+        }
+        return null;
+      }),
+      update: vi.fn().mockImplementation(async ({ where, data }: { where: { id: string }; data: Record<string, unknown> }) => {
+        const existing = sessionStore.get(where.id);
+        if (existing) {
+          Object.assign(existing, data);
+        }
+        return existing ?? data;
+      }),
+      updateMany: vi.fn().mockImplementation(async ({ where, data }: { where: { userId?: string; OR?: Array<{ tokenHash?: string; previousTokenHash?: string }> }; data: Record<string, unknown> }) => {
+        let count = 0;
+        for (const row of sessionStore.values()) {
+          if (where.userId && row.userId === where.userId && !row.revokedAt) {
+            Object.assign(row, data);
+            count += 1;
+          } else if (where.OR) {
+            const hashes = where.OR.flatMap((o) => [o.tokenHash, o.previousTokenHash].filter(Boolean));
+            if (hashes.includes(row.tokenHash as string) || hashes.includes(row.previousTokenHash as string)) {
+              Object.assign(row, data);
+              count += 1;
+            }
+          }
+        }
+        return { count };
+      }),
+      deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+    },
+    oAuthTransaction: {
+      create: vi.fn().mockImplementation(async ({ data }: { data: Record<string, unknown> }) => {
+        oauthTxStore.set(data.id as string, { ...data, consumedAt: null });
+        return data;
+      }),
+      updateMany: vi.fn().mockImplementation(async ({ where, data }: { where: { id?: string; stateHash?: string }; data: Record<string, unknown> }) => {
+        let count = 0;
+        for (const tx of oauthTxStore.values()) {
+          if ((!where.id || tx.id === where.id) && (!where.stateHash || tx.stateHash === where.stateHash) && !tx.consumedAt) {
+            Object.assign(tx, data);
+            count += 1;
+          }
+        }
+        return { count };
+      }),
+      findFirst: vi.fn().mockResolvedValue(null),
+    },
     user: {
       upsert: vi.fn().mockResolvedValue({
         id: userId,
@@ -581,7 +666,7 @@ describe('Reamora API (e2e)', () => {
       });
   });
 
-  it('supports Google OAuth initiation, CSRF callback protection, HTTP-only cookie auth, and logout', async () => {
+  it('supports Google OAuth initiation, CSRF callback protection, server session cookies, CSRF mutations, logout revocation, and book isolation', async () => {
     await request(app.getHttpServer())
       .get('/api/v1/auth/providers')
       .expect(200)
@@ -615,24 +700,102 @@ describe('Reamora API (e2e)', () => {
         expect(res.headers['location']).toContain('/login?error=');
       });
 
+    // Cancelled Google login redirects gracefully
     await request(app.getHttpServer())
-      .get('/api/v1/auth/me')
-      .set('Cookie', [`reamora_access_token=${authToken}`])
-      .expect(200)
+      .get('/api/v1/auth/google/callback?error=access_denied')
+      .expect(302)
       .expect((res) => {
-        expect(res.body.success).toBe(true);
-        expect(res.body.data.id).toBe(userId);
+        expect(res.headers['location']).toContain('/login?error=google_cancelled');
       });
 
+    // Create real server-managed session and verify cookie auth, CSRF enforcement, and logout revocation
+    const { SessionService } = await import('./../src/auth/session.service.js');
+    const sessionService = app.get(SessionService);
+    const serverSession = await sessionService.createSession({
+      user: {
+        id: userId,
+        email: 'aryan@reamora.app',
+        displayName: 'Aryan',
+        avatarUrl: null,
+        role: 'USER',
+        emailVerified: true,
+        authProvider: 'google',
+      },
+      authProvider: 'google',
+    });
+
+    const sidCookie = `reamora_sid=${serverSession.sessionToken}`;
+
+    const meRes = await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', [sidCookie])
+      .expect(200);
+    expect(meRes.body.data.id).toBe(userId);
+    const csrfToken = meRes.headers['x-csrf-token'];
+    expect(csrfToken).toBe(serverSession.csrfToken);
+
+    // Cookie-authenticated POST without CSRF token is rejected (403)
+    await request(app.getHttpServer())
+      .post(`/api/v1/books/${bookId}/progress`)
+      .set('Cookie', [sidCookie])
+      .send({ pageNumber: 2, audioOffsetSeconds: 10, progressPercentage: 25 })
+      .expect(403)
+      .expect((res) => {
+        expect(res.body.error.code).toBe('CSRF_TOKEN_INVALID');
+      });
+
+    // Cookie-authenticated POST with valid CSRF token + allowed Origin succeeds
+    await request(app.getHttpServer())
+      .post(`/api/v1/books/${bookId}/progress`)
+      .set('Origin', 'http://localhost:3000')
+      .set('Cookie', [sidCookie])
+      .set('X-CSRF-Token', csrfToken)
+      .send({ pageNumber: 2, audioOffsetSeconds: 10, progressPercentage: 25 })
+      .expect(200);
+
+    // Other user cannot access user A's book by swapping book ID
+    const otherUserToken = await new SignJWT({
+      email: 'attacker@reamora.app',
+      user_metadata: { full_name: 'Other User' },
+    })
+      .setProtectedHeader({ alg: 'HS256' })
+      .setSubject('99999999-9999-4999-8999-999999999999')
+      .setAudience('authenticated')
+      .setExpirationTime('1h')
+      .sign(new TextEncoder().encode(jwtSecret));
+
+    mockPrisma.book.findFirst.mockResolvedValueOnce(null);
+    await request(app.getHttpServer())
+      .get(`/api/v1/books/${bookId}`)
+      .set('Authorization', `Bearer ${otherUserToken}`)
+      .expect(404);
+
+    // Logout with valid CSRF revokes the server session immediately
     await request(app.getHttpServer())
       .post('/api/v1/auth/logout')
+      .set('Cookie', [sidCookie])
+      .set('X-CSRF-Token', csrfToken)
       .expect(200)
       .expect((res) => {
         expect(res.body.success).toBe(true);
         expect(res.body.data).toEqual({ signedOut: true });
         const cleared = res.headers['set-cookie'] as unknown as string[];
-        expect(cleared.some((c) => c.startsWith('reamora_access_token=;'))).toBe(true);
+        expect(cleared.some((c) => c.startsWith('reamora_sid=;'))).toBe(true);
       });
+
+    // Replaying the revoked session cookie fails with 401
+    await request(app.getHttpServer())
+      .get('/api/v1/auth/me')
+      .set('Cookie', [sidCookie])
+      .expect(401)
+      .expect((res) => {
+        expect(res.body.error.code).toBe('SESSION_REVOKED');
+      });
+
+    // Anonymous logout remains idempotent
+    await request(app.getHttpServer())
+      .post('/api/v1/auth/logout')
+      .expect(200);
   });
 
   it('GET & PATCH /api/v1/users/preferences validate and persist preferences', async () => {

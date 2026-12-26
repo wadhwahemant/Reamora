@@ -2,14 +2,48 @@
 
 import { Loader2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { createContext, useCallback, useEffect, useMemo, type ReactNode } from "react";
 import { ROUTES } from "@/constants";
 import { migrateLocalCollectionsIfNeeded } from "@/features/library/utils/local-collections-migration";
+import { clearCsrfToken } from "@/lib/api/client";
 import { isDevPreviewEnabled, seedDevPreviewLibrary } from "@/lib/dev-preview";
-import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { services } from "@/services";
-import { useAuthStore, useLibraryStore, useSettingsStore } from "@/stores";
+import {
+  useAuthStore,
+  useLibraryStore,
+  useSettingsStore,
+  type AuthStatus,
+} from "@/stores";
+import type { User } from "@/types";
 import { DevPreviewBanner } from "./DevPreviewBanner";
+
+export interface AuthContextValue {
+  user: User | null;
+  status: AuthStatus;
+  isAuthenticated: boolean;
+  isLoading: boolean;
+  isSessionExpired: boolean;
+  hasCheckedSession: boolean;
+  refreshAuth: () => Promise<boolean>;
+  signOut: () => Promise<void>;
+}
+
+export const AuthContext = createContext<AuthContextValue | null>(null);
+
+const AUTH_BROADCAST_CHANNEL = "reamora_auth_events";
+
+export function notifyAuthBroadcast(event: "signed_out" | "signed_in"): void {
+  if (typeof window === "undefined" || typeof BroadcastChannel === "undefined") {
+    return;
+  }
+  try {
+    const channel = new BroadcastChannel(AUTH_BROADCAST_CHANNEL);
+    channel.postMessage({ type: event });
+    channel.close();
+  } catch {
+    // Ignore BroadcastChannel errors in restricted environments
+  }
+}
 
 export async function hydrateAuthenticatedSession(): Promise<boolean> {
   const user = await services.auth.getCurrentUser();
@@ -19,7 +53,9 @@ export async function hydrateAuthenticatedSession(): Promise<boolean> {
       seedDevPreviewLibrary();
       return true;
     }
-    useAuthStore.getState().clearAuth();
+    if (!useAuthStore.getState().isSessionExpired) {
+      useAuthStore.getState().clearAuth();
+    }
     useLibraryStore.getState().resetLibrary();
     return false;
   }
@@ -70,6 +106,21 @@ export async function hydrateAuthenticatedSession(): Promise<boolean> {
 }
 
 export function AuthSessionProvider({ children }: { children: ReactNode }) {
+  const { user, status, isAuthenticated, isLoading, isSessionExpired, hasCheckedSession } =
+    useAuthStore();
+
+  const refreshAuth = useCallback(async () => {
+    return hydrateAuthenticatedSession();
+  }, []);
+
+  const signOut = useCallback(async () => {
+    await services.auth.logout();
+    clearCsrfToken();
+    useAuthStore.getState().clearAuth();
+    useLibraryStore.getState().resetLibrary();
+    notifyAuthBroadcast("signed_out");
+  }, []);
+
   useEffect(() => {
     let active = true;
 
@@ -79,56 +130,140 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
       }
     });
 
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) {
-      return () => {
-        active = false;
-      };
-    }
-
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      if (!active) return;
-      if (event === "SIGNED_IN" || event === "TOKEN_REFRESHED" || event === "USER_UPDATED") {
-        void hydrateAuthenticatedSession();
-      } else if (event === "SIGNED_OUT") {
-        useAuthStore.getState().clearAuth();
-        useLibraryStore.getState().resetLibrary();
+    const handleVisibilityChange = () => {
+      if (
+        document.visibilityState === "visible" &&
+        useAuthStore.getState().isAuthenticated &&
+        !useAuthStore.getState().isDevPreview
+      ) {
+        void services.auth.getCurrentUser().then((current) => {
+          if (!active) return;
+          if (!current) {
+            clearCsrfToken();
+            useAuthStore.getState().markSessionExpired();
+            useLibraryStore.getState().resetLibrary();
+          } else {
+            useAuthStore.getState().setUser(current);
+          }
+        });
       }
-    });
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    let channel: BroadcastChannel | null = null;
+    if (typeof BroadcastChannel !== "undefined") {
+      try {
+        channel = new BroadcastChannel(AUTH_BROADCAST_CHANNEL);
+        channel.onmessage = (event: MessageEvent<{ type?: string }>) => {
+          if (!active) return;
+          if (event.data?.type === "signed_out") {
+            clearCsrfToken();
+            useAuthStore.getState().clearAuth();
+            useLibraryStore.getState().resetLibrary();
+          } else if (event.data?.type === "signed_in") {
+            void hydrateAuthenticatedSession();
+          }
+        };
+      } catch {
+        channel = null;
+      }
+    }
 
     return () => {
       active = false;
-      subscription.unsubscribe();
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      channel?.close();
     };
   }, []);
 
+  const value = useMemo<AuthContextValue>(
+    () => ({
+      user,
+      status,
+      isAuthenticated,
+      isLoading,
+      isSessionExpired,
+      hasCheckedSession,
+      refreshAuth,
+      signOut,
+    }),
+    [
+      user,
+      status,
+      isAuthenticated,
+      isLoading,
+      isSessionExpired,
+      hasCheckedSession,
+      refreshAuth,
+      signOut,
+    ]
+  );
+
   return (
-    <>
+    <AuthContext.Provider value={value}>
       {children}
       <DevPreviewBanner />
-    </>
+    </AuthContext.Provider>
   );
 }
+
+export const AuthProvider = AuthSessionProvider;
 
 export function AuthGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname();
-  const { isAuthenticated, hasCheckedSession } = useAuthStore();
+  const { isAuthenticated, hasCheckedSession, isSessionExpired } = useAuthStore();
 
   useEffect(() => {
     if (hasCheckedSession && !isAuthenticated) {
-      const nextUrl = pathname ? `?next=${encodeURIComponent(pathname)}` : "";
-      router.replace(`${ROUTES.LOGIN}${nextUrl}`);
+      const params = new URLSearchParams();
+      if (pathname) {
+        params.set("next", pathname);
+      }
+      if (isSessionExpired) {
+        params.set("error", "session_expired");
+      }
+      const query = params.toString();
+      router.replace(`${ROUTES.LOGIN}${query ? `?${query}` : ""}`);
     }
-  }, [hasCheckedSession, isAuthenticated, pathname, router]);
+  }, [hasCheckedSession, isAuthenticated, isSessionExpired, pathname, router]);
 
   if (!hasCheckedSession || !isAuthenticated) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
         <Loader2 className="h-5 w-5 animate-spin text-primary" />
         <p className="text-sm">Verifying your reading session...</p>
+      </div>
+    );
+  }
+
+  return <>{children}</>;
+}
+
+export const ProtectedRoute = AuthGuard;
+
+export function GuestOnlyRoute({
+  children,
+  redirectTo = ROUTES.APP_HOME,
+}: {
+  children: ReactNode;
+  redirectTo?: string;
+}) {
+  const router = useRouter();
+  const { isAuthenticated, hasCheckedSession } = useAuthStore();
+
+  useEffect(() => {
+    if (hasCheckedSession && isAuthenticated) {
+      router.replace(redirectTo);
+    }
+  }, [hasCheckedSession, isAuthenticated, redirectTo, router]);
+
+  if (!hasCheckedSession || isAuthenticated) {
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
+        <Loader2 className="h-5 w-5 animate-spin text-primary" />
+        <p className="text-sm">Preparing Reamora...</p>
       </div>
     );
   }

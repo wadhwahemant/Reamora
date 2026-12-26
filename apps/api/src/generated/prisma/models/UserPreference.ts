@@ -588,10 +588,6 @@ export type EnumCompanionModeFieldUpdateOperationsInput = {
   set?: $Enums.CompanionMode
 }
 
-export type BoolFieldUpdateOperationsInput = {
-  set?: boolean
-}
-
 export type EnumNarratorChattinessFieldUpdateOperationsInput = {
   set?: $Enums.NarratorChattiness
 }

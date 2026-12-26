@@ -52,6 +52,9 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   User: 'User',
+  AuthIdentity: 'AuthIdentity',
+  AuthSession: 'AuthSession',
+  OAuthTransaction: 'OAuthTransaction',
   UserPreference: 'UserPreference',
   Book: 'Book',
   Chapter: 'Chapter',
@@ -99,12 +102,68 @@ export const UserScalarFieldEnum = {
   avatarUrl: 'avatarUrl',
   googleId: 'googleId',
   authProvider: 'authProvider',
+  emailVerified: 'emailVerified',
   role: 'role',
+  lastLoginAt: 'lastLoginAt',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
 
 export type UserScalarFieldEnum = (typeof UserScalarFieldEnum)[keyof typeof UserScalarFieldEnum]
+
+
+export const AuthIdentityScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  provider: 'provider',
+  providerUserId: 'providerUserId',
+  email: 'email',
+  emailVerified: 'emailVerified',
+  profileData: 'profileData',
+  lastSignInAt: 'lastSignInAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type AuthIdentityScalarFieldEnum = (typeof AuthIdentityScalarFieldEnum)[keyof typeof AuthIdentityScalarFieldEnum]
+
+
+export const AuthSessionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  tokenHash: 'tokenHash',
+  previousTokenHash: 'previousTokenHash',
+  previousTokenGraceUntil: 'previousTokenGraceUntil',
+  csrfTokenHash: 'csrfTokenHash',
+  authProvider: 'authProvider',
+  userAgent: 'userAgent',
+  ipAddress: 'ipAddress',
+  expiresAt: 'expiresAt',
+  lastRotatedAt: 'lastRotatedAt',
+  lastActivityAt: 'lastActivityAt',
+  revokedAt: 'revokedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type AuthSessionScalarFieldEnum = (typeof AuthSessionScalarFieldEnum)[keyof typeof AuthSessionScalarFieldEnum]
+
+
+export const OAuthTransactionScalarFieldEnum = {
+  id: 'id',
+  provider: 'provider',
+  flowType: 'flowType',
+  stateHash: 'stateHash',
+  nonceHash: 'nonceHash',
+  codeVerifier: 'codeVerifier',
+  nextPath: 'nextPath',
+  linkingUserId: 'linkingUserId',
+  payload: 'payload',
+  expiresAt: 'expiresAt',
+  consumedAt: 'consumedAt',
+  createdAt: 'createdAt'
+} as const
+
+export type OAuthTransactionScalarFieldEnum = (typeof OAuthTransactionScalarFieldEnum)[keyof typeof OAuthTransactionScalarFieldEnum]
 
 
 export const UserPreferenceScalarFieldEnum = {
