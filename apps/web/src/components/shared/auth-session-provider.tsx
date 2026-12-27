@@ -118,6 +118,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     clearCsrfToken();
     useAuthStore.getState().clearAuth();
     useLibraryStore.getState().resetLibrary();
+    useSettingsStore.getState().setTheme("light");
     notifyAuthBroadcast("signed_out");
   }, []);
 
