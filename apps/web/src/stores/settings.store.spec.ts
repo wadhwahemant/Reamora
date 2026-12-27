@@ -80,14 +80,17 @@ describe("useSettingsStore persistence", () => {
 
       useSettingsStore.getState().hydrateFromServer({
         prefs: {
+          id: "pref-1",
+          userId: "user-1",
           language: "en-IN",
           narratorId: null,
           companionPersonality: "Warm",
-          companionMode: "DEEP",
+          companionMode: "BALANCED",
           companionVoiceEnabled: true,
           spoilerMode: "STRICT",
           narrationSpeed: 1,
           theme: "dark",
+          updatedAt: "2026-12-27T00:00:00.000Z",
         },
       });
 
@@ -97,14 +100,17 @@ describe("useSettingsStore persistence", () => {
       useSettingsStore.setState({ theme: "light", hasExplicitTheme: false });
       useSettingsStore.getState().hydrateFromServer({
         prefs: {
+          id: "pref-1",
+          userId: "user-1",
           language: "en-IN",
           narratorId: null,
           companionPersonality: "Warm",
-          companionMode: "DEEP",
+          companionMode: "BALANCED",
           companionVoiceEnabled: true,
           spoilerMode: "STRICT",
           narrationSpeed: 1,
           theme: "dark",
+          updatedAt: "2026-12-27T00:00:00.000Z",
         },
       });
 
