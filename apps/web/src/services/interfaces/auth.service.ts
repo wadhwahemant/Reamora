@@ -37,7 +37,7 @@ export interface IAuthService {
   getCurrentUser(): Promise<User | null>;
   getAuthProviders(): Promise<AuthProvidersStatus>;
   getGoogleAuthUrl(nextPath?: string, mode?: "login" | "signup" | "link"): string;
-  completeGoogleSession(): Promise<OAuthSessionResult>;
+  completeGoogleSession(code?: string): Promise<OAuthSessionResult>;
   getGoogleLinkContext(): Promise<GoogleLinkContext>;
   linkGoogleAccount(password: string): Promise<User>;
   refreshSession(): Promise<User | null>;

@@ -52,11 +52,11 @@
   --popover-foreground: var(--reamora-text-primary);
   --primary: var(--reamora-accent);
   --primary-foreground: #faf6f2;
-  --secondary: var(--reamora-sidebar);
+  --secondary: #efe5dc;
   --secondary-foreground: var(--reamora-text-primary);
   --muted: #efe5dc;
   --muted-foreground: var(--reamora-text-secondary);
-  --accent: var(--reamora-sidebar);
+  --accent: var(--reamora-surface-hover);
   --accent-foreground: var(--reamora-text-primary);
   --destructive: #9e3f3f;
   --border: var(--reamora-border);

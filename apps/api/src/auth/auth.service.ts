@@ -1057,6 +1057,36 @@ export class AuthService {
     };
   }
 
+  createOAuthExchangeCode(sessionToken: string, isNewUser: boolean): string {
+    return signCookiePayload(
+      {
+        sessionToken,
+        isNewUser,
+        exp: Date.now() + 90_000,
+      },
+      this.googleStrategy.getCookieSigningSecret(),
+    );
+  }
+
+  verifyOAuthExchangeCode(
+    code: string | undefined,
+  ): { sessionToken: string; isNewUser: boolean } | null {
+    const parsed = verifyCookiePayload<{
+      sessionToken?: string;
+      isNewUser?: boolean;
+      exp: number;
+    }>(code?.trim(), this.googleStrategy.getCookieSigningSecret());
+
+    if (!parsed || typeof parsed.sessionToken !== 'string' || !parsed.sessionToken.trim()) {
+      return null;
+    }
+
+    return {
+      sessionToken: parsed.sessionToken.trim(),
+      isNewUser: Boolean(parsed.isNewUser),
+    };
+  }
+
   async resolveSessionFromCookie(params: {
     rawSessionToken?: string;
     isNewUser?: boolean;

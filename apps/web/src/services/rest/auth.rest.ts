@@ -1,4 +1,10 @@
-import { ApiError, apiFetch, clearCsrfToken, getApiBaseUrl } from "@/lib/api/client";
+import {
+  ApiError,
+  apiFetch,
+  clearCsrfToken,
+  getApiBaseUrl,
+  setFallbackSessionToken,
+} from "@/lib/api/client";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { useAuthStore } from "@/stores/auth.store";
 import type { User, UserRole } from "@/types";
@@ -29,6 +35,7 @@ interface ApiAuthSessionResponse {
     expiresAt: string | null;
   };
   isNewUser?: boolean;
+  fallbackSessionToken?: string;
 }
 
 function toUser(me: ApiUserMeResponse): User {
@@ -88,10 +95,15 @@ export class AuthRestService implements IAuthService {
     return `${getApiBaseUrl()}/auth/google?${params.toString()}`;
   }
 
-  async completeGoogleSession(): Promise<OAuthSessionResult> {
+  async completeGoogleSession(code?: string): Promise<OAuthSessionResult> {
     const res = await apiFetch<ApiAuthSessionResponse>("/auth/google/session", {
       method: "POST",
+      ...(code ? { body: { code } } : {}),
     });
+
+    if (res.fallbackSessionToken) {
+      setFallbackSessionToken(res.fallbackSessionToken);
+    }
 
     return {
       user: toUser(res.user),

@@ -30,7 +30,7 @@ export class MockAuthService implements IAuthService {
     return `/auth/callback?oauth=google&next=${encodeURIComponent(nextPath)}`;
   }
 
-  async completeGoogleSession(): Promise<OAuthSessionResult> {
+  async completeGoogleSession(_code?: string): Promise<OAuthSessionResult> {
     await delay(100);
     const user = { ...mockUsers[0] };
     this.currentUser = user;

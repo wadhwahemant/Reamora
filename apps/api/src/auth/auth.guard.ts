@@ -172,6 +172,19 @@ export class AuthGuard implements CanActivate {
         request.authMethod = 'bearer';
         return true;
       } catch (error) {
+        if (this.sessionService) {
+          const validation = await this.sessionService.validateSession(bearerToken);
+          if (validation.status === 'valid') {
+            if (typeof response.setHeader === 'function') {
+              response.setHeader('X-CSRF-Token', validation.csrfToken);
+            }
+            request.user = validation.user;
+            request.authMethod = 'session';
+            request.authSessionId = validation.sessionId;
+            request.csrfToken = validation.csrfToken;
+            return true;
+          }
+        }
         if (error instanceof UnauthorizedException && typeof response.setHeader === 'function') {
           response.setHeader('WWW-Authenticate', 'Bearer');
         }

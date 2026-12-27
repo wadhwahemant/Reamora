@@ -62,6 +62,35 @@ let csrfTokenInMemory: string | null = null;
 let activeRefreshPromise: Promise<boolean> | null = null;
 let activeCsrfFetchPromise: Promise<string | null> | null = null;
 
+const FALLBACK_SESSION_KEY = "reamora_fallback_sid";
+
+export function getFallbackSessionToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const val = window.sessionStorage.getItem(FALLBACK_SESSION_KEY)?.trim();
+    return val || null;
+  } catch {
+    return null;
+  }
+}
+
+export function setFallbackSessionToken(token: string | null): void {
+  if (typeof window === "undefined") return;
+  try {
+    if (token && token.trim()) {
+      window.sessionStorage.setItem(FALLBACK_SESSION_KEY, token.trim());
+    } else {
+      window.sessionStorage.removeItem(FALLBACK_SESSION_KEY);
+    }
+  } catch {
+    // Ignore storage errors in restricted contexts
+  }
+}
+
+export function clearFallbackSessionToken(): void {
+  setFallbackSessionToken(null);
+}
+
 export function getCsrfToken(): string | null {
   return csrfTokenInMemory;
 }
@@ -72,6 +101,7 @@ export function setCsrfToken(token: string | null): void {
 
 export function clearCsrfToken(): void {
   csrfTokenInMemory = null;
+  clearFallbackSessionToken();
 }
 
 function captureCsrfFromResponse(response: Response): void {
@@ -158,8 +188,12 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     ...(options.headers ?? {}),
   };
 
+  const fallbackToken = !options.token ? getFallbackSessionToken() : null;
+
   if (options.token) {
     headers.Authorization = `Bearer ${options.token}`;
+  } else if (fallbackToken) {
+    headers.Authorization = `Bearer ${fallbackToken}`;
   } else if (
     STATE_CHANGING_METHODS.has(method) &&
     !PUBLIC_CSRF_EXEMPT_PATHS.has(normalizedPath) &&

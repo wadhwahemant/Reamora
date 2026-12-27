@@ -299,9 +299,13 @@ export class AuthController {
         outcome.isNewUser,
         redirectWebUrl,
       );
+      const exchangeCode = this.authService.createOAuthExchangeCode(
+        outcome.sessionToken,
+        outcome.isNewUser,
+      );
       res.redirect(
         302,
-        `${redirectWebUrl}/auth/callback?oauth=google&next=${encodeURIComponent(outcome.nextPath)}`,
+        `${redirectWebUrl}/auth/callback?oauth=google&next=${encodeURIComponent(outcome.nextPath)}#code=${encodeURIComponent(exchangeCode)}`,
       );
     } catch (err) {
       const safeCode = mapOAuthErrorCode(err);
@@ -314,17 +318,29 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @ResponseMessage('Google session established')
   async completeGoogleSession(
+    @Body() body: { code?: string } | undefined,
     @Req() req: ExpressRequest,
     @Res({ passthrough: true }) res: ExpressResponse,
-  ): Promise<AuthSessionResponse> {
+  ): Promise<AuthSessionResponse & { fallbackSessionToken?: string }> {
     const cookies = parseCookies(req.headers.cookie);
+    const cookieToken = cookies[SESSION_COOKIE]?.trim();
+    const exchanged = !cookieToken
+      ? this.authService.verifyOAuthExchangeCode(body?.code)
+      : null;
+
+    const rawSessionToken = cookieToken || exchanged?.sessionToken;
+    const isNewUser = cookieToken
+      ? cookies[OAUTH_NEW_USER_COOKIE] === '1'
+      : Boolean(exchanged?.isNewUser);
+
     const result = await this.authService.resolveSessionFromCookie({
-      rawSessionToken: cookies[SESSION_COOKIE],
-      isNewUser: cookies[OAUTH_NEW_USER_COOKIE] === '1',
+      rawSessionToken,
+      isNewUser,
     });
 
-    if (result.rotatedSessionToken) {
-      this.writeSessionCookie(res, result.rotatedSessionToken, result.csrfToken);
+    const activeSessionToken = result.rotatedSessionToken ?? rawSessionToken;
+    if (result.rotatedSessionToken || (!cookieToken && activeSessionToken)) {
+      this.writeSessionCookie(res, activeSessionToken!, result.csrfToken);
     } else {
       res.setHeader('X-CSRF-Token', result.csrfToken);
     }
@@ -338,7 +354,12 @@ export class AuthController {
       }),
     );
 
-    return result.authSession;
+    return {
+      ...result.authSession,
+      ...(!cookieToken && activeSessionToken
+        ? { fallbackSessionToken: activeSessionToken }
+        : {}),
+    };
   }
 
   @Public()
@@ -458,7 +479,7 @@ export class AuthController {
     const accessToken = match?.[1]?.trim() || cookies[ACCESS_TOKEN_COOKIE]?.trim();
 
     await this.authService.revokeSession({
-      rawSessionToken: cookies[SESSION_COOKIE],
+      rawSessionToken: cookies[SESSION_COOKIE] || match?.[1]?.trim(),
       accessToken,
     });
     this.clearAllAuthCookies(res);

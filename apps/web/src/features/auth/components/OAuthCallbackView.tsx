@@ -49,9 +49,22 @@ export function OAuthCallbackView() {
 
     let cancelled = false;
 
+    const rawHash =
+      typeof window !== "undefined" && window.location.hash
+        ? window.location.hash.slice(1)
+        : "";
+    const exchangeCode = rawHash ? new URLSearchParams(rawHash).get("code") ?? undefined : undefined;
+    if (exchangeCode && typeof window !== "undefined") {
+      window.history.replaceState(
+        null,
+        "",
+        `${window.location.pathname}${window.location.search}`
+      );
+    }
+
     void (async () => {
       try {
-        const result = await services.auth.completeGoogleSession();
+        const result = await services.auth.completeGoogleSession(exchangeCode);
         const hydrated = await hydrateAuthenticatedSession();
         if (cancelled) return;
 
