@@ -18,7 +18,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { useMagicTransition } from "@/components/shared/ReamoraMagicTransition";
 import { ROUTES } from "@/constants";
 import { services } from "@/services";
 import type { CatalogueBookItem } from "@/services/rest/catalogue.rest";
@@ -130,7 +129,6 @@ interface LibraryShowcaseProps {
  */
 export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
   const router = useRouter();
-  const { startRedirectMagic } = useMagicTransition();
   const { isAuthenticated, hasCheckedSession } = useAuthStore();
   const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -143,13 +141,11 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
 
     if (!isAuthenticated) {
       toast.info("Sign in to save books to your personal Reamora library.");
-      startRedirectMagic("Opening your reading door...");
       router.push(`${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.EXPLORE)}`);
       return;
     }
 
     if (!matched) {
-      startRedirectMagic("Entering the public catalogue...");
       router.push(`${ROUTES.EXPLORE}?search=${encodeURIComponent(title)}`);
       return;
     }

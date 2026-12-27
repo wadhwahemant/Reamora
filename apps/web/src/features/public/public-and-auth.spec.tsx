@@ -417,12 +417,16 @@ describe("Public & Auth routes", () => {
     render(
       <MagicTransitionProvider>
         <LandingMagicEntrance onRevealStart={onRevealStart} />
+        <a href="/explore">Go Explore</a>
       </MagicTransitionProvider>
     );
 
     expect(screen.getAllByText(/Every page holds a world/i).length).toBeGreaterThan(0);
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onRevealStart).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("link", { name: "Go Explore" }));
+    expect(screen.queryByRole("status")).not.toBeInTheDocument();
   });
 
   it("reserves PublicHeader auth actions while session is unresolved to prevent signed-out flicker", () => {
