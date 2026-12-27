@@ -145,19 +145,29 @@ export function validateEnv(config: Record<string, unknown>): EnvConfig {
     errors.push('DATABASE_URL is required for user and server-managed session persistence.');
   }
 
-  if (!result.GOOGLE_CLIENT_ID) {
-    errors.push('GOOGLE_CLIENT_ID is required for Google OAuth 2.0 authentication.');
+  if (isProduction) {
+    if (!result.GOOGLE_CLIENT_ID) {
+      errors.push('GOOGLE_CLIENT_ID is required for Google OAuth 2.0 authentication.');
+    }
+
+    if (!result.GOOGLE_CLIENT_SECRET) {
+      errors.push('GOOGLE_CLIENT_SECRET is required for Google OAuth 2.0 authentication.');
+    }
+
+    if (!normalizedSessionSecret) {
+      errors.push(
+        'SESSION_SECRET (or AUTH_COOKIE_SECRET) is required to sign OAuth state and session cookies.',
+      );
+    }
+  } else {
+    if (Boolean(result.GOOGLE_CLIENT_ID) !== Boolean(result.GOOGLE_CLIENT_SECRET)) {
+      errors.push(
+        'Both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set together when Google OAuth is enabled.',
+      );
+    }
   }
 
-  if (!result.GOOGLE_CLIENT_SECRET) {
-    errors.push('GOOGLE_CLIENT_SECRET is required for Google OAuth 2.0 authentication.');
-  }
-
-  if (!normalizedSessionSecret) {
-    errors.push(
-      'SESSION_SECRET (or AUTH_COOKIE_SECRET) is required to sign OAuth state and session cookies.',
-    );
-  } else if (normalizedSessionSecret.length < 32) {
+  if (normalizedSessionSecret && normalizedSessionSecret.length < 32) {
     errors.push(
       'SESSION_SECRET (or AUTH_COOKIE_SECRET) must be at least 32 characters long.',
     );

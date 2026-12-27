@@ -176,7 +176,7 @@ describe("BookPlayerView in Development Preview Mode", () => {
     expect(chaptersBtn).toHaveAttribute("aria-expanded", "false");
     expect(screen.getByRole("button", { name: "Open Story Companion" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Appearance Studio" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Clarify Aloud/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Clarify Aloud/i })).not.toBeInTheDocument();
 
     // Collapsed by default: floating Open audio player button is visible, dock is hidden
     const openPlayerBtn = screen.getByRole("button", { name: "Open audio player" });
@@ -309,5 +309,29 @@ describe("BookPlayerView in Development Preview Mode", () => {
         screen.getByRole("button", { name: "Enter full-screen reading mode" })
       ).toBeInTheDocument();
     });
+  });
+
+  it("renders minimal 3-part bottom controls, moves Settings out of top toolbar, and opens Ask Your Narrator on CapsLock", async () => {
+    render(<BookPlayerView bookId="book-1" />);
+
+    await screen.findByTestId("book-player-backdrop");
+
+    // 3-part bottom bar present
+    expect(
+      screen.getByText("Press CAPS LOCK to ask your narrator anything")
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Open audio player" })).toBeInTheDocument();
+    expect(screen.getAllByRole("button", { name: "Appearance Studio" })).toHaveLength(1);
+
+    // Cluttered buttons removed from bottom bar
+    expect(screen.queryByRole("button", { name: /Listen/i })).not.toBeInTheDocument();
+    expect(screen.queryByText("Clarify Aloud")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Open Interactive Voice Mode" })).not.toBeInTheDocument();
+
+    // CapsLock opens Ask Your Narrator
+    fireEvent.keyDown(window, { key: "CapsLock", code: "CapsLock" });
+    expect(
+      await screen.findByRole("dialog", { name: "Ask Your Narrator" })
+    ).toBeInTheDocument();
   });
 });

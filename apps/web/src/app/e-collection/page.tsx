@@ -1,12 +1,6 @@
-import type { Metadata } from "next";
-import { ECollectionView } from "@/features/e-collection";
+import { redirect } from "next/navigation";
+import { ROUTES } from "@/constants";
 
-export const metadata: Metadata = {
-  title: "E-Collection",
-  description: "Browse downloaded PDFs, parse chapters with AI, and open books for reading.",
-};
-
-export default function ECollectionPage() {
-  return <ECollectionView />;
+export default function ECollectionRedirectPage() {
+  redirect(ROUTES.EXPLORE);
 }
-

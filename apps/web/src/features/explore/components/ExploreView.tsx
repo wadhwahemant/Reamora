@@ -6,7 +6,6 @@ import {
   BookmarkPlus,
   BookOpen,
   CloudUpload,
-  FolderOpen,
   Heart,
   Loader2,
   Pause,
@@ -29,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { ROUTES } from "@/constants";
+import { SaveToCollectionDialog, type SaveToCollectionBook } from "@/features/library/components/SaveToCollectionDialog";
 import { services } from "@/services";
 import type { CatalogueBookItem, PublicCatalogueResponse } from "@/services/rest/catalogue.rest";
 import { useLibraryStore, usePlayerStore, type AppBook } from "@/stores";
@@ -53,14 +53,14 @@ export function ExploreView() {
   const [catalogueLoading, setCatalogueLoading] = useState(true);
   const [selectedCatalogueBook, setSelectedCatalogueBook] =
     useState<CatalogueBookItem | null>(null);
-  const [togglingLibraryId, setTogglingLibraryId] = useState<string | null>(null);
+  const [saveDialogBook, setSaveDialogBook] = useState<SaveToCollectionBook | null>(null);
+  const togglingLibraryId: string | null = null;
 
   const {
     books,
     favouriteBookIds,
     toggleFavouriteBook,
     setUploadDialogOpen,
-    addUploadedBook,
   } = useLibraryStore();
   const { activeBookId, isPlaying, setActiveBook, togglePlay, setIsPlaying } = usePlayerStore();
 
@@ -118,48 +118,39 @@ export function ExploreView() {
     [filteredCatalogueBooks]
   );
 
-  const handleToggleCatalogueLibrary = async (book: CatalogueBookItem) => {
-    setTogglingLibraryId(book.id);
-    try {
-      if (book.inMyLibrary) {
-        await services.catalogue.removeFromLibrary(book.id);
-        toast.success(`Removed "${book.title}" from My Library.`);
-      } else {
-        await services.catalogue.addToLibrary(book.id);
-        addUploadedBook({
-          id: book.id,
-          title: book.title,
-          author: book.author || "Reamora Catalogue",
-          genre: book.genre || "Classic Literature",
-          coverUrl: book.coverUrl || "",
-          progressPercentage: 0,
-          chapterLabel: "Chapter 1",
-          durationSeconds: Math.max(300, book.segmentCount * 18),
-          processingStatus: "READY",
-        });
-        toast.success(`Added "${book.title}" to My Library.`);
-      }
+  const openSaveToCollection = (book: CatalogueBookItem) => {
+    setSaveDialogBook({
+      id: book.id,
+      title: book.title,
+      author: book.author,
+      coverUrl: book.coverUrl,
+      genre: book.genre || "Classic Literature",
+      durationSeconds: Math.max(300, book.segmentCount * 18),
+      inMyLibrary: book.inMyLibrary,
+      isCatalogueBook: true,
+    });
+  };
 
-      setCatalogue((prev) => {
-        if (!prev) return prev;
-        const patch = (item: CatalogueBookItem) =>
-          item.id === book.id ? { ...item, inMyLibrary: !book.inMyLibrary } : item;
-        return {
-          ...prev,
-          books: prev.books.map(patch),
-          featured: prev.featured.map(patch),
-          recent: prev.recent.map(patch),
-          popular: prev.popular.map(patch),
-        };
-      });
-      setSelectedCatalogueBook((prev) =>
-        prev && prev.id === book.id ? { ...prev, inMyLibrary: !book.inMyLibrary } : prev
-      );
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not update library.");
-    } finally {
-      setTogglingLibraryId(null);
-    }
+  const syncCatalogueInLibraryState = (bookId: string, inMyLibrary: boolean) => {
+    setCatalogue((prev) => {
+      if (!prev) return prev;
+      const patch = (item: CatalogueBookItem) =>
+        item.id === bookId ? { ...item, inMyLibrary } : item;
+      return {
+        ...prev,
+        books: prev.books.map(patch),
+        featured: prev.featured.map(patch),
+        recent: prev.recent.map(patch),
+        popular: prev.popular.map(patch),
+      };
+    });
+    setSelectedCatalogueBook((prev) =>
+      prev && prev.id === bookId ? { ...prev, inMyLibrary } : prev
+    );
+  };
+
+  const handleToggleCatalogueLibrary = async (book: CatalogueBookItem) => {
+    openSaveToCollection(book);
   };
 
   const filteredBooks = useMemo(() => {
@@ -225,14 +216,6 @@ export function ExploreView() {
           />
 
           <div className="flex flex-wrap items-center gap-2.5">
-            <Link
-              href={ROUTES.E_COLLECTION}
-              className="inline-flex items-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-[13px] font-medium text-foreground transition-colors hover:bg-muted"
-            >
-              <FolderOpen className="h-4 w-4 text-primary" strokeWidth={1.8} />
-              <span>E-Collection</span>
-            </Link>
-
             <button
               type="button"
               onClick={() => setUploadDialogOpen(true)}
@@ -685,6 +668,19 @@ export function ExploreView() {
           )}
         </DialogContent>
       </Dialog>
+
+      <SaveToCollectionDialog
+        open={Boolean(saveDialogBook)}
+        onOpenChange={(open) => {
+          if (!open) setSaveDialogBook(null);
+        }}
+        book={saveDialogBook}
+        onLibraryStateChange={(inMyLibrary) => {
+          if (saveDialogBook) {
+            syncCatalogueInLibraryState(saveDialogBook.id, inMyLibrary);
+          }
+        }}
+      />
     </AppShell>
   );
 }

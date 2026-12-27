@@ -15,7 +15,6 @@ export const ROUTES = {
   ONBOARDING: "/onboarding",
   APP_HOME: "/home",
   EXPLORE: "/explore",
-  E_COLLECTION: "/e-collection",
   LIBRARY: "/library",
   NARRATORS: "/narrators",
   PLAYER: (bookId: string) => `/player/${bookId}`,
@@ -39,7 +38,6 @@ export const PUBLIC_NAV_ITEMS: NavItem[] = [
 export const APP_NAV_ITEMS: NavItem[] = [
   { label: "Home", href: ROUTES.APP_HOME, iconName: "Home" },
   { label: "Explore", href: ROUTES.EXPLORE, iconName: "Compass" },
-  { label: "E-Collection", href: ROUTES.E_COLLECTION, iconName: "FolderOpen" },
   { label: "My Library", href: ROUTES.LIBRARY, iconName: "Library" },
   { label: "Explore Narrators", href: ROUTES.NARRATORS, iconName: "AudioLines" },
 ];

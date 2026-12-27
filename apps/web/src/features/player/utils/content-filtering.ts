@@ -228,6 +228,55 @@ function classifySingleSection(
   return { category: "main", confidence: "high" };
 }
 
+const SKIP_BUTTON_LABELS: Record<Exclude<SkipSectionCategory, "main">, string> = {
+  table_of_contents: "Skip Table of Contents",
+  preface_foreword: "Skip Preface",
+  copyright_publisher: "Skip Copyright Info",
+  dedication: "Skip Dedication",
+  acknowledgements: "Skip Acknowledgements",
+  author_bio: "Skip Author Biography",
+  index_bibliography: "Skip Index",
+  references: "Skip References",
+  appendices: "Skip Appendix",
+  intro_summary: "Skip Intro",
+};
+
+export interface ActiveSkippableSection {
+  category: Exclude<SkipSectionCategory, "main">;
+  label: string;
+  nextMainIndex: number;
+}
+
+/**
+ * Returns a contextual Netflix-style skip target when `currentIndex` is inside a
+ * recognized non-story section and a subsequent `"main"` story segment exists.
+ */
+export function getActiveSkippableSection(
+  segments: BookNarrationSegment[],
+  currentIndex: number
+): ActiveSkippableSection | null {
+  const current = segments[currentIndex];
+  if (!current) return null;
+
+  const { categoryBySegmentIndex } = classifyBookSegments(segments);
+  const currentCategory = categoryBySegmentIndex[currentIndex];
+  if (!currentCategory || currentCategory === "main") {
+    return null;
+  }
+
+  for (let i = currentIndex + 1; i < segments.length; i += 1) {
+    if (categoryBySegmentIndex[i] === "main") {
+      return {
+        category: currentCategory,
+        label: SKIP_BUTTON_LABELS[currentCategory],
+        nextMainIndex: i,
+      };
+    }
+  }
+
+  return null;
+}
+
 export function classifyBookSegments(segments: BookNarrationSegment[]): {
   sections: SectionClassification[];
   categoryBySegmentIndex: SkipSectionCategory[];

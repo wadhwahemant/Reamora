@@ -5,6 +5,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { buildReadableBookWhere } from '../books/book-access.util.js';
 import type { AuthenticatedUser } from '../common/decorators/current-user.decorator.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -407,11 +408,9 @@ export class CollectionsService {
     this.assertCanMutate(user, existing);
 
     const book = await this.prisma.book.findFirst({
-      where: {
-        id: input.bookId,
-        isDeleted: false,
-        ...(isAdminUser(user) && existing.isAdminCurated ? {} : { userId: user.id }),
-      },
+      where: buildReadableBookWhere(user.id, input.bookId, {
+        isAdmin: isAdminUser(user) && existing.isAdminCurated,
+      }),
       select: { id: true },
     });
 

@@ -237,4 +237,46 @@ describe('CollectionsService', () => {
       data: { position: 0 },
     });
   });
+
+  it('allows adding a published catalogue book to a user collection via buildReadableBookWhere while blocking duplicates', async () => {
+    const ownedRow = buildCollectionRow({ ownerId: regularUser.id });
+    const txCollectionBook = {
+      findUnique: vi.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({ id: 'cb-existing' }),
+      findFirst: vi.fn().mockResolvedValue({ position: 0 }),
+      create: vi.fn().mockResolvedValue({ id: 'cb-new' }),
+    };
+    const bookFindFirst = vi.fn().mockResolvedValue({ id: bookId1 });
+
+    const service = new CollectionsService({
+      ensureConfigured: vi.fn(),
+      collection: {
+        findFirst: vi.fn().mockResolvedValue(ownedRow),
+      },
+      book: {
+        findFirst: bookFindFirst,
+      },
+      $transaction: vi.fn(async (cb: (tx: unknown) => Promise<unknown>) =>
+        cb({ collectionBook: txCollectionBook }),
+      ),
+    } as never);
+
+    await service.addBookToCollection(regularUser, collectionId, { bookId: bookId1 });
+
+    expect(bookFindFirst).toHaveBeenCalledWith({
+      where: {
+        id: bookId1,
+        isDeleted: false,
+        OR: [
+          { userId: regularUser.id },
+          { source: 'CATALOGUE', catalogueStatus: 'PUBLISHED' },
+        ],
+      },
+      select: { id: true },
+    });
+    expect(txCollectionBook.create).toHaveBeenCalledTimes(1);
+
+    await expect(
+      service.addBookToCollection(regularUser, collectionId, { bookId: bookId1 }),
+    ).rejects.toThrow('This book is already in the collection.');
+  });
 });

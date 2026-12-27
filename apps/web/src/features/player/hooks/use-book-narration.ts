@@ -236,6 +236,11 @@ export function useBookNarration({
         .then((res) => {
           if (res.audioUrl) {
             audioCacheRef.current.set(cacheKey, res.audioUrl);
+            if (typeof Audio !== "undefined") {
+              const preloader = new Audio();
+              preloader.preload = "auto";
+              preloader.src = res.audioUrl;
+            }
           }
         })
         .catch(() => undefined)
@@ -245,6 +250,12 @@ export function useBookNarration({
     },
     [bookId, segments, playbackSpeed, buildAudioCacheKey]
   );
+
+  // Pre-warm the first playable segment immediately on book open so clicking Play starts without delay
+  useEffect(() => {
+    if (segments.length === 0) return;
+    prefetchSegmentAt(initialSegmentIndex, currentNarrator);
+  }, [bookId, segments.length, initialSegmentIndex, currentNarrator, prefetchSegmentAt]);
 
   const persistPosition = useCallback(
     (segIdx: number, offsetSec: number, nId: string, speed: number, forceRemote = false) => {
@@ -766,7 +777,6 @@ export function useBookNarration({
   }, [reactionAudioRef, activeReaction]);
 
   const handleSegmentEnded = useCallback(async () => {
-    setIsPlaying(false);
     pendingRestoreOffsetRef.current = null;
     const nextIdx = findNextEligibleSegmentIndex(
       currentSegmentIndex + 1,
@@ -781,14 +791,17 @@ export function useBookNarration({
       UUID_REGEX.test(activeSegment.id)
     ) {
       try {
-        const evalRes = await services.library.evaluateNarratorReaction(bookId, {
-          textSegmentId: activeSegment.id,
-          narratorId: currentNarrator.dbId,
-          chattiness: narratorChattiness,
-          speed: playbackSpeed,
-        });
+        const evalRes = await Promise.race([
+          services.library.evaluateNarratorReaction(bookId, {
+            textSegmentId: activeSegment.id,
+            narratorId: currentNarrator.dbId,
+            chattiness: narratorChattiness,
+            speed: playbackSpeed,
+          }),
+          new Promise<null>((resolve) => setTimeout(() => resolve(null), 600)),
+        ]);
 
-        if (evalRes.eligible && evalRes.reaction?.audioUrl) {
+        if (evalRes?.eligible && evalRes.reaction?.audioUrl) {
           pendingNextSegmentIndexRef.current = nextIdx;
           setActiveReaction({
             id: evalRes.reaction.id,
@@ -801,6 +814,7 @@ export function useBookNarration({
 
           const rAudio = reactionAudioRef?.current;
           if (rAudio) {
+            setIsPlaying(false);
             await loadAndPlayAudio(
               rAudio,
               evalRes.reaction.audioUrl,
@@ -821,6 +835,7 @@ export function useBookNarration({
     if (nextIdx !== null) {
       void playSegmentAt(nextIdx, currentNarrator, true, 0);
     } else {
+      setIsPlaying(false);
       persistPosition(currentSegmentIndex, 0, currentNarrator.id, playbackSpeed, true);
       toast.success("Reached the end of this document.");
     }

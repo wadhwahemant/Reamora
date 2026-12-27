@@ -121,6 +121,16 @@ export function prepareExpressiveText(rawText: string, analysis: EmotionAnalysis
   let text = rawText.trim();
   if (!text) return '';
 
+  // Clean Project Gutenberg underscore italics (_word_) and double-dash pauses
+  // without altering the author's wording or meaningful punctuation.
+  text = text
+    .replace(/(^|\s)_([^_\n]{1,80})_(?=\s|[.,;:!?'"”’]|$)/g, '$1$2')
+    .replace(/--+/g, '—')
+    .replace(/\s+([,.;:!?])/g, '$1')
+    .replace(/([;:])(?=[A-Za-z0-9])/g, '$1 ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
   // For suspense or restrained sadness with pause_before, a brief leading ellipsis
   // encourages Bulbul to take a natural breath before speaking.
   if (

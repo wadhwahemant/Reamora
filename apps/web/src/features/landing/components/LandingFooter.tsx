@@ -36,7 +36,6 @@ const FOOTER_COLUMNS: readonly FooterColumn[] = [
     links: [
       { label: "Discover Books", href: ROUTES.EXPLORE },
       { label: "My Library", href: ROUTES.LIBRARY },
-      { label: "E-Collection", href: ROUTES.E_COLLECTION },
       { label: "AI Narrators", href: ROUTES.NARRATORS },
       { label: "Reading Sanctuary", href: ROUTES.APP_HOME },
       { label: "Reader Preferences", href: ROUTES.SETTINGS },

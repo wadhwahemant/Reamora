@@ -9,7 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import type { Playlist } from "@/stores";
+import { useLibraryStore, type Playlist } from "@/stores";
 
 interface PlaylistCardProps {
   playlist: Playlist;
@@ -28,16 +28,36 @@ export function PlaylistCard({
   onToggleFavourite,
   onDelete,
 }: PlaylistCardProps) {
+  const books = useLibraryStore((s) => s.books);
+  const previewCovers = playlist.bookIds
+    .map((id) => books.find((b) => b.id === id)?.coverUrl)
+    .filter((url): url is string => Boolean(url))
+    .slice(0, 3);
+
   return (
     <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/25">
       <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
         <Link href={`/library/${playlist.id}`} className="block h-full w-full">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={playlist.coverUrl}
-            alt={playlist.name}
-            className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
-          />
+          {previewCovers.length > 0 ? (
+            <div className="flex h-full w-full items-center justify-center gap-1.5 bg-gradient-to-br from-primary/12 via-card to-secondary/60 p-3">
+              {previewCovers.map((cover, idx) => (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  key={`${playlist.id}-cov-${idx}`}
+                  src={cover}
+                  alt={`${playlist.name} book ${idx + 1}`}
+                  className="h-full max-w-[32%] rounded-md border border-black/10 object-cover shadow-sm transition-transform duration-300 group-hover:scale-[1.03]"
+                />
+              ))}
+            </div>
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={playlist.coverUrl}
+              alt={playlist.name}
+              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+            />
+          )}
         </Link>
 
         <div className="pointer-events-none absolute left-2.5 top-2.5 flex flex-wrap gap-1">

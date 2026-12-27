@@ -71,16 +71,29 @@ function parseHtmlTable(raw: string): { headers: string[]; rows: string[][] } | 
 
 /**
  * Detects flattened table blocks such as ", Route, Normal travel, Peak traffic, Main consideration. ..."
- * produced by legacy HTML table flattening.
+ * produced by legacy HTML table flattening, while never misclassifying ordinary multi-comma prose.
  */
 function parseFlattenedCommaTable(text: string): { headers: string[]; rows: string[][] } | null {
   const trimmed = text.trim();
-  // Only trigger on clear table-like flattened strings (leading comma or multi-sentence equal-column rows)
   const startsWithLeadingComma = /^,\s*[^,]+,/.test(trimmed);
-  const rawRecords = trimmed
-    .split(/\.\s+(?=[A-Z0-9,])|\n+/)
-    .map((r) => r.replace(/^,\s*/, "").replace(/\.$/, "").trim())
+  const newlineLines = trimmed
+    .split(/\r?\n+/)
+    .map((l) => l.replace(/^,\s*/, "").trim())
     .filter(Boolean);
+
+  // Only consider flattened comma tables when either:
+  // 1. It starts with a leading comma (legacy HTML <tr><th>/<td> flattening), OR
+  // 2. It has >= 2 newline-separated short tabular lines (never single-paragraph prose).
+  if (!startsWithLeadingComma && newlineLines.length < 2) {
+    return null;
+  }
+
+  const rawRecords = startsWithLeadingComma
+    ? trimmed
+        .split(/\.\s+(?=[A-Z0-9,])|\n+/)
+        .map((r) => r.replace(/^,\s*/, "").replace(/\.$/, "").trim())
+        .filter(Boolean)
+    : newlineLines;
 
   if (rawRecords.length < 2) return null;
 
@@ -97,6 +110,14 @@ function parseFlattenedCommaTable(text: string): { headers: string[]; rows: stri
   const allConsistent = parsed.every((r) => r.length === colCount);
   if (!allConsistent && !startsWithLeadingComma) return null;
   if (startsWithLeadingComma && parsed.filter((r) => r.length >= 2).length < 2) return null;
+
+  // Reject prose sentences: real table cells are concise and don't contain full sentences
+  const allCells = parsed.flat();
+  const avgCellLen = allCells.reduce((s, c) => s + c.length, 0) / Math.max(1, allCells.length);
+  const hasSentenceInsideCell = allCells.some((c) => /[.!?]\s+[A-Z]/.test(c));
+  if (!startsWithLeadingComma && (avgCellLen > 36 || hasSentenceInsideCell)) {
+    return null;
+  }
 
   const headers = parsed[0];
   const rows = parsed.slice(1).map((r) => {

@@ -170,8 +170,8 @@ export function PublicFooter() {
                 </Link>
               </li>
               <li>
-                <Link href={ROUTES.E_COLLECTION} className="transition-colors hover:text-primary">
-                  E-Collection
+                <Link href={ROUTES.LIBRARY} className="transition-colors hover:text-primary">
+                  My Library
                 </Link>
               </li>
               <li>

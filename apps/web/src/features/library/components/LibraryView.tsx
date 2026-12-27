@@ -32,6 +32,7 @@ import { services } from "@/services";
 import { useAuthStore, useLibraryStore, usePlayerStore, type AppBook, type Playlist } from "@/stores";
 import { PlaylistCard } from "./PlaylistCard";
 import { PlaylistDialog, type PlaylistDialogSubmitPayload } from "./PlaylistDialog";
+import { SaveToCollectionDialog, type SaveToCollectionBook } from "./SaveToCollectionDialog";
 
 export function LibraryView() {
   const [searchQuery, setSearchQuery] = useState("");
@@ -39,6 +40,7 @@ export function LibraryView() {
   const [editingPlaylist, setEditingPlaylist] = useState<Playlist | null>(null);
   const [isSavingCollection, setIsSavingCollection] = useState(false);
   const [bookPendingDelete, setBookPendingDelete] = useState<AppBook | null>(null);
+  const [saveDialogBook, setSaveDialogBook] = useState<SaveToCollectionBook | null>(null);
   const [isDeletingBook, setIsDeletingBook] = useState(false);
   const [bookPendingEdit, setBookPendingEdit] = useState<AppBook | null>(null);
   const [editTitle, setEditTitle] = useState("");
@@ -243,6 +245,24 @@ export function LibraryView() {
                   >
                     <Heart className="mr-2 h-3.5 w-3.5" />
                     <span>{isFav ? "Remove from Favorites" : "Add to Favorites"}</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() =>
+                      setSaveDialogBook({
+                        id: book.id,
+                        title: book.title,
+                        author: book.author,
+                        coverUrl: book.coverUrl,
+                        genre: book.genre,
+                        durationSeconds: book.durationSeconds,
+                        inMyLibrary: true,
+                        isCatalogueBook: false,
+                      })
+                    }
+                    className="cursor-pointer"
+                  >
+                    <Plus className="mr-2 h-3.5 w-3.5" />
+                    <span>Save to Collection...</span>
                   </DropdownMenuItem>
                   {manageablePlaylists.length > 0 && (
                     <>
@@ -621,6 +641,14 @@ export function LibraryView() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <SaveToCollectionDialog
+        open={Boolean(saveDialogBook)}
+        onOpenChange={(open) => {
+          if (!open) setSaveDialogBook(null);
+        }}
+        book={saveDialogBook}
+      />
     </AppShell>
   );
 }

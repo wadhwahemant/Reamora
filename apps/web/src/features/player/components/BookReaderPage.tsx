@@ -151,12 +151,21 @@ export function paginateBookSegments(
     const isHeading = seg.type === "heading";
     const startsNewSection = Boolean(prevSeg && seg.sectionIndex !== prevSeg.sectionIndex);
 
-    if (
-      currentItems.length > 0 &&
-      startsNewSection &&
-      currentLines >= getLineLimit(pages.length) * 0.65
-    ) {
+    if (currentItems.length > 0 && startsNewSection) {
       flushPage();
+    }
+
+    // Prevent orphaned headings at the bottom of a page
+    if (isHeading && currentItems.length > 0) {
+      const nextSeg = i + 1 < segments.length ? segments[i + 1] : null;
+      const headingLines = estimateTextLines(seg.text, budget.charsPerLine, true);
+      const nextPreviewLines = nextSeg
+        ? Math.min(2.5, estimateTextLines(nextSeg.text, budget.charsPerLine, false))
+        : 0;
+      const limit = getLineLimit(pages.length);
+      if (currentLines + headingLines + nextPreviewLines > limit) {
+        flushPage();
+      }
     }
 
     const structured = !isHeading ? parseStructuredBlock(seg.text) : null;
@@ -267,18 +276,58 @@ export function paginateBookSegments(
   }));
 }
 
-function splitIntoSentences(text: string): string[] {
-  const matches = text.match(/[^.!?]+[.!?]+(?:\s+|$)|[^.!?]+$/g);
-  return matches && matches.length > 0 ? matches : [text];
+export function splitIntoSentences(text: string): string[] {
+  const raw = text.match(/[^.!?]+[.!?]+["'”’)\]]*(?:\s+|$)|[^.!?]+$/g);
+  if (!raw || raw.length === 0) return [text];
+
+  const merged: string[] = [];
+  for (const chunk of raw) {
+    if (merged.length > 0 && /^[a-z]/.test(chunk.trimStart())) {
+      merged[merged.length - 1] += chunk;
+    } else {
+      merged.push(chunk);
+    }
+  }
+  return merged;
 }
 
-function HighlightedSegmentText({
+export function computeActiveSentenceIndex(
+  sentences: string[],
+  currentTime: number,
+  duration: number
+): number {
+  if (sentences.length <= 1 || duration <= 0 || currentTime <= 0) {
+    return 0;
+  }
+
+  const weights = sentences.map((s) => Math.max(8, s.trim().length) + 4);
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+  if (totalWeight <= 0) return 0;
+
+  const progress = Math.min(0.9999, Math.max(0, currentTime / duration));
+  const target = progress * totalWeight;
+
+  let cumulative = 0;
+  for (let i = 0; i < weights.length; i += 1) {
+    cumulative += weights[i];
+    if (target < cumulative) {
+      return i;
+    }
+  }
+  return sentences.length - 1;
+}
+
+export function HighlightedSegmentText({
   text,
+  fullText,
+  isContinuation = false,
   isActive,
   currentTime,
   duration,
 }: {
   text: string;
+  fullText?: string;
+  isContinuation?: boolean;
   isActive: boolean;
   currentTime: number;
   duration: number;
@@ -287,46 +336,64 @@ function HighlightedSegmentText({
     return <>{text}</>;
   }
 
-  const sentences = splitIntoSentences(text);
-  if (sentences.length <= 1 || duration <= 0) {
-    return (
-      <span
-        className="rounded px-1 py-0.5 box-decoration-clone"
-        style={{
-          backgroundColor: "var(--reamora-reader-highlight-bg, rgba(203, 183, 212, 0.65))",
-          color: "var(--reamora-reader-highlight-fg, #211620)",
-        }}
-      >
-        {text}
-      </span>
-    );
-  }
-
-  const progress = Math.min(0.999, Math.max(0, currentTime / duration));
-  const activeSentenceIdx = Math.min(
-    sentences.length - 1,
-    Math.floor(progress * sentences.length)
+  const sourceText = fullText ?? text;
+  const fullSentences = splitIntoSentences(sourceText);
+  const activeSentenceIdx = computeActiveSentenceIndex(
+    fullSentences,
+    currentTime,
+    duration
   );
+
+  let activeStart = 0;
+  for (let i = 0; i < activeSentenceIdx; i += 1) {
+    activeStart += fullSentences[i].length;
+  }
+  const activeEnd = activeStart + (fullSentences[activeSentenceIdx]?.length ?? 0);
+
+  const sliceStart =
+    fullText && isContinuation ? Math.max(0, sourceText.lastIndexOf(text)) : 0;
+  const sliceSentences = splitIntoSentences(text);
+
+  const sentenceEntries = sliceSentences.reduce<
+    Array<{ sentence: string; start: number; end: number }>
+  >((acc, sentence) => {
+    const start = acc.length === 0 ? sliceStart : acc[acc.length - 1].end;
+    acc.push({ sentence, start, end: start + sentence.length });
+    return acc;
+  }, []);
 
   return (
     <>
-      {sentences.map((sentence, idx) =>
-        idx === activeSentenceIdx ? (
-          <span
-            key={idx}
-            className="rounded px-1 py-0.5 box-decoration-clone transition-colors duration-200"
-            style={{
-              backgroundColor:
-                "var(--reamora-reader-highlight-bg, rgba(203, 183, 212, 0.7))",
-              color: "var(--reamora-reader-highlight-fg, #211620)",
-            }}
-          >
-            {sentence}
+      {sentenceEntries.map(({ sentence, start: sentStart, end: sentEnd }, idx) => {
+        const isCurrentSentence = sentEnd > activeStart && sentStart < activeEnd;
+        if (!isCurrentSentence) {
+          return <span key={idx}>{sentence}</span>;
+        }
+
+        const leadingSpaceMatch = sentence.match(/^(\s+)/);
+        const trailingSpaceMatch = sentence.match(/(\s+)$/);
+        const leading = leadingSpaceMatch ? leadingSpaceMatch[1] : "";
+        const trailing = trailingSpaceMatch ? trailingSpaceMatch[1] : "";
+        const core = sentence.slice(leading.length, sentence.length - trailing.length);
+
+        return (
+          <span key={idx}>
+            {leading}
+            <span
+              data-testid="active-narration-sentence"
+              className="rounded-sm px-0.5 box-decoration-clone transition-colors duration-200"
+              style={{
+                backgroundColor:
+                  "var(--reamora-reader-highlight-bg, rgba(203, 183, 212, 0.65))",
+                color: "var(--reamora-reader-highlight-fg, #211620)",
+              }}
+            >
+              {core || sentence}
+            </span>
+            {trailing}
           </span>
-        ) : (
-          <span key={idx}>{sentence}</span>
-        )
-      )}
+        );
+      })}
     </>
   );
 }
@@ -611,6 +678,9 @@ export function BookReaderPage({
 
     if (structured.kind === "list") {
       const ListTag = structured.ordered ? "ol" : "ul";
+      const activeListItemIdx = isActive
+        ? computeActiveSentenceIndex(structured.items, currentTime, duration)
+        : -1;
       return (
         <ListTag
           className={cn(
@@ -626,7 +696,7 @@ export function BookReaderPage({
             <li key={lIdx}>
               <HighlightedSegmentText
                 text={listItem}
-                isActive={isActive}
+                isActive={isActive && lIdx === activeListItemIdx}
                 currentTime={currentTime}
                 duration={duration}
               />
@@ -669,6 +739,8 @@ export function BookReaderPage({
       >
         <HighlightedSegmentText
           text={sliceText}
+          fullText={segment.text}
+          isContinuation={item.isContinuation}
           isActive={isActive}
           currentTime={currentTime}
           duration={duration}

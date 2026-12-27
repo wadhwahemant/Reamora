@@ -4,13 +4,12 @@ import Link from "next/link";
 import {
   AlertCircle,
   ArrowLeft,
+  ChevronUp,
   Filter,
-  Headphones,
   Loader2,
   Maximize2,
   Menu,
   MessageCircleQuestion,
-  MessageSquareQuote,
   Minimize2,
   Pause,
   Play,
@@ -23,7 +22,6 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { AuthGuard } from "@/components/shared/auth-session-provider";
-import { VoiceModeIcon } from "@/components/shared/VoiceModeIcon";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { ROUTES } from "@/constants";
@@ -42,6 +40,7 @@ import {
 } from "@/stores";
 import { resolveReaderAppearance } from "../config/reader-appearance";
 import { type PlaybackSnapshot, useBookNarration } from "../hooks/use-book-narration";
+import { getActiveSkippableSection } from "../utils/content-filtering";
 import { AppearanceStudioDialog } from "./AppearanceStudioDialog";
 import { AskYourNarratorPanel } from "./AskYourNarratorPanel";
 import { BookPlayerBar } from "./BookPlayerBar";
@@ -210,6 +209,11 @@ function HydratedBookPlayer({
     skippedSegmentIndices,
   });
 
+  const activeSkippableSection = useMemo(
+    () => getActiveSkippableSection(segments, currentSegmentIndex),
+    [segments, currentSegmentIndex]
+  );
+
   useEffect(() => {
     const aud = explainAudioRef.current;
     if (!aud) return;
@@ -268,6 +272,21 @@ function HydratedBookPlayer({
       }
 
       if (isEditableTarget(e.target)) return;
+
+      if (
+        (e.key === "CapsLock" || e.code === "CapsLock") &&
+        !e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey
+      ) {
+        e.preventDefault();
+        if (askNarratorOpen) {
+          handleCloseKeepPaused();
+        } else {
+          openAskNarrator();
+        }
+        return;
+      }
 
       if (e.altKey && (e.key === "a" || e.key === "A")) {
         e.preventDefault();
@@ -480,18 +499,6 @@ function HydratedBookPlayer({
               )}
             >
               <Sparkles className="h-4 w-4" />
-            </button>
-
-            <button
-              type="button"
-              aria-label="Appearance Studio"
-              onClick={() => setAppearanceOpen(true)}
-              className={cn(
-                "inline-flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-sm transition-colors",
-                headerPillClass
-              )}
-            >
-              <Settings className="h-4 w-4" />
             </button>
           </div>
         </header>
@@ -736,74 +743,57 @@ function HydratedBookPlayer({
         )}
       </main>
 
-      {/* Compact Bottom Floating Controls (Collapsed Player + AI Entry Points) */}
+      {/* Netflix-style Contextual Skip Intro Button */}
+      {segments.length > 0 && activeSkippableSection && !isFullscreenReading && (
+        <div className="fixed bottom-16 left-1/2 z-30 -translate-x-1/2">
+          <button
+            type="button"
+            data-testid="skip-intro-button"
+            onClick={() => goToSegment(activeSkippableSection.nextMainIndex, isPlaying)}
+            className="inline-flex items-center gap-2 rounded-full border border-[#e2cde8]/45 bg-[#2d2136]/90 px-4 py-2 text-xs font-medium text-[#f7efe6] shadow-lg backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#e2cde8]/75 hover:bg-[#3c2d48]"
+          >
+            <span>{activeSkippableSection.label}</span>
+            <span aria-hidden="true">→</span>
+          </button>
+        </div>
+      )}
+
+      {/* Minimal Three-Part Bottom Controls */}
       {segments.length > 0 && !playerExpanded && !isFullscreenReading && (
-        <div className="fixed bottom-2.5 left-1/2 z-30 flex w-[calc(100%-1rem)] max-w-[780px] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 sm:bottom-3 sm:w-auto sm:max-w-[96vw] sm:gap-2">
+        <div className="fixed bottom-3 left-1/2 z-30 flex w-[calc(100%-1.5rem)] max-w-[680px] -translate-x-1/2 items-center justify-center gap-2.5 sm:w-auto sm:gap-3.5">
+          {/* LEFT — Ask Your Narrator */}
+          <button
+            type="button"
+            onClick={openAskNarrator}
+            aria-label="Ask Your Narrator"
+            title="Press CAPS LOCK to ask your narrator anything"
+            className="inline-flex h-9 min-w-0 items-center gap-2 rounded-full border border-[#c8b8d6]/30 bg-[#2d2136]/85 px-3.5 text-[11px] font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:border-[#c8b8d6]/55 hover:bg-[#3c2d48] sm:px-4 sm:text-xs"
+          >
+            <MessageCircleQuestion className="h-3.5 w-3.5 shrink-0 text-[#e2cde8]" />
+            <span className="truncate">Press CAPS LOCK to ask your narrator anything</span>
+          </button>
+
+          {/* CENTRE — Prominent Circular Expand Book Player */}
           <button
             type="button"
             onClick={() => setPlayerExpanded(true)}
             aria-label="Open audio player"
             aria-expanded={false}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#d8c7bc] bg-[#efe4db]/95 px-3 text-[11px] font-medium text-[#2b1f27] shadow-[0_8px_24px_rgba(14,7,20,0.35)] backdrop-blur-md transition-transform hover:scale-[1.03] hover:bg-[#f7efe8] sm:h-9 sm:gap-2 sm:px-4 sm:text-xs"
+            title="Expand audiobook player"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#5b3f63] text-[#faf6f2] shadow-[0_10px_28px_rgba(14,7,20,0.45)] ring-2 ring-[#e2cde8]/45 transition-all duration-200 hover:scale-105 hover:bg-[#4b3352] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e2cde8]"
           >
-            <Headphones className="h-3.5 w-3.5 text-[#5b3f63]" />
-            <span>{isPlaying ? "Playing" : isGenerating ? "Preparing..." : "Listen"}</span>
-            {activeEmotion?.emotion && (
-              <span className="rounded-full bg-[#5b3f63]/12 px-2 py-0.5 text-[10px] capitalize text-[#5b3f63]">
-                {activeEmotion.emotion}
-              </span>
-            )}
-            {isPlaying && (
-              <span
-                aria-hidden="true"
-                className="h-2 w-2 animate-pulse rounded-full bg-[#5b3f63]"
-              />
-            )}
+            <ChevronUp className="h-5 w-5" />
           </button>
 
+          {/* RIGHT — Settings */}
           <button
             type="button"
-            onClick={openAskNarrator}
-            aria-label="Ask Your Narrator"
-            title="Ask Your Narrator (Alt+A)"
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#c8b8d6]/40 bg-[#4b3556]/90 px-3 text-[11px] font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#5c4269] sm:h-9 sm:px-3.5 sm:text-xs"
+            aria-label="Appearance Studio"
+            title="Settings & Appearance"
+            onClick={() => setAppearanceOpen(true)}
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#2d2136]/85 text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#3c2d48]"
           >
-            <MessageCircleQuestion className="h-3.5 w-3.5 text-[#e9d8f4]" />
-            <span>Ask Narrator</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setCompanionOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-[#2d2136]/80 px-3 text-[11px] font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#3c2d48] sm:h-9 sm:px-3.5 sm:text-xs"
-          >
-            <Sparkles className="h-3.5 w-3.5 text-[#e2cde8]" />
-            <span>Story Companion</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={isExplaining}
-            onClick={() => void handleExplainPassage()}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-[#2d2136]/80 px-3 text-[11px] font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#3c2d48] disabled:opacity-60 sm:h-9 sm:px-3.5 sm:text-xs"
-          >
-            {isExplaining ? (
-              <Loader2 className="h-3.5 w-3.5 animate-spin text-[#e2cde8]" />
-            ) : (
-              <MessageSquareQuote className="h-3.5 w-3.5 text-[#e2cde8]" />
-            )}
-            <span>{isExplaining ? "Clarifying..." : "Clarify Aloud"}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setVoiceMenuOpen((v) => !v)}
-            aria-label="Open Interactive Voice Mode"
-            aria-expanded={voiceMenuOpen}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-[#2d2136]/80 px-3 text-[11px] font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#3c2d48] sm:h-9 sm:px-3.5 sm:text-xs"
-          >
-            <VoiceModeIcon size={14} />
-            <span className="hidden sm:inline">Voice Mode</span>
+            <Settings className="h-4 w-4" />
           </button>
         </div>
       )}
@@ -856,33 +846,35 @@ function HydratedBookPlayer({
       />
 
       {segments.length > 0 && playerExpanded && !isFullscreenReading && (
-        <BookPlayerBar
-          title={title}
-          segmentIndex={currentSegmentIndex}
-          totalSegments={segments.length}
-          currentPage={pageInfo.currentPage}
-          totalPages={pageInfo.totalPages}
-          bookProgressPercentage={bookProgressPercentage}
-          narratorId={narratorId}
-          activeEmotion={activeEmotion}
-          playbackSpeed={playbackSpeed}
-          volume={volume}
-          isMuted={isMuted}
-          isPlaying={isPlaying}
-          isGenerating={isGenerating}
-          currentTime={currentTime}
-          duration={duration}
-          onTogglePlay={() => void togglePlay()}
-          onPreviousSegment={previousSegment}
-          onNextSegment={nextSegment}
-          onSeekAudio={seekTo}
-          onSeekBookProgress={seekToBookProgress}
-          onSpeedChange={setPlaybackSpeed}
-          onNarratorChange={changeNarrator}
-          onVolumeChange={setVolume}
-          onToggleMute={toggleMute}
-          onCollapse={() => setPlayerExpanded(false)}
-        />
+        <div className="animate-in slide-in-from-bottom-4 fade-in duration-200">
+          <BookPlayerBar
+            title={title}
+            segmentIndex={currentSegmentIndex}
+            totalSegments={segments.length}
+            currentPage={pageInfo.currentPage}
+            totalPages={pageInfo.totalPages}
+            bookProgressPercentage={bookProgressPercentage}
+            narratorId={narratorId}
+            activeEmotion={activeEmotion}
+            playbackSpeed={playbackSpeed}
+            volume={volume}
+            isMuted={isMuted}
+            isPlaying={isPlaying}
+            isGenerating={isGenerating}
+            currentTime={currentTime}
+            duration={duration}
+            onTogglePlay={() => void togglePlay()}
+            onPreviousSegment={previousSegment}
+            onNextSegment={nextSegment}
+            onSeekAudio={seekTo}
+            onSeekBookProgress={seekToBookProgress}
+            onSpeedChange={setPlaybackSpeed}
+            onNarratorChange={changeNarrator}
+            onVolumeChange={setVolume}
+            onToggleMute={toggleMute}
+            onCollapse={() => setPlayerExpanded(false)}
+          />
+        </div>
       )}
 
       <VoiceConversationPanel

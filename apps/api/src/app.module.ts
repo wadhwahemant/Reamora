@@ -13,7 +13,6 @@ import { CollectionsModule } from './collections/collections.module.js';
 import { CompanionModule } from './companion/companion.module.js';
 import { validateEnv } from './config/env.schema.js';
 import { DocumentAiModule } from './doc-ai/doc-ai.module.js';
-import { ECollectionModule } from './e-collection/e-collection.module.js';
 import { NarrationModule } from './narration/narration.module.js';
 import { NarratorsModule } from './narrators/narrators.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
@@ -54,7 +53,6 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     CatalogueModule,
     CollectionsModule,
     DocumentAiModule,
-    ECollectionModule,
     NarrationModule,
     ProgressModule,
     CompanionModule,

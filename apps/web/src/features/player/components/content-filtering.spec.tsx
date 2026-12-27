@@ -13,6 +13,7 @@ import {
   buildSkippedSegmentSet,
   classifyBookSegments,
   DEFAULT_CONTENT_FILTER_PREFERENCES,
+  getActiveSkippableSection,
 } from "../utils/content-filtering";
 import { prepareTextForNarration } from "../utils/narration-cleanup";
 import { ContentPreferencesDialog } from "./ContentPreferencesDialog";
@@ -95,6 +96,12 @@ describe("Intelligent Content Filtering & Section Skipping", () => {
     expect(categoryBySegmentIndex[5]).toBe("index_bibliography");
 
     expect(sections).toHaveLength(6);
+    expect(getActiveSkippableSection(sampleBookSegments, 2)).toEqual({
+      category: "table_of_contents",
+      label: "Skip Table of Contents",
+      nextMainIndex: 3,
+    });
+    expect(getActiveSkippableSection(sampleBookSegments, 3)).toBeNull();
   });
 
   it("excludes skipped sections from book progress calculation and recalculates when re-enabled", () => {

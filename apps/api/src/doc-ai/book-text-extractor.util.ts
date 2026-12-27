@@ -864,6 +864,163 @@ export function extractEpubBook(
   };
 }
 
+const TXT_EXPLICIT_HEADING_RE =
+  /^(?:CHAPTER|Chapter|LETTER|Letter|BOOK|Book|PART|Part|VOLUME|Volume)\s+(?:[IVXLCDM]+|\d+|One|Two|Three|Four|Five|Six|Seven|Eight|Nine|Ten|Eleven|Twelve|Thirteen|Fourteen|Fifteen|Sixteen|Seventeen|Eighteen|Nineteen|Twenty|[A-Z][a-z]+)\b(?:\s*(?:[.:—–-]+|\s)\s*.+)?$/;
+const TXT_ROMAN_WITH_TITLE_RE = /^[IVXLCDM]{1,7}\.\s+[A-Z0-9“"'].*$/;
+const TXT_ROMAN_HEADING_RE = /^(?:[IVXLCDM]{1,7}\.|[IVXLCDM]{2,7})$/;
+const TXT_NAMED_SECTION_RE =
+  /^(?:PROLOGUE|EPILOGUE|INTRODUCTION|PREFACE|FOREWORD|AFTERWORD)(?:\s*[.:—–-]\s*.*)?$/i;
+
+function isTxtHeadingBlock(singleLine: string, rawMultiline?: string): boolean {
+  if (!singleLine || singleLine.length > 110) return false;
+  if (/^[“"']/.test(singleLine)) return false;
+  if (TXT_EXPLICIT_HEADING_RE.test(singleLine)) return true;
+  if (TXT_ROMAN_WITH_TITLE_RE.test(singleLine)) {
+    // Reject full prose sentences that happen to start with "I. "
+    return !/[.!?]\s+[A-Z]/.test(singleLine) || singleLine.length <= 75;
+  }
+  if (rawMultiline) {
+    const lines = rawMultiline
+      .split('\n')
+      .map((l) => l.trim())
+      .filter(Boolean);
+    if (
+      lines.length === 2 &&
+      /^[IVXLCDM]{1,7}\.?$/.test(lines[0]) &&
+      lines[1].length <= 80 &&
+      !/^[“"']/.test(lines[1]) &&
+      !/[.!?]\s+[A-Z]/.test(lines[1])
+    ) {
+      return true;
+    }
+  }
+  if (/[!?]$/.test(singleLine)) return false;
+  return (
+    TXT_ROMAN_HEADING_RE.test(singleLine) ||
+    TXT_NAMED_SECTION_RE.test(singleLine)
+  );
+}
+
+function isLikelySubtitleBlock(singleLine: string): boolean {
+  if (!singleLine || singleLine.length > 90) return false;
+  if (isTxtHeadingBlock(singleLine)) return false;
+  if (/^[“"']/.test(singleLine)) return false;
+  if (/[.!?]\s+[A-Z]/.test(singleLine)) return false;
+  if (/[.!?]$/.test(singleLine) && singleLine.split(/\s+/).length > 8) return false;
+  return true;
+}
+
+function looksLikeTocBlock(rawBlock: string): boolean {
+  const lines = rawBlock
+    .split('\n')
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (lines.length < 2) return false;
+  let tocLineCount = 0;
+  for (const line of lines) {
+    if (
+      /^(?:CHAPTER|Chapter|BOOK|Book|PART|Part|[IVXLCDM]{1,7}\.?)\s+/.test(line) ||
+      /\.{2,}\s*\d+$/.test(line) ||
+      /^(?:Introduction|Preface|Epilogue|Prologue|Foreword|Afterword)$/i.test(line)
+    ) {
+      tocLineCount += 1;
+    }
+  }
+  return tocLineCount >= Math.max(2, Math.floor(lines.length * 0.5));
+}
+
+/**
+ * Normalizes plain-text books (including Project Gutenberg TXT editions) into
+ * structured markdown with conservative chapter headings and unwrapped paragraphs.
+ */
+export function normalizeTxtToStructuredMarkdown(
+  rawText: string,
+  fallbackTitle?: string,
+): string {
+  const normalized = rawText
+    .replace(/\r\n/g, '\n')
+    .replace(/\[\s*Illustration\s*\]/gi, '')
+    .replace(/\[\s*Transcriber(?:'s|’s)?\s+Note:[\s\S]*?\]/gi, '')
+    .trim();
+
+  if (!normalized) return '';
+
+  const rawPairs = normalized
+    .split(/\n{2,}/)
+    .map((raw) => ({
+      raw: raw.trim(),
+      single: raw.replace(/[ \t]*\n[ \t]*/g, ' ').replace(/\s+/g, ' ').trim(),
+    }))
+    .filter((p) => p.single.length > 0);
+
+  const outputBlocks: string[] = [];
+  let inTocBlock = false;
+  let tocSkippedCount = 0;
+  let seenFirstChapter = false;
+
+  for (let i = 0; i < rawPairs.length; i += 1) {
+    const { raw, single } = rawPairs[i];
+
+    // Preserve standalone "CONTENTS" as an explicit front-matter heading so
+    // content-filtering classifies it as `table_of_contents` for Skip Intro.
+    if (!seenFirstChapter && /^CONTENTS\.?$/i.test(single)) {
+      outputBlocks.push('## Contents');
+      inTocBlock = true;
+      tocSkippedCount = 0;
+      continue;
+    }
+
+    if (inTocBlock) {
+      tocSkippedCount += 1;
+      // Keep multi-line TOC lists inside the Contents section (do not drop them, do not promote them to chapters)
+      if (looksLikeTocBlock(raw)) {
+        outputBlocks.push(single);
+        continue;
+      }
+      const nextSingle = rawPairs[i + 1]?.single ?? '';
+      const nextNextSingle = rawPairs[i + 2]?.single ?? '';
+      const nextRaw = rawPairs[i + 1]?.raw ?? '';
+      const headingFollowedByProse =
+        isTxtHeadingBlock(single, raw) &&
+        !looksLikeTocBlock(nextRaw) &&
+        (nextSingle.length > 100 ||
+          (isLikelySubtitleBlock(nextSingle) && nextNextSingle.length > 100));
+
+      if (headingFollowedByProse || single.length > 260 || tocSkippedCount > 45) {
+        inTocBlock = false;
+      } else {
+        outputBlocks.push(single);
+        continue;
+      }
+    }
+
+    if (
+      !seenFirstChapter &&
+      fallbackTitle &&
+      outputBlocks.length === 0 &&
+      single.toLowerCase() === fallbackTitle.toLowerCase()
+    ) {
+      continue;
+    }
+
+    if (isTxtHeadingBlock(single, raw)) {
+      seenFirstChapter = true;
+      let heading = single.replace(/\]$/, '').trim();
+      const next = rawPairs[i + 1];
+      if (next && isLikelySubtitleBlock(next.single)) {
+        heading = `${heading} — ${next.single}`;
+        i += 1;
+      }
+      outputBlocks.push(`## ${heading}`);
+      continue;
+    }
+
+    outputBlocks.push(single);
+  }
+
+  return outputBlocks.join('\n\n');
+}
+
 /**
  * Extracts structured chapters and readable segments from a plain-text (.txt) book.
  */
@@ -883,7 +1040,8 @@ export function extractTxtBook(
   }
 
   const resolvedTitle = inspected.title || fallbackTitle;
-  const cleanedMarkdown = sanitizeExtractedMarkdown(trimmed);
+  const structuredMarkdown = normalizeTxtToStructuredMarkdown(trimmed, resolvedTitle);
+  const cleanedMarkdown = sanitizeExtractedMarkdown(structuredMarkdown);
   const parsed = parseMarkdownToBookSegments(cleanedMarkdown, resolvedTitle);
 
   if (parsed.length === 0) {

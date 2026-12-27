@@ -254,4 +254,99 @@ describe("Database-backed Collections UI & Local Migration", () => {
     expect(secondRes.status).toBe("already_migrated");
     expect(successImport).toHaveBeenCalledTimes(1);
   });
+
+  it("supports SaveToCollectionDialog: save without collection, create new collection + auto-add, and prevent duplicates", async () => {
+    const { SaveToCollectionDialog } = await import("./SaveToCollectionDialog");
+
+    useLibraryStore.setState({
+      books: [],
+      playlists: [
+        {
+          id: "col-existing",
+          ownerId: userId,
+          name: "Existing Shelf",
+          description: "",
+          coverUrl: "/images/welcome-artwork.jpg",
+          bookIds: [bookId1],
+          totalDurationLabel: "Private",
+          isFavourite: false,
+        },
+      ],
+    });
+
+    const addToLibSpy = vi.spyOn(services.catalogue, "addToLibrary").mockResolvedValue({
+      bookId: bookId2,
+      added: true,
+    });
+    const createColSpy = vi.spyOn(services.collections, "createCollection").mockResolvedValue({
+      id: "col-new",
+      ownerId: userId,
+      title: "Weekend Classics",
+      description: "Rainy day reads",
+      coverUrl: null,
+      visibility: "PRIVATE",
+      accessTier: "FREE",
+      isAdminCurated: false,
+      isFavourite: false,
+      bookIds: [],
+      books: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+    const addBookColSpy = vi.spyOn(services.collections, "addBook").mockResolvedValue({
+      id: "col-new",
+      ownerId: userId,
+      title: "Weekend Classics",
+      description: "Rainy day reads",
+      coverUrl: null,
+      visibility: "PRIVATE",
+      accessTier: "FREE",
+      isAdminCurated: false,
+      isFavourite: false,
+      bookIds: [bookId2],
+      books: [],
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    const onOpenChange = vi.fn();
+    render(
+      <SaveToCollectionDialog
+        open={true}
+        onOpenChange={onOpenChange}
+        book={{
+          id: bookId2,
+          title: "The Time Machine",
+          author: "H. G. Wells",
+          isCatalogueBook: true,
+          inMyLibrary: false,
+        }}
+      />
+    );
+
+    expect(screen.getByText("Save to My Library only")).toBeInTheDocument();
+    expect(screen.getByText("Existing Shelf")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Create New Collection/i }));
+    fireEvent.change(screen.getByLabelText("Collection name"), {
+      target: { value: "Weekend Classics" },
+    });
+    fireEvent.change(screen.getByLabelText("Description (optional)"), {
+      target: { value: "Rainy day reads" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Create & Save Book/i }));
+
+    await waitFor(() => {
+      expect(addToLibSpy).toHaveBeenCalledWith(bookId2);
+      expect(createColSpy).toHaveBeenCalledWith({
+        title: "Weekend Classics",
+        description: "Rainy day reads",
+        visibility: "PRIVATE",
+      });
+      expect(addBookColSpy).toHaveBeenCalledWith("col-new", bookId2);
+      expect(onOpenChange).toHaveBeenCalledWith(false);
+    });
+
+    expect(useLibraryStore.getState().playlists.some((p) => p.id === "col-new")).toBe(true);
+  });
 });
