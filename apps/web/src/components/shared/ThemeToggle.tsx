@@ -1,9 +1,10 @@
 "use client";
 
 import { Moon, Sun } from "lucide-react";
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { cn } from "@/lib/utils";
 import { services } from "@/services";
+import { resolveEffectiveTheme } from "@/stores/settings.store";
 import { useAuthStore, useSettingsStore } from "@/stores";
 
 const emptySubscribe = () => () => {};
@@ -25,10 +26,19 @@ export function ThemeToggle({ className }: ThemeToggleProps) {
   const theme = useSettingsStore((s) => s.theme);
   const setTheme = useSettingsStore((s) => s.setTheme);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const [, setSystemTick] = useState(0);
 
-  const prefersDark =
-    isClient && (window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false);
-  const isDark = isClient && (theme === "dark" || (theme === "system" && prefersDark));
+  useEffect(() => {
+    if (theme !== "system" || typeof window === "undefined" || !window.matchMedia) {
+      return;
+    }
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onChange = () => setSystemTick((t) => t + 1);
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, [theme]);
+
+  const isDark = isClient && resolveEffectiveTheme(theme) === "dark";
 
   const handleToggle = () => {
     const nextTheme = isDark ? "light" : "dark";

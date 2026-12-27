@@ -114,6 +114,31 @@
   }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html.theme-transitioning,
+  html.theme-transitioning body,
+  html.theme-transitioning header,
+  html.theme-transitioning nav,
+  html.theme-transitioning aside,
+  html.theme-transitioning main,
+  html.theme-transitioning section,
+  html.theme-transitioning article,
+  html.theme-transitioning footer,
+  html.theme-transitioning [data-slot="card"],
+  html.theme-transitioning [data-slot="dialog-content"],
+  html.theme-transitioning [data-slot="dropdown-menu-content"],
+  html.theme-transitioning button,
+  html.theme-transitioning a,
+  html.theme-transitioning input,
+  html.theme-transitioning select {
+    transition:
+      background-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 240ms cubic-bezier(0.22, 1, 0.36, 1),
+      box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+}
+
 @keyframes reamora-wave {
   0%,
   100% {
