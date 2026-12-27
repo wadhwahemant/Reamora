@@ -138,6 +138,11 @@ export function StoryWorldScene() {
   useEffect(() => {
     if (reducedMotion) return;
 
+    const isCoarsePointer =
+      typeof window !== "undefined" &&
+      (window.matchMedia?.("(pointer: coarse)").matches ?? false);
+    const seekThreshold = isCoarsePointer ? 0.045 : 0.025;
+
     let rafId = 0;
 
     const tick = () => {
@@ -153,7 +158,7 @@ export function StoryWorldScene() {
             ? activeVideo.duration - 0.04
             : VIDEO_DURATION_SEC - 0.04;
         const clamped = Math.min(Math.max(0, targetTimeRef.current), maxTime);
-        if (Math.abs(activeVideo.currentTime - clamped) > 0.025) {
+        if (Math.abs(activeVideo.currentTime - clamped) > seekThreshold) {
           activeVideo.currentTime = clamped;
         }
       }
@@ -307,7 +312,7 @@ export function StoryWorldScene() {
       id="story-world"
       ref={containerRef}
       aria-label="Step Inside the Story"
-      className="reamora-landing-section relative h-[300vh] w-full border-t border-[var(--landing-border)] bg-[var(--landing-bg)] md:h-[340vh]"
+      className="reamora-landing-section relative h-[230vh] w-full border-t border-[var(--landing-border)] bg-[var(--landing-bg)] sm:h-[280vh] lg:h-[340vh]"
     >
       <div className="sticky top-0 h-[100dvh] w-full overflow-hidden">
         {/* Poster fallback underneath so there is never a black frame while loading */}
@@ -364,33 +369,33 @@ export function StoryWorldScene() {
         <div
           ref={bookPortalRef}
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-4"
+          className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center px-3 sm:px-4"
           style={{ perspective: "1500px" }}
         >
           <div
             ref={bookSpreadRef}
-            className="relative flex h-[48vh] w-full max-w-[780px] items-stretch justify-center will-change-transform sm:h-[58vh]"
+            className="relative flex aspect-[4/3] max-h-[42vh] w-full max-w-[350px] items-stretch justify-center will-change-transform sm:aspect-auto sm:h-[54vh] sm:max-h-none sm:max-w-[780px]"
             style={{ transformStyle: "preserve-3d" }}
           >
             {/* Left Open Page (Editorial Chapter Opening) */}
-            <div className="relative flex w-1/2 flex-col justify-between overflow-hidden rounded-l-lg border border-[#d6cbb5] bg-[#f5ebd0] p-5 text-[#211f1a] shadow-[inset_-20px_0_30px_rgba(33,31,26,0.16),-16px_22px_50px_rgba(0,0,0,0.35)] sm:p-9">
-              <div className="space-y-1.5">
-                <p className="font-serif text-[10px] font-semibold uppercase tracking-[0.22em] text-[#777269] sm:text-[11px]">
+            <div className="relative flex w-1/2 flex-col justify-between overflow-hidden rounded-l-lg border border-[#d6cbb5] bg-[#f5ebd0] p-3 text-[#211f1a] shadow-[inset_-20px_0_30px_rgba(33,31,26,0.16),-16px_22px_50px_rgba(0,0,0,0.35)] sm:p-9">
+              <div className="space-y-1 sm:space-y-1.5">
+                <p className="font-serif text-[9px] font-semibold uppercase tracking-[0.18em] text-[#777269] sm:text-[11px] sm:tracking-[0.22em]">
                   Chapter IV
                 </p>
-                <p className="font-serif text-base italic text-[#211f1a] sm:text-2xl">
+                <p className="font-serif text-sm italic leading-tight text-[#211f1a] sm:text-2xl">
                   Down the Cobblestone Lane
                 </p>
               </div>
-              <p className="font-serif text-xs leading-relaxed text-[#433f36] sm:text-sm">
+              <p className="line-clamp-4 font-serif text-[11px] leading-relaxed text-[#433f36] sm:line-clamp-none sm:text-sm">
                 &ldquo;Half-timbered cottages leaned toward the lane, their window boxes spilling
                 over with geraniums as the morning opened ahead...&rdquo;
               </p>
-              <p className="font-serif text-[10px] text-[#777269] sm:text-[11px]">Page 48</p>
+              <p className="font-serif text-[9px] text-[#777269] sm:text-[11px]">Page 48</p>
             </div>
 
             {/* Right Open Page — Exact Frame 00:00 Poster of Active Video */}
-            <div className="relative flex w-1/2 flex-col justify-between overflow-hidden rounded-r-lg border border-[#d6cbb5] bg-[#f5ebd0] p-3 shadow-[inset_20px_0_30px_rgba(33,31,26,0.12),16px_22px_50px_rgba(0,0,0,0.35)] sm:p-5">
+            <div className="relative flex w-1/2 flex-col justify-between overflow-hidden rounded-r-lg border border-[#d6cbb5] bg-[#f5ebd0] p-2 shadow-[inset_20px_0_30px_rgba(33,31,26,0.12),16px_22px_50px_rgba(0,0,0,0.35)] sm:p-5">
               <div className="relative h-full w-full overflow-hidden rounded border border-[#c8bca3]">
                 <img
                   src={normalizedPoster}
@@ -403,7 +408,7 @@ export function StoryWorldScene() {
         </div>
 
         {/* Lower-Left Editorial Typography & Restrained Story Companion Beat */}
-        <div className="pointer-events-none relative z-30 mx-auto flex h-full max-w-[1240px] items-end px-6 pb-10 sm:px-10 sm:pb-14">
+        <div className="pointer-events-none relative z-30 mx-auto flex h-full max-w-[1240px] items-end px-4 pb-6 sm:px-10 sm:pb-14">
           <div
             className={`relative w-full max-w-2xl transition-colors duration-300 ${
               isNight ? "text-[#F5F0E6]" : "text-[#211F1A]"
@@ -411,7 +416,7 @@ export function StoryWorldScene() {
           >
             {/* 0–2s: ENTER THE VILLAGE */}
             <div ref={beat1Ref} className="space-y-2">
-              <h2 className="font-serif text-3xl font-semibold leading-[1.08] tracking-[-0.015em] sm:text-5xl lg:text-[54px]">
+              <h2 className="font-serif text-2xl font-semibold leading-[1.08] tracking-[-0.015em] sm:text-5xl lg:text-[54px]">
                 WHAT IF YOU COULD
                 <br />
                 STEP INSIDE THE STORY?
@@ -420,18 +425,18 @@ export function StoryWorldScene() {
 
             {/* 2–6s: DISCOVER THE WORLD */}
             <div ref={beat2Ref} className="absolute bottom-0 left-0 space-y-2">
-              <h2 className="font-serif text-3xl font-semibold leading-[1.08] tracking-[-0.015em] sm:text-5xl">
+              <h2 className="font-serif text-2xl font-semibold leading-[1.08] tracking-[-0.015em] sm:text-5xl">
                 EVERY PAGE HOLDS A WORLD.
               </h2>
             </div>
 
             {/* 6–10s: EXPLORE THE STORY */}
-            <div ref={beat3Ref} className="absolute bottom-0 left-0 space-y-3">
-              <h2 className="font-serif text-3xl font-semibold leading-[1.08] tracking-[-0.015em] sm:text-5xl">
+            <div ref={beat3Ref} className="absolute bottom-0 left-0 space-y-2 sm:space-y-3">
+              <h2 className="font-serif text-2xl font-semibold leading-[1.08] tracking-[-0.015em] sm:text-5xl">
                 EXPLORE BEYOND THE PAGE.
               </h2>
               <p
-                className={`max-w-lg text-sm leading-relaxed sm:text-base ${
+                className={`max-w-lg text-xs leading-relaxed sm:text-base ${
                   isNight ? "text-[#DDD6C8]" : "text-[#353129]"
                 }`}
               >
@@ -443,10 +448,10 @@ export function StoryWorldScene() {
             {/* 10–13s: STORY COMPANION */}
             <div
               ref={beat4Ref}
-              className="pointer-events-auto absolute bottom-0 left-0 space-y-3.5"
+              className="pointer-events-auto absolute bottom-0 left-0 space-y-2.5 sm:space-y-3.5"
             >
               <div
-                className={`inline-flex items-center gap-2 rounded-full border px-3.5 py-1 text-[11px] font-medium backdrop-blur-md ${
+                className={`inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[10px] font-medium backdrop-blur-md sm:px-3.5 sm:text-[11px] ${
                   isNight
                     ? "border-white/25 bg-[#111116]/65 text-[#C5A36A]"
                     : "border-[#211F1A]/15 bg-[#FAF7F0]/80 text-[#8B6B35]"
@@ -456,14 +461,14 @@ export function StoryWorldScene() {
                 <span>Reamora AI Story Companion</span>
               </div>
 
-              <h2 className="font-serif text-3xl font-semibold leading-[1.08] sm:text-5xl">
+              <h2 className="font-serif text-2xl font-semibold leading-[1.08] sm:text-5xl">
                 YOUR CURIOSITY.
                 <br />
                 WITHOUT THE SPOILERS.
               </h2>
 
               <p
-                className={`max-w-lg text-sm leading-relaxed sm:text-base ${
+                className={`max-w-lg text-xs leading-relaxed sm:text-base ${
                   isNight ? "text-[#DDD6C8]" : "text-[#353129]"
                 }`}
               >
@@ -473,7 +478,7 @@ export function StoryWorldScene() {
 
               {/* Minimal, translucent conversational example */}
               <div
-                className={`max-w-md space-y-1.5 border-l-2 pl-4 text-xs sm:text-sm ${
+                className={`max-w-md space-y-1 border-l-2 pl-3 text-[11px] sm:space-y-1.5 sm:pl-4 sm:text-sm ${
                   isNight ? "border-[#C5A36A]" : "border-[#B18A50]"
                 }`}
               >
@@ -488,7 +493,7 @@ export function StoryWorldScene() {
 
               <Link
                 href={ROUTES.EXPLORE}
-                className={`inline-flex items-center gap-2 rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] transition-transform hover:-translate-y-0.5 ${
+                className={`inline-flex items-center gap-2 rounded-full px-4 py-2 text-[11px] font-semibold uppercase tracking-[0.12em] transition-transform hover:-translate-y-0.5 sm:px-5 sm:py-2.5 sm:text-xs ${
                   isNight
                     ? "bg-[#F5F0E6] text-[#111116] shadow-[0_8px_24px_rgba(0,0,0,0.45)]"
                     : "bg-[#211F1A] text-[#FAF7F0] shadow-[0_8px_24px_rgba(33,31,26,0.25)]"

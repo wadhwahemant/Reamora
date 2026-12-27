@@ -171,7 +171,7 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
       {/* SECTION 02 — ABOUT REAMORA */}
       <section
         id="about"
-        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg-secondary)] px-5 py-24 text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 lg:py-32"
+        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg-secondary)] px-4 py-16 text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 sm:py-24 lg:py-32"
       >
         <div className="mx-auto max-w-[1200px]">
           <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[1.15fr_0.85fr]">
@@ -245,7 +245,7 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
       {/* SECTION 03 — FEATURES (ACTUAL IMPLEMENTED CAPABILITIES) */}
       <section
         id="features"
-        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg)] px-5 py-24 text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 lg:py-28"
+        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg)] px-4 py-16 text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 sm:py-24 lg:py-28"
       >
         <div className="mx-auto max-w-[1200px]">
           <div className="flex flex-wrap items-end justify-between gap-6 border-b border-[var(--landing-border)] pb-10">
@@ -305,7 +305,7 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
       {/* SECTION 04 — EXPLORE THE LIBRARY */}
       <section
         id="library"
-        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg-secondary)] px-5 py-24 text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 lg:py-28"
+        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg-secondary)] px-4 py-16 text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 sm:py-24 lg:py-28"
       >
         <div className="mx-auto max-w-[1200px]">
           <div className="flex flex-wrap items-end justify-between gap-4">
@@ -327,7 +327,7 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
             </Link>
           </div>
 
-          <div className="mt-12 grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="mt-10 grid grid-cols-1 gap-4 min-[360px]:grid-cols-2 sm:mt-12 sm:grid-cols-3 sm:gap-5 lg:grid-cols-5">
             {TUNNEL_BOOKS.map((book) => {
               const matched = catalogueByTitle[book.title.toLowerCase()];
               const readHref = matched ? ROUTES.PLAYER(matched.id) : ROUTES.EXPLORE;
@@ -337,7 +337,7 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
               return (
                 <article
                   key={book.id}
-                  className="group flex flex-col justify-between rounded-xl border border-[var(--landing-border)] bg-[var(--landing-surface)] p-3.5 transition-all duration-200 hover:-translate-y-1 hover:border-[var(--landing-accent)]"
+                  className="group flex flex-col justify-between rounded-xl border border-[var(--landing-border)] bg-[var(--landing-surface)] p-3 transition-all duration-200 hover:-translate-y-1 hover:border-[var(--landing-accent)] sm:p-3.5"
                   style={{ boxShadow: "var(--landing-card-shadow)" }}
                 >
                   <div>
@@ -405,7 +405,7 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
       {/* SECTION 06 — HOW IT WORKS (4-STAGE EDITORIAL TIMELINE) */}
       <section
         id="how-it-works"
-        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg)] px-5 py-24 text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 lg:py-28"
+        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg)] px-4 py-16 text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 sm:py-24 lg:py-28"
       >
         <div className="mx-auto max-w-[1200px]">
           <div className="max-w-2xl space-y-3">
@@ -438,7 +438,7 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
       {/* SECTION 07 — DEVELOPER INTRODUCTION */}
       <section
         id="developers"
-        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg-secondary)] px-5 py-24 text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 lg:py-28"
+        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg-secondary)] px-4 py-16 text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 sm:py-24 lg:py-28"
       >
         <div className="mx-auto max-w-[1200px]">
           <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-[1fr_1.35fr]">
@@ -486,13 +486,13 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
       {/* SECTION 08 — FINAL CALL TO ACTION */}
       <section
         id="cta"
-        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg)] px-5 py-24 text-center text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 lg:py-32"
+        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg)] px-4 py-16 text-center text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 sm:py-24 lg:py-32"
       >
-        <div className="mx-auto max-w-2xl space-y-6">
+        <div className="mx-auto max-w-2xl space-y-5 sm:space-y-6">
           <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[var(--landing-accent)]">
             Reamora
           </p>
-          <h2 className="font-serif text-4xl font-semibold tracking-[-0.02em] text-[var(--landing-fg)] sm:text-6xl">
+          <h2 className="font-serif text-3xl font-semibold tracking-[-0.02em] text-[var(--landing-fg)] sm:text-5xl lg:text-6xl">
             THERE&apos;S ALWAYS ANOTHER STORY.
           </h2>
           <p className="mx-auto max-w-md text-base text-[var(--landing-fg-muted)]">

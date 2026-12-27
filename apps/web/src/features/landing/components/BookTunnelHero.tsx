@@ -11,7 +11,7 @@ import {
   type MotionValue,
 } from "motion/react";
 import Link from "next/link";
-import { useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
 import { ROUTES } from "@/constants";
 import { useAuthStore } from "@/stores";
 import { TUNNEL_BOOKS, type TunnelBookItem } from "../data/tunnel-books";
@@ -57,11 +57,20 @@ function buildTunnelSlots(): TunnelSlot[] {
   return slots;
 }
 
+function resolveTunnelScale(width: number): number {
+  if (width < 420) return 0.44;
+  if (width < 640) return 0.56;
+  if (width < 900) return 0.74;
+  if (width < 1180) return 0.88;
+  return 1;
+}
+
 interface TunnelBookCardProps {
   slot: TunnelSlot;
   travelZ: MotionValue<number>;
   mouseX: MotionValue<number>;
   mouseY: MotionValue<number>;
+  viewportScale: MotionValue<number>;
   resolvedBookId?: string;
 }
 
@@ -70,6 +79,7 @@ function TunnelBookCard({
   travelZ,
   mouseX,
   mouseY,
+  viewportScale,
   resolvedBookId,
 }: TunnelBookCardProps) {
   const [hovered, setHovered] = useState(false);
@@ -87,8 +97,14 @@ function TunnelBookCard({
     [0, 0.45, 0.96, 0.98, 0]
   );
 
-  const x = useTransform(mouseX, (mx) => slot.xOffset + mx * 24);
-  const y = useTransform(mouseY, (my) => slot.yOffset + my * 18);
+  const x = useTransform(
+    [mouseX, viewportScale],
+    ([mx, vs]: number[]) => slot.xOffset * vs + mx * 24 * vs
+  );
+  const y = useTransform(
+    [mouseY, viewportScale],
+    ([my, vs]: number[]) => slot.yOffset * vs + my * 18 * vs
+  );
 
   const targetHref = resolvedBookId ? ROUTES.PLAYER(resolvedBookId) : ROUTES.EXPLORE;
 
@@ -106,7 +122,7 @@ function TunnelBookCard({
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="pointer-events-auto absolute left-1/2 top-1/2 -ml-[74px] -mt-[110px] w-[148px] select-none sm:-ml-[86px] sm:-mt-[128px] sm:w-[172px]"
+      className="pointer-events-auto absolute left-1/2 top-1/2 -ml-[54px] -mt-[81px] w-[108px] select-none sm:-ml-[72px] sm:-mt-[108px] sm:w-[144px] lg:-ml-[86px] lg:-mt-[128px] lg:w-[172px]"
     >
       <Link
         href={targetHref}
@@ -190,6 +206,17 @@ export function BookTunnelHero({
   const rawMouseY = useMotionValue(0);
   const mouseX = useSpring(rawMouseX, { stiffness: 90, damping: 20 });
   const mouseY = useSpring(rawMouseY, { stiffness: 90, damping: 20 });
+  const viewportScale = useMotionValue(1);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const syncScale = () => {
+      viewportScale.set(resolveTunnelScale(window.innerWidth));
+    };
+    syncScale();
+    window.addEventListener("resize", syncScale, { passive: true });
+    return () => window.removeEventListener("resize", syncScale);
+  }, [viewportScale]);
 
   const handleMouseMove = (e: MouseEvent<HTMLElement>) => {
     if (prefersReducedMotion) return;
@@ -262,7 +289,7 @@ export function BookTunnelHero({
       ref={containerRef}
       onMouseMove={handleMouseMove}
       aria-label="Reamora Perspective Book Tunnel"
-      className="reamora-landing-section relative h-[300vh] w-full bg-[var(--landing-bg)] transition-colors duration-200"
+      className="reamora-landing-section relative h-[215vh] w-full bg-[var(--landing-bg)] transition-colors duration-200 sm:h-[260vh] lg:h-[300vh]"
     >
       <div className="sticky top-0 flex h-[100dvh] w-full items-center justify-center overflow-hidden">
         {/* Theme-aware radial environment glow */}
@@ -300,6 +327,7 @@ export function BookTunnelHero({
                 travelZ={travelZ}
                 mouseX={mouseX}
                 mouseY={mouseY}
+                viewportScale={viewportScale}
                 resolvedBookId={bookIdByTitle[slot.book.title.toLowerCase()]}
               />
             ))}
@@ -315,32 +343,32 @@ export function BookTunnelHero({
             scale: revealed ? 1 : 0.97,
           }}
           transition={{ duration: 0.78, delay: revealed ? 0.08 : 0, ease: [0.22, 1, 0.36, 1] }}
-          className="pointer-events-none relative z-20 mx-auto max-w-2xl px-6 text-center"
+          className="pointer-events-none relative z-20 mx-auto w-full max-w-2xl px-4 text-center sm:px-6"
         >
           <div
-            className="rounded-3xl px-6 py-8 sm:px-10 sm:py-10"
+            className="rounded-3xl px-4 py-6 sm:px-10 sm:py-10"
             style={{ backgroundImage: "var(--landing-vignette)" }}
           >
-            <p className="inline-flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.26em] text-[var(--landing-accent)] sm:text-xs">
-              <BookOpen className="h-3.5 w-3.5" />
+            <p className="inline-flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--landing-accent)] sm:gap-2 sm:text-xs sm:tracking-[0.26em]">
+              <BookOpen className="h-3.5 w-3.5 shrink-0" />
               <span>REAMORA — A NEW WAY TO EXPERIENCE BOOKS.</span>
             </p>
 
-            <h1 className="mt-4 font-serif text-4xl font-semibold leading-[1.06] tracking-[-0.015em] text-[var(--landing-fg)] sm:text-6xl lg:text-[64px]">
+            <h1 className="mt-3 font-serif text-[32px] font-semibold leading-[1.06] tracking-[-0.015em] text-[var(--landing-fg)] sm:mt-4 sm:text-6xl lg:text-[64px]">
               READ MORE.
               <br />
               REMEMBER MORE.
             </h1>
 
-            <p className="mx-auto mt-4 max-w-lg text-sm leading-relaxed text-[var(--landing-fg-muted)] sm:text-base">
+            <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-[var(--landing-fg-muted)] sm:mt-4 sm:text-base">
               Your books. Your stories. Your world — now brought to life through AI-powered
               reading and narration.
             </p>
 
-            <div className="pointer-events-auto mt-7 flex flex-wrap items-center justify-center gap-3.5">
+            <div className="pointer-events-auto mt-6 flex flex-wrap items-center justify-center gap-2.5 sm:mt-7 sm:gap-3.5">
               <Link
                 href={startReadingHref}
-                className="inline-flex items-center gap-2 rounded-full bg-[var(--landing-fg)] px-6 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--landing-bg)] transition-all hover:-translate-y-0.5 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)]"
+                className="inline-flex items-center gap-2 rounded-full bg-[var(--landing-fg)] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--landing-bg)] transition-all hover:-translate-y-0.5 hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)] sm:px-6 sm:py-3 sm:text-xs"
                 style={{ boxShadow: "var(--landing-card-shadow)" }}
               >
                 <span>Start Reading</span>
@@ -348,7 +376,7 @@ export function BookTunnelHero({
               </Link>
               <Link
                 href={ROUTES.EXPLORE}
-                className="inline-flex items-center gap-2 rounded-full border border-[var(--landing-border)] bg-[var(--landing-surface)] px-6 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--landing-fg)] transition-colors hover:border-[var(--landing-accent)] hover:text-[var(--landing-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)]"
+                className="inline-flex items-center gap-2 rounded-full border border-[var(--landing-border)] bg-[var(--landing-surface)] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--landing-fg)] transition-colors hover:border-[var(--landing-accent)] hover:text-[var(--landing-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)] sm:px-6 sm:py-3 sm:text-xs"
               >
                 <span>Explore Library</span>
               </Link>
@@ -358,7 +386,7 @@ export function BookTunnelHero({
                   e.preventDefault();
                   scrollToLandingSection("about", Boolean(prefersReducedMotion));
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium uppercase tracking-[0.12em] text-[var(--landing-fg-muted)] transition-colors hover:text-[var(--landing-fg)]"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-[11px] font-medium uppercase tracking-[0.12em] text-[var(--landing-fg-muted)] transition-colors hover:text-[var(--landing-fg)] sm:text-xs"
               >
                 <span>Discover Reamora</span>
               </a>

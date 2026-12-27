@@ -272,7 +272,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
   return (
     <footer
       aria-label="Audio player"
-      className="sticky bottom-0 z-30 border-t border-border/70 bg-card/88 px-4 py-2.5 backdrop-blur-md shadow-[0_-10px_30px_rgba(24,13,34,0.08)] sm:px-8 lg:px-10"
+      className="sticky bottom-0 z-30 border-t border-border/70 bg-card/88 px-3 py-2.5 backdrop-blur-md shadow-[0_-10px_30px_rgba(24,13,34,0.08)] sm:px-8 lg:px-10"
     >
       <audio
         ref={audioRef}
@@ -317,11 +317,11 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
         className="hidden"
       />
 
-      <div className="mx-auto flex max-w-[var(--reamora-layout-max-width)] flex-wrap items-center justify-between gap-3 sm:flex-nowrap sm:gap-5">
+      <div className="mx-auto flex max-w-[var(--reamora-layout-max-width)] flex-wrap items-center justify-between gap-2.5 sm:flex-nowrap sm:gap-5">
         {/* Book info links directly to Book Player */}
         <Link
           href={ROUTES.PLAYER(currentBook.id)}
-          className="flex min-w-0 items-center gap-3 hover:opacity-85 sm:w-[230px] sm:shrink-0"
+          className="flex min-w-0 max-w-[58vw] flex-1 items-center gap-2.5 hover:opacity-85 sm:w-[230px] sm:max-w-none sm:flex-initial sm:shrink-0 sm:gap-3"
         >
           <div className="h-11 w-8 shrink-0 overflow-hidden rounded-md border border-border/60 bg-muted">
             <BookCoverImage
@@ -416,7 +416,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
             {playbackSpeed.toFixed(playbackSpeed % 1 === 0 ? 1 : 2)}x
           </button>
 
-          <div className="hidden items-center gap-1.5 md:flex">
+          <div className="flex items-center gap-1 sm:gap-1.5">
             <button
               type="button"
               onClick={toggleMute}
@@ -443,17 +443,19 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
                   setVolume(next / 100);
                 }
               }}
-              className="h-1.5 w-20 cursor-pointer appearance-auto rounded-full bg-muted accent-primary"
+              className="hidden h-1.5 w-14 cursor-pointer appearance-auto rounded-full bg-muted accent-primary min-[390px]:block sm:w-20"
             />
           </div>
 
           <button
             type="button"
             onClick={onOpenUpload}
-            className="hidden items-center gap-2 rounded-full bg-primary px-4 py-2 text-[12.5px] font-medium text-primary-foreground transition-colors hover:bg-[var(--reamora-accent-hover)] sm:inline-flex"
+            aria-label="Upload a Book"
+            title="Upload a Book"
+            className="inline-flex h-8 items-center gap-2 rounded-full bg-primary px-2.5 py-1.5 text-[12.5px] font-medium text-primary-foreground transition-colors hover:bg-[var(--reamora-accent-hover)] sm:h-auto sm:px-4 sm:py-2"
           >
             <CloudUpload className="h-3.5 w-3.5" strokeWidth={1.8} />
-            <span>Upload a Book</span>
+            <span className="hidden sm:inline">Upload a Book</span>
           </button>
         </div>
       </div>

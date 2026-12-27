@@ -411,7 +411,7 @@ function HydratedBookPlayer({
 
       {/* Minimal Floating Header */}
       {!isFullscreenReading && (
-        <header className="relative z-20 mx-auto flex w-full max-w-[1280px] shrink-0 items-center justify-between px-4 py-2.5 sm:px-8">
+        <header className="relative z-20 mx-auto flex w-full max-w-[1280px] shrink-0 items-center justify-between gap-2 px-3 py-2 sm:px-8 sm:py-2.5">
           <div className="flex items-center">
             {segments.length > 0 ? (
               <button
@@ -420,7 +420,7 @@ function HydratedBookPlayer({
                 aria-expanded={chaptersOpen}
                 onClick={() => setChaptersOpen((open) => !open)}
                 className={cn(
-                  "inline-flex h-9 items-center gap-2 rounded-full border px-4 text-xs font-medium backdrop-blur-sm transition-colors",
+                  "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-sm transition-colors sm:h-9 sm:gap-2 sm:px-4",
                   headerPillClass
                 )}
               >
@@ -431,7 +431,7 @@ function HydratedBookPlayer({
               <Link
                 href={ROUTES.APP_HOME}
                 className={cn(
-                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3.5 text-xs font-medium backdrop-blur-sm transition-colors",
+                  "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-sm transition-colors sm:h-9 sm:px-3.5",
                   headerPillClass
                 )}
               >
@@ -443,7 +443,7 @@ function HydratedBookPlayer({
 
           <Link
             href={ROUTES.APP_HOME}
-            className="inline-flex items-center gap-2 font-serif text-lg font-medium tracking-wide transition-opacity hover:opacity-85"
+            className="inline-flex items-center gap-1.5 font-serif text-base font-medium tracking-wide transition-opacity hover:opacity-85 sm:gap-2 sm:text-lg"
           >
             <Sparkles
               className={cn(
@@ -533,8 +533,8 @@ function HydratedBookPlayer({
       <main
         className={
           isFullscreenReading
-            ? "relative z-10 flex min-h-0 w-full flex-1 flex-col items-center justify-center p-3 sm:p-4"
-            : "relative z-10 mx-auto flex min-h-0 w-full max-w-[1240px] flex-1 flex-col items-center justify-center px-3 pb-16 pt-1 sm:px-8 sm:pb-16"
+            ? "relative z-10 flex min-h-0 w-full flex-1 flex-col items-center justify-center p-2.5 sm:p-4"
+            : "relative z-10 mx-auto flex min-h-0 w-full max-w-[1240px] flex-1 flex-col items-center justify-center px-2.5 pb-24 pt-1 sm:px-8 sm:pb-16"
         }
       >
         {explanationCard && (
@@ -738,13 +738,13 @@ function HydratedBookPlayer({
 
       {/* Compact Bottom Floating Controls (Collapsed Player + AI Entry Points) */}
       {segments.length > 0 && !playerExpanded && !isFullscreenReading && (
-        <div className="fixed bottom-3 left-1/2 z-30 flex max-w-[96vw] -translate-x-1/2 flex-wrap items-center justify-center gap-2">
+        <div className="fixed bottom-2.5 left-1/2 z-30 flex w-[calc(100%-1rem)] max-w-[780px] -translate-x-1/2 flex-wrap items-center justify-center gap-1.5 sm:bottom-3 sm:w-auto sm:max-w-[96vw] sm:gap-2">
           <button
             type="button"
             onClick={() => setPlayerExpanded(true)}
             aria-label="Open audio player"
             aria-expanded={false}
-            className="inline-flex h-9 items-center gap-2 rounded-full border border-[#d8c7bc] bg-[#efe4db]/95 px-4 text-xs font-medium text-[#2b1f27] shadow-[0_8px_24px_rgba(14,7,20,0.35)] backdrop-blur-md transition-transform hover:scale-[1.03] hover:bg-[#f7efe8]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#d8c7bc] bg-[#efe4db]/95 px-3 text-[11px] font-medium text-[#2b1f27] shadow-[0_8px_24px_rgba(14,7,20,0.35)] backdrop-blur-md transition-transform hover:scale-[1.03] hover:bg-[#f7efe8] sm:h-9 sm:gap-2 sm:px-4 sm:text-xs"
           >
             <Headphones className="h-3.5 w-3.5 text-[#5b3f63]" />
             <span>{isPlaying ? "Playing" : isGenerating ? "Preparing..." : "Listen"}</span>
@@ -766,7 +766,7 @@ function HydratedBookPlayer({
             onClick={openAskNarrator}
             aria-label="Ask Your Narrator"
             title="Ask Your Narrator (Alt+A)"
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-[#c8b8d6]/40 bg-[#4b3556]/90 px-3.5 text-xs font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#5c4269]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#c8b8d6]/40 bg-[#4b3556]/90 px-3 text-[11px] font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#5c4269] sm:h-9 sm:px-3.5 sm:text-xs"
           >
             <MessageCircleQuestion className="h-3.5 w-3.5 text-[#e9d8f4]" />
             <span>Ask Narrator</span>
@@ -775,7 +775,7 @@ function HydratedBookPlayer({
           <button
             type="button"
             onClick={() => setCompanionOpen(true)}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#2d2136]/80 px-3.5 text-xs font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#3c2d48]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-[#2d2136]/80 px-3 text-[11px] font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#3c2d48] sm:h-9 sm:px-3.5 sm:text-xs"
           >
             <Sparkles className="h-3.5 w-3.5 text-[#e2cde8]" />
             <span>Story Companion</span>
@@ -785,7 +785,7 @@ function HydratedBookPlayer({
             type="button"
             disabled={isExplaining}
             onClick={() => void handleExplainPassage()}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#2d2136]/80 px-3.5 text-xs font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#3c2d48] disabled:opacity-60"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-[#2d2136]/80 px-3 text-[11px] font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#3c2d48] disabled:opacity-60 sm:h-9 sm:px-3.5 sm:text-xs"
           >
             {isExplaining ? (
               <Loader2 className="h-3.5 w-3.5 animate-spin text-[#e2cde8]" />
@@ -800,7 +800,7 @@ function HydratedBookPlayer({
             onClick={() => setVoiceMenuOpen((v) => !v)}
             aria-label="Open Interactive Voice Mode"
             aria-expanded={voiceMenuOpen}
-            className="inline-flex h-9 items-center gap-1.5 rounded-full border border-white/15 bg-[#2d2136]/80 px-3.5 text-xs font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#3c2d48]"
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-white/15 bg-[#2d2136]/80 px-3 text-[11px] font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#3c2d48] sm:h-9 sm:px-3.5 sm:text-xs"
           >
             <VoiceModeIcon size={14} />
             <span className="hidden sm:inline">Voice Mode</span>

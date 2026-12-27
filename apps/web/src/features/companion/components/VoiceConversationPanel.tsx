@@ -683,7 +683,7 @@ export function VoiceConversationPanel({
               )}
             </div>
 
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
               {plans.map((plan) => (
                 <div
                   key={plan.code}

@@ -86,7 +86,7 @@ export function AppShell({
           />
 
           <main
-            className={`mx-auto w-full max-w-[var(--reamora-layout-max-width)] flex-1 px-5 pt-2 sm:px-8 lg:px-12 ${
+            className={`mx-auto w-full max-w-[var(--reamora-layout-max-width)] flex-1 px-4 pt-2 sm:px-8 lg:px-12 ${
               showAudioPlayer ? "pb-24" : "pb-10"
             }`}
           >

@@ -97,9 +97,9 @@ export function LandingFooter() {
   const prefersReducedMotion = useReducedMotion();
 
   const content = (
-    <div className="mx-auto max-w-[1200px] px-5 pb-12 pt-16 sm:px-8 lg:pt-20">
+    <div className="mx-auto max-w-[1200px] px-4 pb-10 pt-12 sm:px-8 sm:pb-12 sm:pt-16 lg:pt-20">
       {/* Ornamental Book Colophon Divider */}
-      <div className="mb-14 flex items-center gap-4" aria-hidden="true">
+      <div className="mb-10 flex items-center gap-4 sm:mb-14" aria-hidden="true">
         <div className="h-px flex-1 bg-[var(--landing-border)]" />
         <span className="text-[var(--landing-accent)]">
           <ReamoraColophonEmblem />

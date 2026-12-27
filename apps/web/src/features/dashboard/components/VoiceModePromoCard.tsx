@@ -98,7 +98,7 @@ export function VoiceModePromoCard({
 
         {/* Right Plan Selector & Action */}
         <div className="flex flex-1 flex-col gap-3 lg:max-w-[490px]">
-          <div className="grid grid-cols-3 gap-2.5">
+          <div className="grid grid-cols-1 gap-2.5 min-[420px]:grid-cols-3">
             {plans.map((plan) => {
               const selected = plan.code === selectedPlanCode;
               return (

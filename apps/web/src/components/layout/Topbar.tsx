@@ -37,7 +37,7 @@ export function Topbar({
   userAvatarUrl,
 }: TopbarProps) {
   return (
-    <header className="relative z-20 flex h-14 w-full items-center gap-4 px-5 sm:px-8 lg:px-10">
+    <header className="relative z-20 flex h-14 w-full items-center gap-2 px-3.5 sm:gap-4 sm:px-8 lg:px-10">
       {/* Mobile / Tablet menu trigger */}
       <div className="lg:hidden">
         <Sheet open={mobileMenuOpen} onOpenChange={onMobileMenuOpenChange}>
@@ -70,8 +70,12 @@ export function Topbar({
       <div className="hidden flex-1 border-b border-border/60 sm:block" />
 
       {/* Right utility controls */}
-      <div className="ml-auto flex items-center gap-2.5 sm:gap-3">
-        <SearchBar value={searchQuery} onChange={onSearchChange} />
+      <div className="ml-auto flex min-w-0 flex-1 items-center justify-end gap-2 sm:flex-initial sm:gap-3">
+        <SearchBar
+          value={searchQuery}
+          onChange={onSearchChange}
+          className="min-w-0 max-w-[175px] flex-1 sm:max-w-[230px]"
+        />
 
         <button
           type="button"

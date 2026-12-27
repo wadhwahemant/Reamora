@@ -117,7 +117,7 @@ export function LandingNavigation() {
 
   return (
     <header className="fixed inset-x-0 top-0 z-40 border-b border-[var(--landing-border)] bg-[var(--landing-nav-bg)] backdrop-blur-md transition-colors duration-200">
-      <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-4 px-5 sm:px-8">
+      <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-3 px-4 sm:gap-4 sm:px-8">
         <a
           href="#home"
           onClick={(e) => handleAnchorClick(e, "home")}
@@ -199,7 +199,7 @@ export function LandingNavigation() {
       </div>
 
       {mobileOpen && (
-        <div className="border-t border-[var(--landing-border)] bg-[var(--landing-bg)] px-5 py-4 backdrop-blur-lg lg:hidden">
+        <div className="max-h-[calc(100dvh-4rem)] overflow-y-auto border-t border-[var(--landing-border)] bg-[var(--landing-bg)] px-4 py-4 backdrop-blur-lg sm:px-5 lg:hidden">
           <nav aria-label="Mobile landing navigation" className="grid grid-cols-2 gap-2 text-sm">
             {PRIMARY_NAV_ITEMS.map((item) => {
               const isActive = activeSection === item.id;

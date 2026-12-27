@@ -113,11 +113,11 @@ export function BookPlayerBar({
   return (
     <footer
       aria-label="Book Player Controls"
-      className="fixed bottom-3 left-1/2 z-40 w-[min(96%,1120px)] -translate-x-1/2 rounded-2xl border border-[#d8c7bc] bg-[#efe4db]/96 px-4 py-3 text-[#2b1f27] shadow-[0_18px_46px_rgba(14,7,20,0.48)] backdrop-blur-md transition-all duration-200 dark:border-[#4b3856] dark:bg-[#24182d]/95 dark:text-[#f7efe6] sm:px-6"
+      className="fixed bottom-2 left-1/2 z-40 w-[calc(100%-1rem)] -translate-x-1/2 rounded-2xl border border-[#d8c7bc] bg-[#efe4db]/96 px-3 py-2.5 text-[#2b1f27] shadow-[0_18px_46px_rgba(14,7,20,0.48)] backdrop-blur-md transition-all duration-200 dark:border-[#4b3856] dark:bg-[#24182d]/95 dark:text-[#f7efe6] sm:bottom-3 sm:w-[min(96%,1120px)] sm:px-6 sm:py-3"
     >
-      <div className="flex flex-col gap-2.5">
+      <div className="flex flex-col gap-2 sm:gap-2.5">
         {/* ROW 1 — Entire-Book Reading Progress (independent from audio segment seek) */}
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
           <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-[#3b2b36] dark:text-[#e2cde8]">
             {pageLabel}
           </span>
@@ -157,14 +157,14 @@ export function BookPlayerBar({
         </div>
 
         {/* ROW 2 — Speed, Volume, Audio Segment Seek, Playback Navigation & Narrator */}
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-3">
           {/* LEFT SECTION — Speed Dropdown & Volume Control */}
-          <div className="order-2 flex flex-wrap items-center gap-2.5 sm:order-1">
+          <div className="order-2 flex w-full flex-wrap items-center justify-between gap-2 sm:order-1 sm:w-auto sm:justify-start sm:gap-2.5">
             <DropdownMenu>
               <DropdownMenuTrigger
                 aria-label="Playback speed"
                 title={`Playback speed: ${playbackSpeed}x`}
-                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#d6c5ba] bg-[#f7efe8] px-3 text-[12px] font-medium tabular-nums text-[#2b1f27] transition-colors hover:bg-[#eadcd2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b3f63] dark:border-[#533e61] dark:bg-[#32223d] dark:text-[#f7efe6] dark:hover:bg-[#412d4f]"
+                className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#d6c5ba] bg-[#f7efe8] px-2.5 text-[11.5px] font-medium tabular-nums text-[#2b1f27] transition-colors hover:bg-[#eadcd2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b3f63] dark:border-[#533e61] dark:bg-[#32223d] dark:text-[#f7efe6] dark:hover:bg-[#412d4f] sm:px-3 sm:text-[12px]"
               >
                 <Gauge className="h-3.5 w-3.5 text-[#594654] dark:text-[#cbb9d4]" />
                 <span>{playbackSpeed}x</span>
@@ -190,9 +190,9 @@ export function BookPlayerBar({
               </DropdownMenuContent>
             </DropdownMenu>
 
-            <div className="h-4 w-px bg-[#d6c5ba] dark:bg-[#533e61]" aria-hidden="true" />
+            <div className="hidden h-4 w-px bg-[#d6c5ba] dark:bg-[#533e61] sm:block" aria-hidden="true" />
 
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1 sm:gap-1.5">
               <button
                 type="button"
                 onClick={onToggleMute}
@@ -220,14 +220,14 @@ export function BookPlayerBar({
                     onVolumeChange(next / 100);
                   }
                 }}
-                className="h-1.5 w-24 cursor-pointer appearance-auto rounded-full bg-[#d6c5ba] accent-[#5b3f63] dark:bg-[#533e61] dark:accent-[#d8b4fe]"
+                className="h-1.5 w-16 cursor-pointer appearance-auto rounded-full bg-[#d6c5ba] accent-[#5b3f63] dark:bg-[#533e61] dark:accent-[#d8b4fe] sm:w-24"
               />
               <span className="w-7 text-[11px] font-medium tabular-nums text-[#594654] dark:text-[#cbb9d4]">
                 {effectiveVolumePct}%
               </span>
             </div>
 
-            <div className="h-4 w-px bg-[#d6c5ba] dark:bg-[#533e61]" aria-hidden="true" />
+            <div className="hidden h-4 w-px bg-[#d6c5ba] dark:bg-[#533e61] sm:block" aria-hidden="true" />
 
             {/* Separate Audio Segment Progress & Seeking */}
             <div className="flex items-center gap-2">
@@ -250,13 +250,13 @@ export function BookPlayerBar({
                     onSeekAudio?.(next);
                   }
                 }}
-                className="w-24 sm:w-28"
+                className="w-20 sm:w-28"
               />
             </div>
           </div>
 
           {/* CENTRE SECTION — Playback Navigation */}
-          <div className="order-1 flex items-center justify-center gap-3 sm:order-2">
+          <div className="order-1 flex flex-1 items-center justify-center gap-2 sm:order-2 sm:flex-initial sm:gap-3">
             <button
               type="button"
               onClick={onPreviousSegment}

@@ -257,7 +257,7 @@ export function ProfileView() {
               Reading Sanctuary Summary
             </h2>
 
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-3">
               <div className="rounded-lg border border-border bg-background p-3.5">
                 <p className="font-serif text-2xl font-medium tabular-nums text-foreground">
                   {books.length}
