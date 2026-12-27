@@ -149,7 +149,7 @@ export function useBookNarration({
   const currentNarrator: NarratorProfile = getNarratorProfileById(narratorId);
   const activeSegment = segments[currentSegmentIndex] ?? null;
   const lastRemoteSyncAtRef = useRef<number>(0);
-  const prefetchingRef = useRef<Set<string>>(new Set());
+  const inFlightRequestsRef = useRef<Map<string, Promise<string | undefined>>>(new Map());
   const predictiveAbortRef = useRef<AbortController | null>(null);
   const progressIndex = useMemo(
     () => buildBookProgressIndex(segments, skippedSegmentIndices),
@@ -176,7 +176,7 @@ export function useBookNarration({
     (reason: string) => {
       predictiveAbortRef.current?.abort();
       predictiveAbortRef.current = null;
-      prefetchingRef.current.clear();
+      inFlightRequestsRef.current.clear();
       if (UUID_REGEX.test(bookId) && typeof services.library.cancelPredictiveNarration === "function") {
         void services.library.cancelPredictiveNarration(bookId, reason).catch(() => undefined);
       }
@@ -218,35 +218,58 @@ export function useBookNarration({
   );
 
   const prefetchSegmentAt = useCallback(
-    (index: number, targetNarrator: NarratorProfile) => {
+    (index: number, targetNarrator: NarratorProfile, signal?: AbortSignal) => {
       const seg = segments[index];
       if (!seg || !UUID_REGEX.test(bookId) || !UUID_REGEX.test(seg.id)) return;
       const cacheKey = buildAudioCacheKey(seg.id, targetNarrator, playbackSpeed);
-      if (audioCacheRef.current.has(cacheKey) || prefetchingRef.current.has(cacheKey)) {
+      if (audioCacheRef.current.has(cacheKey) || inFlightRequestsRef.current.has(cacheKey)) {
         return;
       }
-      prefetchingRef.current.add(cacheKey);
-      void services.library
-        .generateSegmentNarration(bookId, {
-          textSegmentId: seg.id,
-          narratorId: targetNarrator.dbId,
-          speed: playbackSpeed,
-          language: targetNarrator.languageCode,
-        })
+      const requestPromise = (
+        signal
+          ? services.library.generateSegmentNarration(
+              bookId,
+              {
+                textSegmentId: seg.id,
+                narratorId: targetNarrator.dbId,
+                speed: playbackSpeed,
+                language: targetNarrator.languageCode,
+              },
+              signal
+            )
+          : services.library.generateSegmentNarration(bookId, {
+              textSegmentId: seg.id,
+              narratorId: targetNarrator.dbId,
+              speed: playbackSpeed,
+              language: targetNarrator.languageCode,
+            })
+      )
         .then((res) => {
-          if (res.audioUrl) {
-            audioCacheRef.current.set(cacheKey, res.audioUrl);
+          if (signal?.aborted) return undefined;
+          const resolvedUrl = res.audioUrl ?? undefined;
+          if (resolvedUrl) {
+            audioCacheRef.current.set(cacheKey, resolvedUrl);
             if (typeof Audio !== "undefined") {
               const preloader = new Audio();
               preloader.preload = "auto";
-              preloader.src = res.audioUrl;
+              preloader.src = res.audioUrl ?? "";
             }
           }
+          const emotionMeta = res.emotion?.emotion
+            ? {
+                emotion: res.emotion.emotion,
+                intensity: res.emotion.intensity,
+                delivery: res.emotion.delivery,
+              }
+            : null;
+          emotionCacheRef.current.set(cacheKey, emotionMeta);
+          return resolvedUrl;
         })
         .catch(() => undefined)
         .finally(() => {
-          prefetchingRef.current.delete(cacheKey);
+          inFlightRequestsRef.current.delete(cacheKey);
         });
+      inFlightRequestsRef.current.set(cacheKey, requestPromise);
     },
     [bookId, segments, playbackSpeed, buildAudioCacheKey]
   );
@@ -254,7 +277,11 @@ export function useBookNarration({
   // Pre-warm the first playable segment immediately on book open so clicking Play starts without delay
   useEffect(() => {
     if (segments.length === 0) return;
-    prefetchSegmentAt(initialSegmentIndex, currentNarrator);
+    const controller = new AbortController();
+    prefetchSegmentAt(initialSegmentIndex, currentNarrator, controller.signal);
+    return () => {
+      controller.abort();
+    };
   }, [bookId, segments.length, initialSegmentIndex, currentNarrator, prefetchSegmentAt]);
 
   const persistPosition = useCallback(
@@ -350,34 +377,44 @@ export function useBookNarration({
       if (!audioUrl) {
         setIsGenerating(true);
         try {
-          if (UUID_REGEX.test(segment.id) && UUID_REGEX.test(bookId)) {
-            const generated = await services.library.generateSegmentNarration(
-              bookId,
-              {
-                textSegmentId: segment.id,
-                narratorId: targetNarrator.dbId,
-                speed: playbackSpeed,
-                language: targetNarrator.languageCode,
-              },
-              controller.signal
-            );
-            audioUrl = generated.audioUrl ?? undefined;
-            const emotionMeta = generated.emotion?.emotion
-              ? {
-                  emotion: generated.emotion.emotion,
-                  intensity: generated.emotion.intensity,
-                  delivery: generated.emotion.delivery,
-                }
-              : null;
-            emotionCacheRef.current.set(cacheKey, emotionMeta);
-            setActiveEmotion(emotionMeta);
-          } else {
-            const cleanedText = prepareTextForNarration(segment.text);
-            const preview = await services.narrators.generatePreview(targetNarrator.dbId, {
-              text: (cleanedText || segment.text).slice(0, 595),
-              languageCode: targetNarrator.languageCode,
-            });
-            audioUrl = preview.audioUrl;
+          const inFlight = inFlightRequestsRef.current.get(cacheKey);
+          if (inFlight) {
+            audioUrl = await inFlight;
+            if (emotionCacheRef.current.has(cacheKey)) {
+              setActiveEmotion(emotionCacheRef.current.get(cacheKey) ?? null);
+            }
+          }
+
+          if (!audioUrl) {
+            if (UUID_REGEX.test(segment.id) && UUID_REGEX.test(bookId)) {
+              const generated = await services.library.generateSegmentNarration(
+                bookId,
+                {
+                  textSegmentId: segment.id,
+                  narratorId: targetNarrator.dbId,
+                  speed: playbackSpeed,
+                  language: targetNarrator.languageCode,
+                },
+                controller.signal
+              );
+              audioUrl = generated.audioUrl ?? undefined;
+              const emotionMeta = generated.emotion?.emotion
+                ? {
+                    emotion: generated.emotion.emotion,
+                    intensity: generated.emotion.intensity,
+                    delivery: generated.emotion.delivery,
+                  }
+                : null;
+              emotionCacheRef.current.set(cacheKey, emotionMeta);
+              setActiveEmotion(emotionMeta);
+            } else {
+              const cleanedText = prepareTextForNarration(segment.text);
+              const preview = await services.narrators.generatePreview(targetNarrator.dbId, {
+                text: (cleanedText || segment.text).slice(0, 595),
+                languageCode: targetNarrator.languageCode,
+              });
+              audioUrl = preview.audioUrl;
+            }
           }
 
           if (!audioUrl) {
@@ -861,6 +898,7 @@ export function useBookNarration({
       : null;
     if (cacheKey) {
       audioCacheRef.current.delete(cacheKey);
+      inFlightRequestsRef.current.delete(cacheKey);
     }
     void playSegmentAt(currentSegmentIndex, currentNarrator, true, currentTime);
   }, [activeSegment, currentNarrator, playbackSpeed, currentSegmentIndex, currentTime, playSegmentAt]);

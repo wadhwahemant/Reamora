@@ -195,6 +195,7 @@ describe("Admin Identity, Dashboard & Public Catalogue (Frontend)", () => {
     });
 
     fireEvent.click(screen.getByLabelText("Add The Time Machine to My Library"));
+    fireEvent.click(await screen.findByRole("button", { name: /Save to My Library only/i }));
     await waitFor(() => {
       expect(addSpy).toHaveBeenCalledWith("cat-1");
     });
