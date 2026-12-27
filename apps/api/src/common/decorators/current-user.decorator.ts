@@ -10,10 +10,13 @@ export interface AuthenticatedUser {
   displayName: string;
   avatarUrl: string | null;
   role?: 'USER' | 'ADMIN';
+  emailVerified?: boolean;
+  authProvider?: string;
+  lastLoginAt?: string | null;
 }
 
 /**
- * Extracts the authenticated Supabase user attached by `SupabaseAuthGuard`.
+ * Extracts the authenticated user attached by the global authentication guard.
  */
 export const CurrentUser = createParamDecorator(
   (_data: unknown, ctx: ExecutionContext): AuthenticatedUser => {

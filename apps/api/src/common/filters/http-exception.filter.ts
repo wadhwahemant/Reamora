@@ -136,11 +136,11 @@ export class HttpExceptionFilter implements ExceptionFilter {
       }
     }
 
-    if (exception instanceof Error) {
-      this.logger.error(exception.message, exception.stack);
-    } else {
-      this.logger.error(exception);
-    }
+    const safeErrorMessage =
+      exception instanceof Error
+        ? `${exception.name}: ${exception.message}`
+        : 'Unhandled non-error exception';
+    this.logger.error(safeErrorMessage);
     res.status(HttpStatus.INTERNAL_SERVER_ERROR).json({
       success: false,
       error: {

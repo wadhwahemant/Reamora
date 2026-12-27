@@ -1081,10 +1081,6 @@ export type BookUpdatetagsInput = {
   push?: string | string[]
 }
 
-export type NullableDateTimeFieldUpdateOperationsInput = {
-  set?: Date | string | null
-}
-
 export type BookCreateNestedOneWithoutChaptersInput = {
   create?: Prisma.XOR<Prisma.BookCreateWithoutChaptersInput, Prisma.BookUncheckedCreateWithoutChaptersInput>
   connectOrCreate?: Prisma.BookCreateOrConnectWithoutChaptersInput

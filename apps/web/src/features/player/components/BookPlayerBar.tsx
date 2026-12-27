@@ -206,20 +206,25 @@ export function BookPlayerBar({
               >
                 {renderVolumeIcon()}
               </button>
-              <Slider
+              <input
+                type="range"
                 aria-label="Volume"
-                value={[effectiveVolumePct]}
+                title={`Volume: ${effectiveVolumePct}%`}
                 min={0}
                 max={100}
                 step={1}
-                onValueChange={(val) => {
-                  const next = Array.isArray(val) ? val[0] : val;
-                  if (typeof next === "number" && Number.isFinite(next)) {
+                value={effectiveVolumePct}
+                onChange={(e) => {
+                  const next = Number(e.target.value);
+                  if (Number.isFinite(next)) {
                     onVolumeChange(next / 100);
                   }
                 }}
-                className="w-20"
+                className="h-1.5 w-24 cursor-pointer appearance-auto rounded-full bg-[#d6c5ba] accent-[#5b3f63] dark:bg-[#533e61] dark:accent-[#d8b4fe]"
               />
+              <span className="w-7 text-[11px] font-medium tabular-nums text-[#594654] dark:text-[#cbb9d4]">
+                {effectiveVolumePct}%
+              </span>
             </div>
 
             <div className="h-4 w-px bg-[#d6c5ba] dark:bg-[#533e61]" aria-hidden="true" />

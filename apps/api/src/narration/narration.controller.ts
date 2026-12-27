@@ -160,7 +160,10 @@ export class NarrationController {
 
   @Get('narration/predictive/metrics')
   @ResponseMessage('Predictive narration metrics retrieved')
-  getPredictiveMetrics(): PredictiveMetricsSnapshot {
-    return this.predictiveNarrationService.getMetrics();
+  getPredictiveMetrics(
+    @CurrentUser() user: AuthenticatedUser,
+    @Param('bookId', { schema: narrationBookIdParamSchema }) bookId: string,
+  ): Promise<PredictiveMetricsSnapshot> {
+    return this.predictiveNarrationService.getMetricsForBook(user.id, bookId);
   }
 }

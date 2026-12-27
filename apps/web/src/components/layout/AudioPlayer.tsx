@@ -429,19 +429,21 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
                 <Volume2 className="h-4 w-4" />
               )}
             </button>
-            <Slider
+            <input
+              type="range"
               aria-label="Volume"
-              value={[isMuted || !Number.isFinite(volume) ? 0 : Math.round(volume * 100)]}
+              title={`Volume: ${isMuted || !Number.isFinite(volume) ? 0 : Math.round(volume * 100)}%`}
               min={0}
               max={100}
-              step={5}
-              onValueChange={(val) => {
-                const next = Array.isArray(val) ? val[0] : val;
-                if (typeof next === "number" && Number.isFinite(next)) {
+              step={1}
+              value={isMuted || !Number.isFinite(volume) ? 0 : Math.round(volume * 100)}
+              onChange={(e) => {
+                const next = Number(e.target.value);
+                if (Number.isFinite(next)) {
                   setVolume(next / 100);
                 }
               }}
-              className="w-16"
+              className="h-1.5 w-20 cursor-pointer appearance-auto rounded-full bg-muted accent-primary"
             />
           </div>
 

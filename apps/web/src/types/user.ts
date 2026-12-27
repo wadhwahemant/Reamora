@@ -14,6 +14,9 @@ export interface User {
   displayName: string;
   avatarUrl: string | null;
   role?: UserRole;
+  emailVerified?: boolean;
+  authProvider?: string;
+  lastLoginAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }

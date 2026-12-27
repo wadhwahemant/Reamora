@@ -1,3 +1,4 @@
+export * from "./use-auth";
 export * from "./use-companion";
 export * from "./use-library";
 export * from "./use-narrators";

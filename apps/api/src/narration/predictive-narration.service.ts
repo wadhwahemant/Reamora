@@ -81,6 +81,21 @@ export class PredictiveNarrationService {
     };
   }
 
+  async getMetricsForBook(
+    userId: string,
+    bookId: string,
+  ): Promise<PredictiveMetricsSnapshot> {
+    this.prisma.ensureConfigured();
+    const book = await this.prisma.book.findFirst({
+      where: { id: bookId, userId, isDeleted: false },
+      select: { id: true },
+    });
+    if (!book) {
+      throw new NotFoundException({ code: 'BOOK_NOT_FOUND', message: 'Book not found.' });
+    }
+    return this.getMetrics();
+  }
+
   /**
    * Cancels all in-flight predictive jobs for a given user + book and bumps its epoch
    * so any pending async continuations discard stale work.

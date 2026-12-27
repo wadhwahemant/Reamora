@@ -5,6 +5,7 @@ import { UserMenu } from "@/components/shared/UserMenu";
 import { services } from "@/services";
 import { useAuthStore, useSettingsStore } from "@/stores";
 import { LoginView } from "../auth/components/LoginView";
+import { OAuthCallbackView } from "../auth/components/OAuthCallbackView";
 import { SignupView } from "../auth/components/SignupView";
 import { AboutView } from "./components/AboutView";
 import { FeaturesView } from "./components/FeaturesView";
@@ -12,6 +13,7 @@ import { LandingView } from "./components/LandingView";
 
 const pushMock = vi.fn();
 const replaceMock = vi.fn();
+let mockSearchParams = new URLSearchParams();
 
 vi.mock("next/navigation", () => ({
   useRouter: () => ({
@@ -19,14 +21,20 @@ vi.mock("next/navigation", () => ({
     replace: replaceMock,
   }),
   usePathname: () => "/library",
-  useSearchParams: () => new URLSearchParams(),
+  useSearchParams: () => mockSearchParams,
 }));
 
 describe("Public & Auth routes", () => {
   beforeEach(() => {
+    vi.restoreAllMocks();
+    pushMock.mockReset();
+    replaceMock.mockReset();
+    mockSearchParams = new URLSearchParams();
     useAuthStore.setState({
       user: null,
+      status: "unauthenticated",
       isAuthenticated: false,
+      isSessionExpired: false,
       hasCheckedSession: true,
       isLoading: false,
     });
@@ -49,6 +57,22 @@ describe("Public & Auth routes", () => {
 
     render(<AboutView />);
     expect(screen.getByText(/A calm literary companion in the age of noise/i)).toBeInTheDocument();
+  });
+
+  it("renders branded Reamora login experience with logo, taglines, Continue with Google, and cancelled/expired error messages", () => {
+    mockSearchParams = new URLSearchParams("error=google_cancelled");
+    const { unmount } = render(<LoginView />);
+
+    expect(screen.getByText("Reamora")).toBeInTheDocument();
+    expect(screen.getByText("Your stories. Your world.")).toBeInTheDocument();
+    expect(screen.getByText("Continue your reading journey.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Continue with Google/i })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent(/Google sign-in was cancelled/i);
+    unmount();
+
+    mockSearchParams = new URLSearchParams("error=session_expired");
+    render(<LoginView />);
+    expect(screen.getByRole("alert")).toHaveTextContent(/session has expired/i);
   });
 
   it("validates LoginView and signs in via services.auth.login", async () => {
@@ -79,6 +103,39 @@ describe("Public & Auth routes", () => {
     });
   });
 
+  it("renders ownership-verification form when link_required=google", async () => {
+    mockSearchParams = new URLSearchParams("link_required=google&next=%2Flibrary");
+    vi.spyOn(services.auth, "getGoogleLinkContext").mockResolvedValue({
+      required: true,
+      provider: "google",
+      emailHint: "ar**@reamora.app",
+      expiresAt: "2026-12-26T23:00:00.000Z",
+    });
+    const linkSpy = vi.spyOn(services.auth, "linkGoogleAccount").mockResolvedValue({
+      id: "u-linked-1",
+      email: "aryan@reamora.app",
+      displayName: "Aryan",
+      avatarUrl: null,
+      createdAt: "2026-12-26T00:00:00.000Z",
+      updatedAt: "2026-12-26T00:00:00.000Z",
+    });
+    vi.spyOn(services.auth, "getCurrentUser").mockResolvedValue(null);
+
+    render(<LoginView />);
+
+    expect(await screen.findByText(/Verify account ownership/i)).toBeInTheDocument();
+    expect(await screen.findByText(/ar\*\*@reamora\.app/i)).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText("Existing account password"), {
+      target: { value: "my-secret-password" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: /Verify & Link Google/i }));
+
+    await waitFor(() => {
+      expect(linkSpy).toHaveBeenCalledWith("my-secret-password");
+    });
+  });
+
   it("validates SignupView and creates account via services.auth.signup", async () => {
     const signupSpy = vi.spyOn(services.auth, "signup").mockResolvedValue({
       id: "u-2",
@@ -88,6 +145,18 @@ describe("Public & Auth routes", () => {
       createdAt: "2026-12-26T00:00:00.000Z",
       updatedAt: "2026-12-26T00:00:00.000Z",
     });
+    vi.spyOn(services.auth, "getCurrentUser").mockResolvedValue({
+      id: "u-2",
+      email: "new@reamora.app",
+      displayName: "Meera",
+      avatarUrl: null,
+      createdAt: "2026-12-26T00:00:00.000Z",
+      updatedAt: "2026-12-26T00:00:00.000Z",
+    });
+    vi.spyOn(services.settings, "getPreferences").mockResolvedValue(null as never);
+    vi.spyOn(services.library, "listBooks").mockResolvedValue([]);
+    vi.spyOn(services.progress, "listRecentProgress").mockResolvedValue([]);
+    vi.spyOn(services.collections, "listCollections").mockResolvedValue([]);
 
     render(<SignupView />);
 
@@ -108,6 +177,61 @@ describe("Public & Auth routes", () => {
         email: "new@reamora.app",
         password: "password123",
       });
+    });
+    await waitFor(() => {
+      expect(replaceMock).toHaveBeenCalledWith("/onboarding");
+    });
+  });
+
+  it("redirects authenticated users away from LoginView and SignupView", () => {
+    useAuthStore.setState({
+      user: {
+        id: "u-auth-1",
+        email: "auth@reamora.app",
+        displayName: "Auth User",
+        avatarUrl: null,
+        createdAt: "",
+        updatedAt: "",
+      },
+      status: "authenticated",
+      isAuthenticated: true,
+      hasCheckedSession: true,
+      isLoading: false,
+    });
+
+    const { unmount } = render(<LoginView />);
+    expect(replaceMock).toHaveBeenCalledWith("/home");
+    unmount();
+
+    replaceMock.mockClear();
+    render(<SignupView />);
+    expect(replaceMock).toHaveBeenCalledWith("/home");
+  });
+
+  it("completes OAuthCallbackView and routes new users to onboarding", async () => {
+    mockSearchParams = new URLSearchParams("oauth=google&next=%2Flibrary");
+    const mockUser = {
+      id: "u-google-1",
+      email: "google@reamora.app",
+      displayName: "Google Reader",
+      avatarUrl: "https://lh3.googleusercontent.com/a/avatar",
+      createdAt: "",
+      updatedAt: "",
+    };
+    vi.spyOn(services.auth, "completeGoogleSession").mockResolvedValue({
+      user: mockUser,
+      isNewUser: true,
+    });
+    vi.spyOn(services.auth, "getCurrentUser").mockResolvedValue(mockUser);
+    vi.spyOn(services.settings, "getPreferences").mockResolvedValue(null as never);
+    vi.spyOn(services.library, "listBooks").mockResolvedValue([]);
+    vi.spyOn(services.progress, "listRecentProgress").mockResolvedValue([]);
+    vi.spyOn(services.collections, "listCollections").mockResolvedValue([]);
+
+    render(<OAuthCallbackView />);
+
+    await waitFor(() => {
+      expect(replaceMock).toHaveBeenCalledWith("/onboarding");
     });
   });
 
@@ -164,11 +288,13 @@ describe("Public & Auth routes", () => {
     expect(trigger.textContent || trigger.innerHTML).toContain("H");
   });
 
-  it("blocks protected content in AuthGuard while loading or unauthenticated and redirects to login", () => {
+  it("blocks protected content in AuthGuard while loading, unauthenticated, or session expired", () => {
     replaceMock.mockClear();
     useAuthStore.setState({
       user: null,
+      status: "loading",
       isAuthenticated: false,
+      isSessionExpired: false,
       hasCheckedSession: false,
       isLoading: true,
     });
@@ -183,7 +309,9 @@ describe("Public & Auth routes", () => {
 
     useAuthStore.setState({
       user: null,
+      status: "unauthenticated",
       isAuthenticated: false,
+      isSessionExpired: false,
       hasCheckedSession: true,
       isLoading: false,
     });
@@ -194,5 +322,21 @@ describe("Public & Auth routes", () => {
     );
     expect(screen.queryByText("Secret Library Content")).not.toBeInTheDocument();
     expect(replaceMock).toHaveBeenCalledWith("/login?next=%2Flibrary");
+
+    replaceMock.mockClear();
+    useAuthStore.setState({
+      user: null,
+      status: "expired",
+      isAuthenticated: false,
+      isSessionExpired: true,
+      hasCheckedSession: true,
+      isLoading: false,
+    });
+    rerender(
+      <AuthGuard>
+        <div>Secret Library Content</div>
+      </AuthGuard>
+    );
+    expect(replaceMock).toHaveBeenCalledWith("/login?next=%2Flibrary&error=session_expired");
   });
 });

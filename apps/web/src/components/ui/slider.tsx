@@ -45,7 +45,7 @@ function Slider({
 
   return (
     <SliderPrimitive.Root
-      className={cn("data-horizontal:w-full data-vertical:h-full", className)}
+      className={cn("block data-horizontal:w-full data-vertical:h-full", className)}
       data-slot="slider"
       defaultValue={safeDefaultValue}
       value={safeValue}

@@ -1,6 +1,5 @@
 import { apiFetch, getApiBaseUrl } from "@/lib/api/client";
 import { isDevPreviewSession } from "@/lib/dev-preview-session";
-import { getSupabaseAccessToken } from "@/lib/supabase/client";
 import { mockBooks, mockChapters, mockTextSegments } from "@/mocks";
 import type {
   Book,
@@ -340,13 +339,11 @@ export class LibraryRestService implements ILibraryService {
   }
 
   async fetchECollectionPdfUrl(fileName: string): Promise<string> {
-    const token = await getSupabaseAccessToken();
     const res = await fetch(
       `${getApiBaseUrl()}/e-collection/${encodeURIComponent(fileName)}/pdf`,
       {
         method: "GET",
         credentials: "include",
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
       }
     );
     if (!res.ok) {
