@@ -203,4 +203,59 @@ describe('NarrationService', () => {
       }),
     );
   });
+
+  it('re-links existing text segments to updated chapterIds during idempotent re-ingestion', async () => {
+    const ch1Id = '55555555-5555-4555-8555-555555555551';
+    const ch2Id = '55555555-5555-4555-8555-555555555552';
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const mockPrisma = {
+      ensureConfigured: vi.fn(),
+      book: {
+        findFirst: vi.fn().mockResolvedValue({ id: bookId, title: 'The War of the Worlds' }),
+      },
+      chapter: {
+        createMany: vi.fn().mockResolvedValue({ count: 1 }),
+        findMany: vi.fn().mockResolvedValue([
+          { id: ch1Id, chapterNumber: 1 },
+          { id: ch2Id, chapterNumber: 2 },
+        ]),
+      },
+      page: {
+        createMany: vi.fn().mockResolvedValue({ count: 0 }),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      textSegment: {
+        createMany: vi.fn().mockResolvedValue({ count: 0 }),
+        updateMany,
+        findMany: vi.fn().mockResolvedValue([
+          { id: segmentId, chapterId: ch2Id, text: 'Contents' },
+        ]),
+      },
+    };
+
+    const service = new NarrationService(
+      mockPrisma as never,
+      {} as never,
+      mockEmbeddings as never,
+      {} as never,
+      mockConfig,
+    );
+
+    await service.ingestBookSegments(userId, bookId, {
+      segments: [
+        { segmentIndex: 0, text: 'The War of the Worlds', chapterNumber: 1, chapterTitle: 'The War of the Worlds' },
+        { segmentIndex: 1, text: 'Contents', chapterNumber: 2, chapterTitle: 'Contents' },
+      ],
+      generateEmbeddings: false,
+    });
+
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        bookId,
+        segmentIndex: { in: [1] },
+        OR: [{ chapterId: null }, { chapterId: { not: ch2Id } }],
+      },
+      data: { chapterId: ch2Id },
+    });
+  });
 });

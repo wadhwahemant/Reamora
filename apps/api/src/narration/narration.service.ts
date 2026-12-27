@@ -501,6 +501,37 @@ export class NarrationService {
       });
     }
 
+    // 3b. Re-link existing segments to updated chapter IDs when re-processing an existing book.
+    // Preserves segment IDs (and existing audio/progress/embedding links) while fixing chapter boundaries.
+    if (
+      chapterIdByNumber.size > 0 &&
+      typeof this.prisma.textSegment.updateMany === 'function'
+    ) {
+      const indicesByChapterId = new Map<string, number[]>();
+      for (const seg of input.segments) {
+        if (!seg.chapterNumber) continue;
+        const targetChapterId = chapterIdByNumber.get(seg.chapterNumber);
+        if (!targetChapterId) continue;
+        const list = indicesByChapterId.get(targetChapterId);
+        if (list) {
+          list.push(seg.segmentIndex);
+        } else {
+          indicesByChapterId.set(targetChapterId, [seg.segmentIndex]);
+        }
+      }
+
+      for (const [targetChapterId, segmentIndices] of indicesByChapterId.entries()) {
+        await this.prisma.textSegment.updateMany({
+          where: {
+            bookId: book.id,
+            segmentIndex: { in: segmentIndices },
+            OR: [{ chapterId: null }, { chapterId: { not: targetChapterId } }],
+          },
+          data: { chapterId: targetChapterId },
+        });
+      }
+    }
+
     const savedRows = await this.prisma.textSegment.findMany({
       where: {
         bookId: book.id,
