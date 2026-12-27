@@ -1,12 +1,15 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthGuard } from "@/components/shared/auth-session-provider";
+import { ReamoraMagicScreen } from "@/components/shared/ReamoraMagicScreen";
+import { MagicTransitionProvider } from "@/components/shared/ReamoraMagicTransition";
 import { UserMenu } from "@/components/shared/UserMenu";
 import { services } from "@/services";
 import { useAuthStore, useSettingsStore } from "@/stores";
 import { LoginView } from "../auth/components/LoginView";
 import { OAuthCallbackView } from "../auth/components/OAuthCallbackView";
 import { SignupView } from "../auth/components/SignupView";
+import { CinematicLandingView, LandingMagicEntrance } from "../landing";
 import { AboutView } from "./components/AboutView";
 import { FeaturesView } from "./components/FeaturesView";
 import { LandingView } from "./components/LandingView";
@@ -57,6 +60,52 @@ describe("Public & Auth routes", () => {
 
     render(<AboutView />);
     expect(screen.getByText(/A calm literary companion in the age of noise/i)).toBeInTheDocument();
+  });
+
+  it("renders unified CinematicLandingView with all 9 sections and same-page anchor links", () => {
+    vi.spyOn(services.catalogue, "listPublicCatalogue").mockResolvedValue({
+      featured: [],
+      recent: [],
+      popular: [],
+      books: [],
+      genres: [],
+      total: 0,
+    });
+
+    if (typeof globalThis.IntersectionObserver === "undefined") {
+      globalThis.IntersectionObserver = class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      } as unknown as typeof IntersectionObserver;
+    }
+
+    const { container } = render(<CinematicLandingView />);
+
+    for (const sectionId of [
+      "home",
+      "about",
+      "features",
+      "library",
+      "story-world",
+      "how-it-works",
+      "developers",
+      "cta",
+      "contact",
+    ]) {
+      expect(container.querySelector(`#${sectionId}`)).not.toBeNull();
+    }
+
+    expect(screen.getByRole("heading", { name: /READING, REIMAGINED/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /THERE'S ALWAYS ANOTHER STORY/i })).toBeInTheDocument();
+    expect(screen.getByText("Hemant Wadhwa")).toBeInTheDocument();
+    expect(screen.getByText("Tathagat Aryan")).toBeInTheDocument();
+
+    const nav = screen.getByRole("navigation", { name: "Landing navigation" });
+    expect(nav.querySelector('a[href="#about"]')).not.toBeNull();
+    expect(nav.querySelector('a[href="#features"]')).not.toBeNull();
+    expect(nav.querySelector('a[href="/about"]')).toBeNull();
+    expect(nav.querySelector('a[href="/features"]')).toBeNull();
   });
 
   it("renders branded Reamora login experience with logo, taglines, Continue with Google, and cancelled/expired error messages", () => {
@@ -338,5 +387,31 @@ describe("Public & Auth routes", () => {
       </AuthGuard>
     );
     expect(replaceMock).toHaveBeenCalledWith("/login?next=%2Flibrary&error=session_expired");
+  });
+
+  it("renders theme-matched ReamoraMagicScreen and LandingMagicEntrance cleanly", () => {
+    const { unmount } = render(
+      <ReamoraMagicScreen
+        message="Opening your sanctuary..."
+        submessage="Every page holds a world."
+      />
+    );
+
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Opening your sanctuary...");
+    expect(status).toHaveTextContent("Every page holds a world.");
+    expect(status.getAttribute("style")).toContain("--reamora-magic-bg");
+    unmount();
+
+    const onRevealStart = vi.fn();
+    render(
+      <MagicTransitionProvider>
+        <LandingMagicEntrance onRevealStart={onRevealStart} />
+      </MagicTransitionProvider>
+    );
+
+    expect(screen.getAllByText(/Every page holds a world/i).length).toBeGreaterThan(0);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onRevealStart).toHaveBeenCalledTimes(1);
   });
 });

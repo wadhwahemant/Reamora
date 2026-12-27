@@ -99,7 +99,7 @@ export const useSettingsStore = create<SettingsStoreState>()(
       isMuted: false,
       lastNonZeroVolume: 0.7,
       autoContinue: true,
-      theme: "light",
+      theme: "dark",
       hasCompletedOnboarding: false,
       readerAppearance: DEFAULT_READER_APPEARANCE,
       readerAppearanceByUser: {},
@@ -244,6 +244,14 @@ export const useSettingsStore = create<SettingsStoreState>()(
     }),
     {
       name: "reamora-settings-v1",
+      version: 2,
+      migrate: (persistedState: unknown, version: number) => {
+        const state = (persistedState ?? {}) as Partial<SettingsStoreState>;
+        if (version < 2 && (!state.theme || state.theme === "system")) {
+          return { ...state, theme: "dark" as ThemeMode };
+        }
+        return state;
+      },
       onRehydrateStorage: () => (state) => {
         if (state) {
           applyThemeToDom(state.theme);

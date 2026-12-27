@@ -21,6 +21,6 @@ export const mockUserPreferences: UserPreferences = {
   companionVoiceEnabled: false,
   spoilerMode: "STRICT",
   language: "en",
-  theme: "system",
+  theme: "dark",
   updatedAt: "2026-12-20T14:30:00.000Z",
 };

@@ -7,6 +7,17 @@ describe("useSettingsStore persistence", () => {
     window.localStorage.clear();
   });
 
+  it("defaults theme to dark and migrates pre-v2 system default to dark", async () => {
+    expect(useSettingsStore.getState().theme).toBe("dark");
+
+    window.localStorage.setItem(
+      "reamora-settings-v1",
+      JSON.stringify({ state: { theme: "system" }, version: 0 })
+    );
+    await useSettingsStore.persist.rehydrate();
+    expect(useSettingsStore.getState().theme).toBe("dark");
+  });
+
   it("persists updated settings into localStorage across store updates and rehydration", async () => {
     const store = useSettingsStore.getState();
     store.setLanguage("hi-IN");

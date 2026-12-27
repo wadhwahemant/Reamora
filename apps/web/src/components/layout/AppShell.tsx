@@ -1,12 +1,22 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { AuthGuard } from "@/components/shared/auth-session-provider";
 import { UploadDialog } from "@/features/dashboard/components/UploadDialog";
 import { useAuthStore, useLibraryStore, useSettingsStore } from "@/stores";
 import { AudioPlayer } from "./AudioPlayer";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+
+const emptySubscribe = () => () => {};
+
+function useIsClient(): boolean {
+  return useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false
+  );
+}
 
 interface AppShellProps {
   children: ReactNode;
@@ -21,6 +31,7 @@ export function AppShell({
   onSearchChange,
   showAudioPlayer = true,
 }: AppShellProps) {
+  const isClient = useIsClient();
   const [localSearch, setLocalSearch] = useState("");
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -35,7 +46,9 @@ export function AppShell({
   const effectiveSearch = onSearchChange ? searchQuery : localSearch;
   const handleSearch = onSearchChange ?? setLocalSearch;
 
-  const isDark = theme === "dark";
+  const prefersDark =
+    isClient && (window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false);
+  const isDark = isClient && (theme === "dark" || (theme === "system" && prefersDark));
 
   const handleToggleTheme = () => {
     setTheme(isDark ? "light" : "dark");

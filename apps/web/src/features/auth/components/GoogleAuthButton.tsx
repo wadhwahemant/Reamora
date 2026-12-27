@@ -2,6 +2,7 @@
 
 import { Loader2 } from "lucide-react";
 import { useState } from "react";
+import { useMagicTransition } from "@/components/shared/ReamoraMagicTransition";
 import { Button } from "@/components/ui/button";
 import { ROUTES } from "@/constants";
 import { cn } from "@/lib/utils";
@@ -25,6 +26,7 @@ export function GoogleAuthButton({
   onNavigate,
 }: GoogleAuthButtonProps) {
   const [isRedirecting, setIsRedirecting] = useState(false);
+  const { startRedirectMagic } = useMagicTransition();
 
   const handleClick = () => {
     if (isRedirecting || disabled) return;
@@ -34,6 +36,7 @@ export function GoogleAuthButton({
       onNavigate(authUrl);
       return;
     }
+    startRedirectMagic("Connecting to Google...");
     window.location.assign(authUrl);
   };
 

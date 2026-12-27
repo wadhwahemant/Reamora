@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { ReamoraMagicScreen } from "@/components/shared/ReamoraMagicScreen";
 import { OAuthCallbackView } from "@/features/auth";
 
 export const metadata: Metadata = {
@@ -9,7 +10,14 @@ export const metadata: Metadata = {
 
 export default function AuthCallbackPage() {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+    <Suspense
+      fallback={
+        <ReamoraMagicScreen
+          message="Completing your sign-in..."
+          submessage="Synchronizing your private library and theme."
+        />
+      }
+    >
       <OAuthCallbackView />
     </Suspense>
   );

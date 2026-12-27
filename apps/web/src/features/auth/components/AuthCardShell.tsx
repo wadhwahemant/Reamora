@@ -1,5 +1,6 @@
 "use client";
 
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/shared/Logo";
@@ -32,7 +33,13 @@ export function AuthCardShell({
       }}
     >
       <header className="relative z-10 mx-auto flex w-full max-w-[1040px] items-center justify-between">
-        <Logo compact href={ROUTES.HOME_PUBLIC} />
+        <Link
+          href={ROUTES.HOME_PUBLIC}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
+        >
+          <ArrowLeft className="h-3.5 w-3.5" />
+          <span>Back to Reamora</span>
+        </Link>
         <div className="flex items-center gap-4 text-xs font-medium text-muted-foreground sm:gap-5">
           <Link href={ROUTES.FEATURES} className="transition-colors hover:text-foreground">
             Features

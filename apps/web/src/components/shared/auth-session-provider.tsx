@@ -1,8 +1,8 @@
 "use client";
 
-import { Loader2 } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useEffect, useMemo, type ReactNode } from "react";
+import { ReamoraMagicScreen } from "@/components/shared/ReamoraMagicScreen";
 import { ROUTES } from "@/constants";
 import { migrateLocalCollectionsIfNeeded } from "@/features/library/utils/local-collections-migration";
 import { clearCsrfToken } from "@/lib/api/client";
@@ -118,7 +118,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     clearCsrfToken();
     useAuthStore.getState().clearAuth();
     useLibraryStore.getState().resetLibrary();
-    useSettingsStore.getState().setTheme("light");
+    useSettingsStore.getState().setTheme("dark");
     notifyAuthBroadcast("signed_out");
   }, []);
 
@@ -232,10 +232,10 @@ export function AuthGuard({ children }: { children: ReactNode }) {
 
   if (!hasCheckedSession || !isAuthenticated) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
-        <p className="text-sm">Verifying your reading session...</p>
-      </div>
+      <ReamoraMagicScreen
+        message="Verifying your reading session..."
+        submessage="Opening your private Reamora sanctuary."
+      />
     );
   }
 
@@ -262,10 +262,10 @@ export function GuestOnlyRoute({
 
   if (!hasCheckedSession || isAuthenticated) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
-        <p className="text-sm">Preparing Reamora...</p>
-      </div>
+      <ReamoraMagicScreen
+        message="Preparing Reamora..."
+        submessage="Every page holds a world."
+      />
     );
   }
 

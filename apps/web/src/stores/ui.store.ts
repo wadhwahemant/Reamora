@@ -15,7 +15,7 @@ interface UIState {
 export const useUIStore = create<UIState>((set) => ({
   isSidebarCollapsed: false,
   isCompanionOpen: false,
-  theme: "system",
+  theme: "dark",
   setSidebarCollapsed: (isSidebarCollapsed) => set({ isSidebarCollapsed }),
   toggleSidebar: () => set((state) => ({ isSidebarCollapsed: !state.isSidebarCollapsed })),
   setCompanionOpen: (isCompanionOpen) => set({ isCompanionOpen }),

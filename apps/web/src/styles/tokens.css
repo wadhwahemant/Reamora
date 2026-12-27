@@ -22,6 +22,16 @@
   --reamora-layout-max-width: 1280px;
   --reamora-reader-max-width: 68ch;
   --reamora-sidebar-width: 218px;
+
+  /* Website-theme-matched magical transition & entrance tokens (Light — Literary Ivory) */
+  --reamora-magic-bg: #faf7f0;
+  --reamora-magic-bg-soft: #f0e9dd;
+  --reamora-magic-surface: #fdfbf6;
+  --reamora-magic-fg: #211f1a;
+  --reamora-magic-muted: #777269;
+  --reamora-magic-accent: #b18a50;
+  --reamora-magic-glow: rgba(177, 138, 80, 0.22);
+  --reamora-magic-border: rgba(33, 31, 26, 0.13);
 }
 
 .dark {
@@ -36,4 +46,14 @@
   --reamora-text-primary: #f6eef3;
   --reamora-text-secondary: #b4a5bd;
   --reamora-border: #382a43;
+
+  /* Website-theme-matched magical transition & entrance tokens (Dark — Midnight Library) */
+  --reamora-magic-bg: #111116;
+  --reamora-magic-bg-soft: #191920;
+  --reamora-magic-surface: #22222b;
+  --reamora-magic-fg: #f5f0e6;
+  --reamora-magic-muted: #aaa6a0;
+  --reamora-magic-accent: #c5a36a;
+  --reamora-magic-glow: rgba(197, 163, 106, 0.26);
+  --reamora-magic-border: rgba(245, 240, 230, 0.14);
 }

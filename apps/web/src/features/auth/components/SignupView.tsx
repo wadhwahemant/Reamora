@@ -12,6 +12,7 @@ import {
   hydrateAuthenticatedSession,
   notifyAuthBroadcast,
 } from "@/components/shared/auth-session-provider";
+import { ReamoraMagicScreen } from "@/components/shared/ReamoraMagicScreen";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ROUTES } from "@/constants";
@@ -80,10 +81,10 @@ export function SignupView() {
 
   if (hasCheckedSession && isAuthenticated) {
     return (
-      <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-background text-muted-foreground">
-        <Loader2 className="h-5 w-5 animate-spin text-primary" />
-        <p className="text-sm">Opening your library...</p>
-      </div>
+      <ReamoraMagicScreen
+        message="Opening your library..."
+        submessage="Restoring your reading position."
+      />
     );
   }
 

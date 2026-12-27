@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Loader2 } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -9,6 +9,7 @@ import {
   hydrateAuthenticatedSession,
   notifyAuthBroadcast,
 } from "@/components/shared/auth-session-provider";
+import { ReamoraMagicScreen } from "@/components/shared/ReamoraMagicScreen";
 import { ROUTES } from "@/constants";
 import { services } from "@/services";
 import { AuthCardShell } from "./AuthCardShell";
@@ -122,12 +123,11 @@ export function OAuthCallbackView() {
           </Link>
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center gap-3 py-6 text-center">
-          <Loader2 className="h-6 w-6 animate-spin text-primary" />
-          <p className="text-xs text-muted-foreground">
-            Synchronizing your Google profile and reading progress...
-          </p>
-        </div>
+        <ReamoraMagicScreen
+          compact
+          message="Synchronizing your Google profile..."
+          submessage="Restoring your reading progress and preferences."
+        />
       )}
     </AuthCardShell>
   );
