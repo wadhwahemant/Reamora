@@ -9,16 +9,35 @@ import { ROUTES } from "@/constants";
 import { cn } from "@/lib/utils";
 import { useAuthStore } from "@/stores";
 
-const HEADER_NAV = [
-  { label: "Home", href: ROUTES.HOME_PUBLIC },
-  { label: "Explore", href: ROUTES.EXPLORE },
-  { label: "Features", href: ROUTES.FEATURES },
-  { label: "About", href: ROUTES.ABOUT },
-];
+const LANDING_NAV_ITEMS = [
+  { label: "Home", href: ROUTES.HOME_PUBLIC, sectionId: null },
+  { label: "Explore", href: "/#explore", sectionId: "explore" },
+  { label: "Features", href: "/#features", sectionId: "features" },
+  { label: "About", href: "/#about", sectionId: "about" },
+] as const;
 
 export function PublicHeader() {
   const pathname = usePathname();
   const { isAuthenticated, hasCheckedSession } = useAuthStore();
+
+  const handleSectionLinkClick = (
+    e: React.MouseEvent<HTMLAnchorElement>,
+    href: string,
+    sectionId: string | null
+  ) => {
+    if (pathname !== ROUTES.HOME_PUBLIC) return;
+    e.preventDefault();
+    if (!sectionId) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      window.history.replaceState(null, "", ROUTES.HOME_PUBLIC);
+      return;
+    }
+    const target = document.getElementById(sectionId);
+    if (target) {
+      target.scrollIntoView({ behavior: "smooth", block: "start" });
+      window.history.replaceState(null, "", href);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur-md">
@@ -29,12 +48,13 @@ export function PublicHeader() {
           aria-label="Public navigation"
           className="hidden items-center gap-1 rounded-full border border-border/70 bg-card/85 p-1 shadow-sm md:flex"
         >
-          {HEADER_NAV.map((item) => {
-            const isActive = pathname === item.href;
+          {LANDING_NAV_ITEMS.map((item) => {
+            const isActive = item.sectionId === null && pathname === item.href;
             return (
               <Link
-                key={item.href}
+                key={item.label}
                 href={item.href}
+                onClick={(e) => handleSectionLinkClick(e, item.href, item.sectionId)}
                 className={cn(
                   "rounded-full px-4 py-1.5 text-sm font-medium transition-colors",
                   isActive
@@ -51,31 +71,33 @@ export function PublicHeader() {
         <div className="flex items-center gap-2.5 sm:gap-3">
           <ThemeToggle />
 
-          {hasCheckedSession && isAuthenticated ? (
-            <Link
-              href={ROUTES.APP_HOME}
-              className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-[var(--reamora-accent-hover)]"
-            >
-              <span>Open Library</span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-          ) : (
-            <>
+          <div className="flex h-9 min-w-[176px] items-center justify-end gap-2.5 sm:gap-3">
+            {!hasCheckedSession ? null : isAuthenticated ? (
               <Link
-                href={ROUTES.LOGIN}
-                className="rounded-full px-4 py-1.5 text-sm font-medium text-foreground/85 transition-colors hover:bg-muted hover:text-foreground"
-              >
-                Sign in
-              </Link>
-              <Link
-                href={ROUTES.SIGNUP}
+                href={ROUTES.APP_HOME}
                 className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-[var(--reamora-accent-hover)]"
               >
-                <span>Get started</span>
-                <ArrowRight className="h-3.5 w-3.5" />
+                <span>Open Library</span>
+                <ArrowRight className="h-4 w-4" />
               </Link>
-            </>
-          )}
+            ) : (
+              <>
+                <Link
+                  href={ROUTES.LOGIN}
+                  className="rounded-full px-4 py-1.5 text-sm font-medium text-foreground/85 transition-colors hover:bg-muted hover:text-foreground"
+                >
+                  Sign in
+                </Link>
+                <Link
+                  href={ROUTES.SIGNUP}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2 text-sm font-medium text-primary-foreground shadow-sm transition-colors hover:bg-[var(--reamora-accent-hover)]"
+                >
+                  <span>Get started</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </header>
@@ -83,6 +105,9 @@ export function PublicHeader() {
 }
 
 export function PublicFooter() {
+  const { isAuthenticated, hasCheckedSession } = useAuthStore();
+  const showAuthenticatedNav = hasCheckedSession && isAuthenticated;
+
   return (
     <footer className="border-t border-border/70 bg-card/50 backdrop-blur-sm">
       <div className="mx-auto max-w-[1200px] px-5 py-12 sm:px-8 lg:py-14">
@@ -105,23 +130,30 @@ export function PublicFooter() {
             </h3>
             <ul className="space-y-2.5 text-sm text-muted-foreground">
               <li>
-                <Link href={ROUTES.FEATURES} className="transition-colors hover:text-primary">
+                <Link href="/#explore" className="transition-colors hover:text-primary">
+                  Explore
+                </Link>
+              </li>
+              <li>
+                <Link href="/#features" className="transition-colors hover:text-primary">
                   Features
                 </Link>
               </li>
               <li>
-                <Link href={ROUTES.EXPLORE} className="transition-colors hover:text-primary">
-                  Explore Books
+                <Link href="/#about" className="transition-colors hover:text-primary">
+                  About
                 </Link>
               </li>
               <li>
-                <Link href={ROUTES.NARRATORS} className="transition-colors hover:text-primary">
-                  Explore Narrators
-                </Link>
-              </li>
-              <li>
-                <Link href={ROUTES.LIBRARY} className="transition-colors hover:text-primary">
-                  My Library
+                <Link
+                  href={
+                    showAuthenticatedNav
+                      ? ROUTES.APP_HOME
+                      : `${ROUTES.LOGIN}?next=${encodeURIComponent(ROUTES.APP_HOME)}`
+                  }
+                  className="transition-colors hover:text-primary"
+                >
+                  Open Library
                 </Link>
               </li>
             </ul>
@@ -195,10 +227,13 @@ export function PublicFooter() {
           <p>&copy; {new Date().getFullYear()} Reamora. All rights reserved.</p>
           <div className="flex flex-wrap items-center gap-5">
             <Link href={ROUTES.ABOUT} className="transition-colors hover:text-foreground">
-              Privacy &amp; Ownership
+              Privacy
+            </Link>
+            <Link href={ROUTES.ABOUT} className="transition-colors hover:text-foreground">
+              Terms
             </Link>
             <Link href={ROUTES.FEATURES} className="transition-colors hover:text-foreground">
-              AI Architecture
+              Support
             </Link>
             <a
               href="https://github.com/wadhwahemant/Reamora"
@@ -206,7 +241,7 @@ export function PublicFooter() {
               rel="noreferrer"
               className="transition-colors hover:text-foreground"
             >
-              Open Source
+              GitHub
             </a>
           </div>
         </div>

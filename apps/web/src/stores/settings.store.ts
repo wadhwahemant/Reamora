@@ -18,11 +18,34 @@ import type {
   UserPreferences,
 } from "@/types";
 
-function applyThemeToDom(theme: ThemeMode): void {
-  if (typeof document === "undefined") return;
+let themeTransitionTimer: ReturnType<typeof setTimeout> | null = null;
+
+export function resolveEffectiveTheme(theme: ThemeMode): "light" | "dark" {
+  if (theme === "dark") return "dark";
+  if (theme === "light") return "light";
+  if (typeof window === "undefined") return "light";
   const prefersDark = window.matchMedia?.("(prefers-color-scheme: dark)").matches ?? false;
-  const shouldBeDark = theme === "dark" || (theme === "system" && prefersDark);
-  document.documentElement.classList.toggle("dark", shouldBeDark);
+  return prefersDark ? "dark" : "light";
+}
+
+export function applyThemeToDom(theme: ThemeMode, animate = false): void {
+  if (typeof document === "undefined") return;
+  const root = document.documentElement;
+  const effective = resolveEffectiveTheme(theme);
+
+  if (animate) {
+    root.classList.add("theme-transitioning");
+    if (themeTransitionTimer) {
+      clearTimeout(themeTransitionTimer);
+    }
+    themeTransitionTimer = setTimeout(() => {
+      root.classList.remove("theme-transitioning");
+      themeTransitionTimer = null;
+    }, 260);
+  }
+
+  root.classList.toggle("dark", effective === "dark");
+  root.style.colorScheme = effective;
 }
 
 interface SettingsStoreState {
@@ -42,6 +65,7 @@ interface SettingsStoreState {
   lastNonZeroVolume: number;
   autoContinue: boolean;
   theme: ThemeMode;
+  hasExplicitTheme: boolean;
   hasCompletedOnboarding: boolean;
   readerAppearance: ReaderAppearanceSettings;
   readerAppearanceByUser: Record<string, ReaderAppearanceSettings>;
@@ -100,6 +124,7 @@ export const useSettingsStore = create<SettingsStoreState>()(
       lastNonZeroVolume: 0.7,
       autoContinue: true,
       theme: "light",
+      hasExplicitTheme: false,
       hasCompletedOnboarding: false,
       readerAppearance: DEFAULT_READER_APPEARANCE,
       readerAppearanceByUser: {},
@@ -140,8 +165,8 @@ export const useSettingsStore = create<SettingsStoreState>()(
         }),
       setAutoContinue: (autoContinue) => set({ autoContinue }),
       setTheme: (theme) => {
-        applyThemeToDom(theme);
-        set({ theme });
+        applyThemeToDom(theme, true);
+        set({ theme, hasExplicitTheme: true });
       },
       setHasCompletedOnboarding: (hasCompletedOnboarding) =>
         set({ hasCompletedOnboarding }),
@@ -219,8 +244,9 @@ export const useSettingsStore = create<SettingsStoreState>()(
         set({ contentFilterPreferences: DEFAULT_CONTENT_FILTER_PREFERENCES }),
       hydrateFromServer: ({ prefs, displayName, email }) =>
         set((state) => {
-          const nextTheme = prefs?.theme ?? state.theme;
-          applyThemeToDom(nextTheme);
+          const nextTheme =
+            state.hasExplicitTheme || !prefs?.theme ? state.theme : prefs.theme;
+          applyThemeToDom(nextTheme, false);
           return {
             ...(displayName ? { displayName } : {}),
             ...(email ? { email } : {}),
@@ -236,7 +262,7 @@ export const useSettingsStore = create<SettingsStoreState>()(
                   narratorChattiness: prefs.narratorChattiness ?? state.narratorChattiness,
                   spoilerMode: prefs.spoilerMode,
                   narrationSpeed: prefs.narrationSpeed,
-                  theme: prefs.theme,
+                  theme: nextTheme,
                 }
               : {}),
           };

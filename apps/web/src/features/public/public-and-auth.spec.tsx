@@ -10,6 +10,7 @@ import { SignupView } from "../auth/components/SignupView";
 import { AboutView } from "./components/AboutView";
 import { FeaturesView } from "./components/FeaturesView";
 import { LandingView } from "./components/LandingView";
+import { PublicHeader } from "./components/PublicChrome";
 
 const pushMock = vi.fn();
 const replaceMock = vi.fn();
@@ -43,12 +44,21 @@ describe("Public & Auth routes", () => {
   it("renders public Landing, Features, and About views cleanly", () => {
     const { unmount } = render(<LandingView />);
     expect(
-      screen.getByRole("heading", { level: 1, name: /Every book/i })
+      screen.getByRole("heading", { level: 1, name: /Reamora/i })
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Start Reading Free/i })).toHaveAttribute(
+    expect(screen.getByText(/Read More,/i)).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: /Open Library/i })[0]).toHaveAttribute(
+      "href",
+      "/login?next=%2Fhome"
+    );
+    expect(screen.getByRole("link", { name: /Start Reading/i })).toHaveAttribute(
       "href",
       "/signup"
     );
+    expect(screen.getByText(/Curated Classics & Your Personal Books/i)).toBeInTheDocument();
+    expect(screen.getByText(/A Companion That Reacts With You/i)).toBeInTheDocument();
+    expect(screen.getByText(/Prepared Ahead for Smooth Continuity/i)).toBeInTheDocument();
+    expect(screen.getByText(/Built Like a Calm Literary Sanctuary/i)).toBeInTheDocument();
     unmount();
 
     const feat = render(<FeaturesView />);
@@ -338,5 +348,58 @@ describe("Public & Auth routes", () => {
       </AuthGuard>
     );
     expect(replaceMock).toHaveBeenCalledWith("/login?next=%2Flibrary&error=session_expired");
+  });
+
+  it("reserves PublicHeader auth actions while session is unresolved to prevent signed-out flicker", () => {
+    useAuthStore.setState({
+      user: null,
+      status: "loading",
+      isAuthenticated: false,
+      isSessionExpired: false,
+      hasCheckedSession: false,
+      isLoading: true,
+    });
+
+    const { rerender } = render(<PublicHeader />);
+    expect(screen.queryByRole("link", { name: /Sign in/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Get started/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Open Library/i })).not.toBeInTheDocument();
+
+    useAuthStore.setState({
+      user: {
+        id: "u-1",
+        email: "reader@reamora.app",
+        displayName: "Aryan",
+        avatarUrl: null,
+        createdAt: "2026-12-26T00:00:00.000Z",
+        updatedAt: "2026-12-26T00:00:00.000Z",
+      },
+      status: "authenticated",
+      isAuthenticated: true,
+      isSessionExpired: false,
+      hasCheckedSession: true,
+      isLoading: false,
+    });
+    rerender(<PublicHeader />);
+    expect(screen.getByRole("link", { name: /Open Library/i })).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /Sign in/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Explore" })).toHaveAttribute("href", "/#explore");
+    expect(screen.getByRole("link", { name: "Features" })).toHaveAttribute("href", "/#features");
+    expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/#about");
+
+    useAuthStore.setState({
+      user: null,
+      status: "unauthenticated",
+      isAuthenticated: false,
+      isSessionExpired: false,
+      hasCheckedSession: true,
+      isLoading: false,
+    });
+    rerender(<PublicHeader />);
+    expect(screen.getByRole("link", { name: /Sign in/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Get started/i })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Explore" })).toHaveAttribute("href", "/#explore");
+    expect(screen.getByRole("link", { name: "Features" })).toHaveAttribute("href", "/#features");
+    expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/#about");
   });
 });

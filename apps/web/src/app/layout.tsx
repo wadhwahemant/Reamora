@@ -1,8 +1,30 @@
 import type { Metadata } from "next";
-import { Inter, Literata, Lora, Merriweather, Source_Serif_4 } from "next/font/google";
+import {
+  Instrument_Serif,
+  Inter,
+  Literata,
+  Lora,
+  Manrope,
+  Merriweather,
+  Source_Serif_4,
+} from "next/font/google";
 import { AppProviders } from "@/components/shared";
 import { APP_NAME, APP_TAGLINE } from "@/constants";
 import "./globals.css";
+
+const instrumentSerif = Instrument_Serif({
+  subsets: ["latin"],
+  weight: "400",
+  style: ["normal", "italic"],
+  variable: "--font-instrument-serif",
+  display: "swap",
+});
+
+const manrope = Manrope({
+  subsets: ["latin"],
+  variable: "--font-manrope",
+  display: "swap",
+});
 
 const literata = Literata({
   subsets: ["latin"],
@@ -43,12 +65,18 @@ export const metadata: Metadata = {
   description: APP_TAGLINE,
 };
 
+const THEME_INIT_SCRIPT = `(function(){try{var raw=localStorage.getItem("reamora-settings-v1");var theme="light";if(raw){var parsed=JSON.parse(raw);if(parsed&&parsed.state&&parsed.state.theme){theme=parsed.state.theme;}}var prefersDark=window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches;var isDark=theme==="dark"||(theme==="system"&&prefersDark);document.documentElement.classList.toggle("dark",Boolean(isDark));document.documentElement.style.colorScheme=isDark?"dark":"light";}catch(e){}})();`;
+
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`h-full antialiased ${literata.variable} ${lora.variable} ${merriweather.variable} ${sourceSerif4.variable} ${inter.variable}`}
+      suppressHydrationWarning
+      className={`h-full antialiased ${instrumentSerif.variable} ${manrope.variable} ${literata.variable} ${lora.variable} ${merriweather.variable} ${sourceSerif4.variable} ${inter.variable}`}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
       <body className="flex min-h-full flex-col">
         <AppProviders>{children}</AppProviders>
       </body>

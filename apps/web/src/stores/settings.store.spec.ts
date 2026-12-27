@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { resolveNarratorUuid } from "@/features/narrators/mocks/narrators.mock";
-import { useSettingsStore } from "./settings.store";
+import { resolveEffectiveTheme, useSettingsStore } from "./settings.store";
 
 describe("useSettingsStore persistence", () => {
   beforeEach(() => {
@@ -48,5 +48,59 @@ describe("useSettingsStore persistence", () => {
     expect(rehydrated.language).toBe("hi-IN");
     expect(rehydrated.narrationSpeed).toBe(1.5);
     expect(rehydrated.theme).toBe("dark");
+  });
+
+  it("preserves explicit user theme against stale server hydration and ignores OS preference for explicit modes", () => {
+    const originalMatchMedia = window.matchMedia;
+    window.matchMedia = vi.fn().mockImplementation((query: string) => ({
+      matches: query.includes("dark"),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
+
+    try {
+      useSettingsStore.setState({ theme: "light", hasExplicitTheme: false });
+      useSettingsStore.getState().setTheme("light");
+
+      expect(useSettingsStore.getState().hasExplicitTheme).toBe(true);
+      expect(resolveEffectiveTheme("light")).toBe("light");
+      expect(document.documentElement.classList.contains("dark")).toBe(false);
+
+      useSettingsStore.getState().hydrateFromServer({
+        prefs: {
+          language: "en-IN",
+          narratorId: null,
+          companionPersonality: "Warm",
+          companionMode: "DEEP",
+          companionVoiceEnabled: true,
+          spoilerMode: "STRICT",
+          narrationSpeed: 1,
+          theme: "dark",
+        },
+      });
+
+      expect(useSettingsStore.getState().theme).toBe("light");
+      expect(document.documentElement.classList.contains("dark")).toBe(false);
+
+      useSettingsStore.setState({ theme: "light", hasExplicitTheme: false });
+      useSettingsStore.getState().hydrateFromServer({
+        prefs: {
+          language: "en-IN",
+          narratorId: null,
+          companionPersonality: "Warm",
+          companionMode: "DEEP",
+          companionVoiceEnabled: true,
+          spoilerMode: "STRICT",
+          narrationSpeed: 1,
+          theme: "dark",
+        },
+      });
+
+      expect(useSettingsStore.getState().theme).toBe("dark");
+      expect(document.documentElement.classList.contains("dark")).toBe(true);
+    } finally {
+      window.matchMedia = originalMatchMedia;
+    }
   });
 });
