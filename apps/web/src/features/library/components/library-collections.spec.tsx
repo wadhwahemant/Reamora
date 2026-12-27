@@ -276,7 +276,7 @@ describe("Database-backed Collections UI & Local Migration", () => {
 
     const addToLibSpy = vi.spyOn(services.catalogue, "addToLibrary").mockResolvedValue({
       bookId: bookId2,
-      added: true,
+      inMyLibrary: true,
     });
     const createColSpy = vi.spyOn(services.collections, "createCollection").mockResolvedValue({
       id: "col-new",
@@ -288,6 +288,7 @@ describe("Database-backed Collections UI & Local Migration", () => {
       accessTier: "FREE",
       isAdminCurated: false,
       isFavourite: false,
+      bookCount: 0,
       bookIds: [],
       books: [],
       createdAt: new Date().toISOString(),
@@ -303,6 +304,7 @@ describe("Database-backed Collections UI & Local Migration", () => {
       accessTier: "FREE",
       isAdminCurated: false,
       isFavourite: false,
+      bookCount: 1,
       bookIds: [bookId2],
       books: [],
       createdAt: new Date().toISOString(),
