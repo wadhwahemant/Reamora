@@ -730,8 +730,20 @@ function HydratedBookPlayer({
       {/* Minimal Floating Header */}
       {!isFullscreenReading && (
         <header className="relative z-20 mx-auto flex w-full max-w-[1280px] shrink-0 items-center justify-between gap-2 px-3 py-2 sm:px-8 sm:py-2.5">
-          <div className="flex items-center">
-            {segments.length > 0 ? (
+          <div className="flex items-center gap-1.5 sm:gap-2">
+            <Link
+              href={ROUTES.APP_HOME}
+              aria-label="Back to Dashboard"
+              title="Back to Dashboard"
+              className={cn(
+                "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium backdrop-blur-sm transition-colors sm:h-9 sm:px-3.5",
+                headerPillClass
+              )}
+            >
+              <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className={segments.length > 0 ? "hidden sm:inline" : ""}>Dashboard</span>
+            </Link>
+            {segments.length > 0 && (
               <button
                 type="button"
                 aria-label="Toggle Chapters sidebar"
@@ -745,17 +757,6 @@ function HydratedBookPlayer({
                 <Menu className="h-4 w-4" />
                 <span>Chapters</span>
               </button>
-            ) : (
-              <Link
-                href={ROUTES.APP_HOME}
-                className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-sm transition-colors sm:h-9 sm:px-3.5",
-                  headerPillClass
-                )}
-              >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                <span>Home</span>
-              </Link>
             )}
           </div>
 

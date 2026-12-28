@@ -33,20 +33,30 @@ interface GlobalVoiceControlOverlayProps {
 
 const WAVE_HEIGHTS = [35, 70, 100, 55, 85];
 
+function getPermissionHeading(permissionState: MicPermissionState): string {
+  if (permissionState === "insecure") return "HTTPS required for microphone";
+  if (permissionState === "dismissed") return "Microphone permission needed";
+  if (permissionState === "unknown") return "Enable microphone access";
+  return "Microphone access is blocked";
+}
+
 function getPermissionGuidance(
   platform: MobileBrowserPlatform,
   permissionState: MicPermissionState
 ): string {
   if (permissionState === "insecure") {
-    return "Microphone access requires a secure HTTPS connection. Open Reamora over HTTPS and try again.";
+    return "Microphone access requires a secure HTTPS connection (localhost is an exception). Open Reamora over HTTPS and try again.";
+  }
+  if (permissionState === "dismissed") {
+    return "Tap Enable microphone below and allow access when your browser prompts you.";
   }
   if (platform === "android-chrome") {
-    return "Tap the tune/lock icon in the address bar -> Permissions -> Allow Microphone, then tap Retry Permission.";
+    return "Open site settings in Chrome: tap the tune/lock icon in the address bar -> Permissions -> Microphone -> Allow, then tap Try again.";
   }
   if (platform === "ios-safari") {
-    return "Tap aA in the Safari address bar -> Website Settings -> Microphone -> Allow, then tap Retry Permission.";
+    return "In Safari, tap aA (or the page menu) in the address bar -> Website Settings -> Microphone -> Allow, then tap Try again.";
   }
-  return "Allow microphone access in your browser site settings, then tap Retry Permission.";
+  return "Open your browser's site settings for this page, set Microphone to Allow, then tap Try again.";
 }
 
 export function GlobalVoiceControlOverlay({
@@ -140,7 +150,7 @@ export function GlobalVoiceControlOverlay({
                       : phase === "SUCCESS"
                         ? "Done"
                         : phase === "PERMISSION_DENIED"
-                          ? "Microphone access is blocked"
+                          ? getPermissionHeading(permissionState)
                           : phase === "CLARIFICATION"
                             ? "Clarification Needed"
                             : "Voice Control Error"}
@@ -240,10 +250,10 @@ export function GlobalVoiceControlOverlay({
           <button
             type="button"
             onClick={onRetry}
-            className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-white/20"
+            className="inline-flex items-center gap-1 rounded-full bg-[#8d52ab] px-3 py-1 text-[11px] font-medium text-white transition-colors hover:bg-[#9d60bc]"
           >
             <RotateCcw className="h-3 w-3" />
-            <span>Retry Permission</span>
+            <span>{permissionState === "denied" ? "Try again" : "Enable microphone"}</span>
           </button>
           <button
             type="button"

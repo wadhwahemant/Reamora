@@ -754,7 +754,7 @@ describe("mobile microphone permission flow", () => {
     }
   });
 
-  it("renders PERMISSION_DENIED overlay with Android Chrome and iOS Safari guidance and Retry Permission button", () => {
+  it("renders PERMISSION_DENIED overlay with Android Chrome, iOS Safari, and dismissed guidance", () => {
     const onRetry = vi.fn();
     const onCancel = vi.fn();
 
@@ -774,9 +774,9 @@ describe("mobile microphone permission flow", () => {
     );
 
     expect(screen.getByText("Microphone access is blocked")).toBeInTheDocument();
-    expect(screen.getByText(/Allow Microphone, then tap Retry Permission/i)).toBeInTheDocument();
+    expect(screen.getByText(/Microphone -> Allow, then tap Try again/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Retry Permission/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Try again/i }));
     expect(onRetry).toHaveBeenCalledTimes(1);
 
     fireEvent.click(screen.getByRole("button", { name: /Close/i }));
@@ -797,6 +797,104 @@ describe("mobile microphone permission flow", () => {
       />
     );
 
-    expect(screen.getByText(/Safari address bar/i)).toBeInTheDocument();
+    expect(screen.getByText(/Safari, tap aA/i)).toBeInTheDocument();
+
+    rerender(
+      <GlobalVoiceControlOverlay
+        phase="PERMISSION_DENIED"
+        statusMessage="Permission dismissed"
+        transcript=""
+        showOnboardingHint={false}
+        permissionState="dismissed"
+        platform="android-chrome"
+        onStartListening={vi.fn()}
+        onStopAndSend={vi.fn()}
+        onRetry={onRetry}
+        onCancel={onCancel}
+      />
+    );
+
+    expect(screen.getByText("Microphone permission needed")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Enable microphone/i })).toBeInTheDocument();
+  });
+
+  it("closes PERMISSION_DENIED panel automatically when returning from browser settings with granted permission", async () => {
+    const originalPermissions = navigator.permissions;
+    let state: PermissionState = "denied";
+    Object.defineProperty(navigator, "permissions", {
+      configurable: true,
+      value: {
+        query: vi.fn(async () => ({ state })),
+      },
+    });
+
+    setupMediaMocks(async () => {
+      const err = new Error("Permission denied");
+      err.name = "NotAllowedError";
+      throw err;
+    });
+
+    const actionContext = {
+      segments: [],
+      currentSegmentIndex: 0,
+      currentPage: 1,
+      totalPages: 10,
+      isPlaying: false,
+      volume: 1,
+      playbackSpeed: 1,
+      narratorId: DEFAULT_NARRATOR_ID,
+      narrators: NARRATORS_MOCK,
+      readerAppearance: DEFAULT_READER_APPEARANCE,
+      togglePlay: vi.fn().mockResolvedValue(undefined),
+      pauseAtCurrentPosition: vi.fn(),
+      resumeFromSnapshot: vi.fn().mockResolvedValue(undefined),
+      goToSegment: vi.fn(),
+      goToReaderPage: vi.fn(async (p: number) => ({ ok: true, pageNumber: p, totalPages: 10 })),
+      nextSegment: vi.fn(),
+      previousSegment: vi.fn(),
+      setVolume: vi.fn(),
+      setPlaybackSpeed: vi.fn(),
+      changeNarrator: vi.fn(),
+      updateReaderAppearance: vi.fn(),
+      openAppearanceStudio: vi.fn(),
+      openStoryCompanionWithQuestion: vi.fn(),
+      enterFullscreen: vi.fn().mockResolvedValue({ ok: true }),
+      exitFullscreen: vi.fn().mockResolvedValue({ ok: true }),
+      goToDashboard: vi.fn(),
+    };
+
+    const { result } = renderHook(() =>
+      useGlobalVoiceControl({
+        bookId: "book-1",
+        bookTitle: "Alice",
+        actionContext,
+        beginInteraction: vi.fn(),
+        endInteraction: vi.fn(),
+      })
+    );
+
+    try {
+      await act(async () => {
+        await result.current.startHoldToTalk();
+      });
+      expect(result.current.phase).toBe("PERMISSION_DENIED");
+      expect(result.current.permissionState).toBe("denied");
+
+      state = "granted";
+      await act(async () => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
+      await waitFor(() => {
+        expect(result.current.phase).toBe("IDLE");
+        expect(result.current.permissionState).toBe("granted");
+      });
+    } finally {
+      restoreMediaMocks();
+      Object.defineProperty(navigator, "permissions", {
+        configurable: true,
+        value: originalPermissions,
+      });
+    }
   });
 });

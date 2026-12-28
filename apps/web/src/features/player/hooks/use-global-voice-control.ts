@@ -243,7 +243,9 @@ export function useGlobalVoiceControl({
       isStartingRef.current = false;
       setPermissionState("insecure");
       setPhase("PERMISSION_DENIED");
-      setStatusMessage("Microphone access requires a secure HTTPS connection.");
+      setStatusMessage(
+        "Microphone access requires a secure HTTPS connection (localhost is an exception)."
+      );
       endInteraction("voice-control", { keepPaused: false });
       return;
     }
@@ -351,7 +353,7 @@ export function useGlobalVoiceControl({
       const denied =
         errName === "NotAllowedError" || errName === "PermissionDeniedError";
       if (denied) {
-        let nextPerm: MicPermissionState = "denied";
+        let nextPerm: MicPermissionState = "unknown";
         try {
           const permStatus = await navigator.permissions?.query?.({
             name: "microphone" as PermissionName,
@@ -360,14 +362,21 @@ export function useGlobalVoiceControl({
             nextPerm = "dismissed";
           } else if (permStatus?.state === "denied") {
             nextPerm = "denied";
+          } else if (permStatus?.state === "granted") {
+            nextPerm = "granted";
           }
         } catch {
           // Safari and some browsers do not support permissions.query({ name: "microphone" })
+          nextPerm = "unknown";
         }
         if (mountedRef.current) {
           setPermissionState(nextPerm);
           setPhase("PERMISSION_DENIED");
-          setStatusMessage("Reamora needs microphone access to listen to your voice commands.");
+          setStatusMessage(
+            nextPerm === "denied"
+              ? "Microphone access is blocked in browser settings."
+              : "Reamora needs microphone access to listen to your voice commands."
+          );
         }
       } else {
         if (mountedRef.current) {
@@ -381,6 +390,34 @@ export function useGlobalVoiceControl({
       endInteraction("voice-control", { keepPaused: false });
     }
   }, [beginInteraction, endInteraction, stopTracks, processTranscript]);
+
+  useEffect(() => {
+    if (phase !== "PERMISSION_DENIED") return;
+    if (typeof navigator === "undefined" || !navigator.permissions?.query) return;
+
+    const checkPermissionOnReturn = async () => {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const permStatus = await navigator.permissions.query({
+          name: "microphone" as PermissionName,
+        });
+        if (mountedRef.current && permStatus.state === "granted") {
+          setPermissionState("granted");
+          setPhase("IDLE");
+          setStatusMessage("Microphone enabled. Tap to speak.");
+        }
+      } catch {
+        // Ignore unsupported permissions query
+      }
+    };
+
+    window.addEventListener("focus", checkPermissionOnReturn);
+    document.addEventListener("visibilitychange", checkPermissionOnReturn);
+    return () => {
+      window.removeEventListener("focus", checkPermissionOnReturn);
+      document.removeEventListener("visibilitychange", checkPermissionOnReturn);
+    };
+  }, [phase]);
 
   const stopHoldToTalk = useCallback(() => {
     if (isStartingRef.current) {
