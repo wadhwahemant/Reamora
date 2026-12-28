@@ -11,6 +11,93 @@ export interface NarratorProfile {
   sampleLine: string;
 }
 
+export interface NarratorLanguageMeta {
+  code: string;
+  label: string;
+  nativeLabel: string;
+  sampleLine: string;
+}
+
+export const SUPPORTED_NARRATOR_LANGUAGES: readonly NarratorLanguageMeta[] = [
+  {
+    code: "en-IN",
+    label: "English",
+    nativeLabel: "English",
+    sampleLine:
+      "Welcome to Reamora. Turn any book into a living audiobook with warm human voices and a spoiler-free story companion.",
+  },
+  {
+    code: "hi-IN",
+    label: "Hindi",
+    nativeLabel: "हिन्दी",
+    sampleLine:
+      "रीमोरा में आपका स्वागत है। अपनी हर किताब को जीवंत आवाज़ और बिना स्पॉइलर वाले स्टोरी कम्पैनियन के साथ सुनें।",
+  },
+  {
+    code: "bn-IN",
+    label: "Bengali",
+    nativeLabel: "বাংলা",
+    sampleLine: "রিমোরায় আপনাকে স্বাগতম। আপনার প্রিয় গল্পগুলো জীবন্ত কণ্ঠে শুনুন।",
+  },
+  {
+    code: "gu-IN",
+    label: "Gujarati",
+    nativeLabel: "ગુજરાતી",
+    sampleLine: "રીમોરામાં આપનું સ્વાગત છે. તમારી મનપસંદ વાર્તાઓ સાંભળો.",
+  },
+  {
+    code: "kn-IN",
+    label: "Kannada",
+    nativeLabel: "ಕನ್ನಡ",
+    sampleLine: "ರೀಮೋರಾಗೆ ಸ್ವಾಗತ. ನಿಮ್ಮ ನೆಚ್ಚಿನ ಪುಸ್ತಕಗಳನ್ನು ಜೀವಂತ ಧ್ವನಿಯಲ್ಲಿ ಕೇಳಿ.",
+  },
+  {
+    code: "ml-IN",
+    label: "Malayalam",
+    nativeLabel: "മലയാളം",
+    sampleLine: "റീമോറയിലേക്ക് സ്വാഗതം. നിങ്ങളുടെ പ്രിയപ്പെട്ട പുസ്തകങ്ങൾ കേൾക്കൂ.",
+  },
+  {
+    code: "mr-IN",
+    label: "Marathi",
+    nativeLabel: "मराठी",
+    sampleLine: "रीमोरा मध्ये आपले स्वागत आहे. तुमच्या आवडत्या कथा ऐका.",
+  },
+  {
+    code: "od-IN",
+    label: "Odia",
+    nativeLabel: "ଓଡ଼ିଆ",
+    sampleLine: "ରିମୋରାକୁ ସ୍ୱାଗତ। ଆପଣଙ୍କ ପ୍ରିୟ ବହିଗୁଡ଼ିକୁ ଜୀବନ୍ତ ସ୍ୱରରେ ଶୁଣନ୍ତୁ।",
+  },
+  {
+    code: "pa-IN",
+    label: "Punjabi",
+    nativeLabel: "ਪੰਜਾਬੀ",
+    sampleLine: "ਰੀਮੋਰਾ ਵਿੱਚ ਤੁਹਾਡਾ ਸਵਾਗਤ ਹੈ। ਆਪਣੀਆਂ ਮਨਪਸੰਦ ਕਹਾਣੀਆਂ ਸੁਣੋ।",
+  },
+  {
+    code: "ta-IN",
+    label: "Tamil",
+    nativeLabel: "தமிழ்",
+    sampleLine: "ரீமோராவிற்கு நல்வரவு. உங்கள் விருப்பமான கதைகளைக் கேளுங்கள்.",
+  },
+  {
+    code: "te-IN",
+    label: "Telugu",
+    nativeLabel: "తెలుగు",
+    sampleLine: "రీమోరాకు స్వాగతం. మీకు ఇష్టమైన కథలను సహజమైన స్వరంతో వినండి.",
+  },
+] as const;
+
+export function getNarratorLanguageMeta(code: string | null | undefined): NarratorLanguageMeta {
+  const norm = (code || "en-IN").toLowerCase();
+  return (
+    SUPPORTED_NARRATOR_LANGUAGES.find(
+      (l) => l.code.toLowerCase() === norm || l.code.toLowerCase().startsWith(`${norm.split("-")[0]}-`)
+    ) ?? SUPPORTED_NARRATOR_LANGUAGES[0]
+  );
+}
+
 export const NARRATOR_FILTER_OPTIONS = [
   "All",
   "Calm",

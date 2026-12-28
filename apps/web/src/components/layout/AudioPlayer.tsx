@@ -1,17 +1,15 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
-  CloudUpload,
   Loader2,
   Pause,
   Play,
   SkipBack,
   SkipForward,
-  Volume2,
-  VolumeX,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BookCoverImage } from "@/components/shared/BookCoverImage";
 import { Slider } from "@/components/ui/slider";
@@ -27,13 +25,23 @@ import {
   useSettingsStore,
 } from "@/stores";
 
-interface AudioPlayerProps {
-  onOpenUpload: () => void;
+const SHARED_AUDIO_URL_CACHE = new Map<string, string>();
+let sharedAudioElement: HTMLAudioElement | null = null;
+let sharedAudioBookId: string | null = null;
+
+function getSharedAudio(): HTMLAudioElement | null {
+  if (typeof window === "undefined" || typeof Audio === "undefined") {
+    return null;
+  }
+  if (!sharedAudioElement) {
+    sharedAudioElement = new Audio();
+    sharedAudioElement.preload = "auto";
+  }
+  return sharedAudioElement;
 }
 
-export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const cacheRef = useRef<Map<string, string>>(new Map());
+export function AudioPlayer() {
+  const router = useRouter();
   const abortRef = useRef<AbortController | null>(null);
   const pendingRestoreOffsetRef = useRef<number | null>(null);
 
@@ -52,34 +60,142 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
     setActiveBook,
     setIsPlaying,
     setPlaybackSpeed,
-    setVolume,
-    toggleMute,
   } = usePlayerStore();
 
   const [isGenerating, setIsGenerating] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
+  const [segmentCurrentTime, setSegmentCurrentTime] = useState(0);
+  const [segmentDuration, setSegmentDuration] = useState(0);
 
   const currentBook = books.find((b) => b.id === activeBookId) ?? books[0];
+  const savedPos = currentBook ? readingPositions[currentBook.id] : undefined;
   const chapterLabel = activeChapterId || currentBook?.chapterLabel || "Chapter 1";
   const currentNarrator = getNarratorProfileById(defaultNarratorId);
 
-  // Sync audio playbackRate and volume
+  // Compute book-wide estimated total duration and elapsed position (never resets per segment)
+  const bookMetrics = useMemo(() => {
+    if (!currentBook) {
+      return { totalSeconds: 0, elapsedSeconds: 0, progressPct: 0, isEstimate: true };
+    }
+    const readableSegments = getReadableSegmentsForBook(
+      currentBook.id,
+      parsedBooks,
+      books
+    );
+    const totalFromBook =
+      Number.isFinite(currentBook.durationSeconds) && currentBook.durationSeconds > 0
+        ? currentBook.durationSeconds
+        : 0;
+    const totalFromSegments = readableSegments.length > 0 ? readableSegments.length * 18 : 0;
+    const totalSeconds = Math.max(totalFromBook || totalFromSegments, segmentDuration, 1);
+
+    const basePct =
+      typeof savedPos?.progressPercentage === "number" &&
+      Number.isFinite(savedPos.progressPercentage)
+        ? savedPos.progressPercentage
+        : Number.isFinite(currentBook.progressPercentage)
+          ? currentBook.progressPercentage
+          : 0;
+
+    const clampedBasePct = Math.min(100, Math.max(0, basePct));
+    const baseElapsed = (clampedBasePct / 100) * totalSeconds;
+
+    // Add live delta from the current playing segment without exceeding totalSeconds
+    const liveDelta =
+      segmentCurrentTime > 0 && Number.isFinite(segmentCurrentTime)
+        ? Math.max(0, segmentCurrentTime - (savedPos?.audioOffsetSeconds ?? 0))
+        : 0;
+
+    const elapsedSeconds = Math.min(totalSeconds, Math.max(0, baseElapsed + liveDelta));
+    const progressPct = Math.min(100, Math.round((elapsedSeconds / totalSeconds) * 100));
+
+    return {
+      totalSeconds,
+      elapsedSeconds,
+      progressPct,
+      isEstimate: true,
+    };
+  }, [currentBook, parsedBooks, books, savedPos, segmentCurrentTime, segmentDuration]);
+
+  // Attach listeners to the single persistent Audio element across route transitions
   useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.playbackRate = Number.isFinite(playbackSpeed) ? playbackSpeed : 1.0;
+    const audio = getSharedAudio();
+    if (!audio) return;
+
+    const onPlaying = () => setIsPlaying(true);
+    const onPause = () => setIsPlaying(false);
+    const onEnded = () => setIsPlaying(false);
+    const onError = () => {
+      setIsPlaying(false);
+      toast.error("Audio playback failed.");
+    };
+    const onTimeUpdate = () => {
+      setSegmentCurrentTime(audio.currentTime);
+    };
+    const onLoadedMetadata = () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        setSegmentDuration(audio.duration);
+        const restoreOffset = pendingRestoreOffsetRef.current;
+        if (restoreOffset !== null && restoreOffset > 0 && audio.duration > 1) {
+          const safeOffset = Math.min(restoreOffset, Math.max(0, audio.duration - 0.5));
+          audio.currentTime = safeOffset;
+          setSegmentCurrentTime(safeOffset);
+          pendingRestoreOffsetRef.current = null;
+        }
+      }
+    };
+    const onDurationChange = () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        setSegmentDuration(audio.duration);
+      }
+    };
+
+    audio.addEventListener("playing", onPlaying);
+    audio.addEventListener("pause", onPause);
+    audio.addEventListener("ended", onEnded);
+    audio.addEventListener("error", onError);
+    audio.addEventListener("timeupdate", onTimeUpdate);
+    audio.addEventListener("loadedmetadata", onLoadedMetadata);
+    audio.addEventListener("durationchange", onDurationChange);
+
+    // Sync UI state from persistent element on mount after route navigation
+    setSegmentCurrentTime(Number.isFinite(audio.currentTime) ? audio.currentTime : 0);
+    setSegmentDuration(Number.isFinite(audio.duration) ? audio.duration : 0);
+    if (!audio.paused) {
+      setIsPlaying(true);
+    }
+
+    return () => {
+      audio.removeEventListener("playing", onPlaying);
+      audio.removeEventListener("pause", onPause);
+      audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("error", onError);
+      audio.removeEventListener("timeupdate", onTimeUpdate);
+      audio.removeEventListener("loadedmetadata", onLoadedMetadata);
+      audio.removeEventListener("durationchange", onDurationChange);
+    };
+  }, [setIsPlaying]);
+
+  // Sync audio playbackRate and volume onto persistent element
+  useEffect(() => {
+    const audio = getSharedAudio();
+    if (audio) {
+      audio.playbackRate = Number.isFinite(playbackSpeed) ? playbackSpeed : 1.0;
     }
   }, [playbackSpeed]);
 
   useEffect(() => {
-    if (audioRef.current) {
+    const audio = getSharedAudio();
+    if (audio) {
       const safeVol = Number.isFinite(volume) ? Math.min(1, Math.max(0, volume)) : 1;
-      audioRef.current.volume = isMuted ? 0 : safeVol;
+      audio.volume = isMuted ? 0 : safeVol;
     }
   }, [volume, isMuted]);
 
-  const playBookFirstSegment = useCallback(
+  const playBookAtSavedPosition = useCallback(
     async (bookId: string) => {
+      const audio = getSharedAudio();
+      if (!audio) return;
+
       let segments = getReadableSegmentsForBook(bookId, parsedBooks, books);
       if (segments.length === 0) {
         try {
@@ -98,29 +214,32 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
         }
       }
 
-      const savedPos = readingPositions[bookId];
+      const bookSavedPos = readingPositions[bookId];
       let targetSeg = segments[0];
-      if (savedPos && segments.length > 0) {
-        const byId = savedPos.textSegmentId
-          ? segments.find((s) => s.id === savedPos.textSegmentId)
+      if (bookSavedPos && segments.length > 0) {
+        const byId = bookSavedPos.textSegmentId
+          ? segments.find((s) => s.id === bookSavedPos.textSegmentId)
           : undefined;
         if (byId) {
           targetSeg = byId;
-        } else if (typeof savedPos.segmentIndex === "number" && savedPos.segmentIndex >= 0) {
-          const clamped = Math.min(savedPos.segmentIndex, segments.length - 1);
+        } else if (
+          typeof bookSavedPos.segmentIndex === "number" &&
+          bookSavedPos.segmentIndex >= 0
+        ) {
+          const clamped = Math.min(bookSavedPos.segmentIndex, segments.length - 1);
           targetSeg = segments[clamped] ?? segments[0];
         }
       }
 
       if (!targetSeg) {
-        toast.error("Open the Book Player or upload a PDF, EPUB, or TXT book to start listening.");
+        toast.error("Open the Book Player to start listening to this book.");
         setIsPlaying(false);
         return;
       }
 
       const restoreOffset =
-        savedPos?.audioOffsetSeconds && Number.isFinite(savedPos.audioOffsetSeconds)
-          ? Math.max(0, savedPos.audioOffsetSeconds)
+        bookSavedPos?.audioOffsetSeconds && Number.isFinite(bookSavedPos.audioOffsetSeconds)
+          ? Math.max(0, bookSavedPos.audioOffsetSeconds)
           : 0;
       pendingRestoreOffsetRef.current = restoreOffset > 0 ? restoreOffset : null;
 
@@ -129,7 +248,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
       abortRef.current = controller;
 
       const cacheKey = `${bookId}:${targetSeg.id}:${currentNarrator.dbId}:${playbackSpeed.toFixed(2)}`;
-      let audioUrl = cacheRef.current.get(cacheKey);
+      let audioUrl = SHARED_AUDIO_URL_CACHE.get(cacheKey);
 
       if (!audioUrl) {
         setIsGenerating(true);
@@ -159,7 +278,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
           if (!audioUrl) {
             throw new Error("Server narration did not return an audio playback URL.");
           }
-          cacheRef.current.set(cacheKey, audioUrl);
+          SHARED_AUDIO_URL_CACHE.set(cacheKey, audioUrl);
         } catch (err) {
           if (err instanceof DOMException && err.name === "AbortError") return;
           setIsPlaying(false);
@@ -167,7 +286,7 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
           const msg = err instanceof Error ? err.message : "Failed to generate narration.";
           if (isDevPreviewSession()) {
             toast.info("Audio narration unavailable in Dev Preview", {
-              description: "Open the Book Player to read demo chapters, or sign in for live Sarvam audio.",
+              description: "Open the Book Player to read demo chapters, or sign in for live audio.",
             });
           } else {
             toast.error(msg);
@@ -180,9 +299,8 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
         }
       }
 
-      if (controller.signal.aborted || !audioRef.current) return;
-      const audio = audioRef.current;
-      audio.pause();
+      if (controller.signal.aborted) return;
+      sharedAudioBookId = bookId;
       audio.src = audioUrl;
       audio.load();
       audio.playbackRate = playbackSpeed;
@@ -196,36 +314,55 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
         toast.error(err instanceof Error ? err.message : "Audio playback failed.");
       }
     },
-    [parsedBooks, books, readingPositions, currentBook?.chapterLabel, currentNarrator, playbackSpeed, isMuted, volume, setIsPlaying]
+    [
+      parsedBooks,
+      books,
+      readingPositions,
+      currentBook?.chapterLabel,
+      currentNarrator,
+      playbackSpeed,
+      isMuted,
+      volume,
+      setIsPlaying,
+    ]
   );
 
-  // Trigger real Sarvam playback when store's isPlaying is set externally (e.g. clicking Play on a book card)
+  // When active book changes while playing, preserve playback for the same book or switch smoothly
   useEffect(() => {
     if (!currentBook) return;
-    if (isPlaying && !isGenerating && audioRef.current?.paused) {
-      if (audioRef.current.src) {
-        void audioRef.current.play().catch(() => setIsPlaying(false));
+    const audio = getSharedAudio();
+    if (!audio) return;
+    if (isPlaying && !isGenerating && audio.paused) {
+      if (audio.src && sharedAudioBookId === currentBook.id) {
+        void audio.play().catch(() => setIsPlaying(false));
       } else {
-        void playBookFirstSegment(currentBook.id);
+        void Promise.resolve().then(() => playBookAtSavedPosition(currentBook.id));
       }
-    } else if (!isPlaying && audioRef.current && !audioRef.current.paused) {
-      audioRef.current.pause();
+    } else if (!isPlaying && !audio.paused) {
+      audio.pause();
     }
-  }, [isPlaying, currentBook, isGenerating, playBookFirstSegment, setIsPlaying]);
+  }, [isPlaying, currentBook, isGenerating, playBookAtSavedPosition, setIsPlaying]);
 
   const handleTogglePlay = () => {
     if (!currentBook || isGenerating) return;
-    if (isPlaying && audioRef.current) {
-      audioRef.current.pause();
+    const audio = getSharedAudio();
+
+    // If audio is actively playing, pause without restarting or navigating away
+    if (isPlaying && audio && !audio.paused) {
+      audio.pause();
       return;
     }
-    if (audioRef.current?.src) {
-      void audioRef.current.play().catch(() => {
-        void playBookFirstSegment(currentBook.id);
+
+    // If the same book already has a loaded paused audio element, resume cleanly in place
+    if (audio?.src && sharedAudioBookId === currentBook.id) {
+      void audio.play().catch(() => {
+        router.push(ROUTES.PLAYER(currentBook.id));
       });
-    } else {
-      void playBookFirstSegment(currentBook.id);
+      return;
     }
+
+    // Otherwise navigate to the full Book Player so the saved position & context restore cleanly
+    router.push(ROUTES.PLAYER(currentBook.id));
   };
 
   const handleCycleSpeed = () => {
@@ -241,87 +378,41 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
     const currentIndex = books.findIndex((b) => b.id === currentBook?.id);
     const nextIndex = (Math.max(0, currentIndex) + direction + books.length) % books.length;
     const target = books[nextIndex];
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.removeAttribute("src");
-      audioRef.current.load();
+    const audio = getSharedAudio();
+    if (audio) {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
     }
-    setCurrentTime(0);
-    setDuration(0);
+    sharedAudioBookId = target.id;
+    setSegmentCurrentTime(0);
+    setSegmentDuration(0);
     setActiveBook(target.id, target.chapterLabel);
     if (isPlaying) {
-      void playBookFirstSegment(target.id);
+      void playBookAtSavedPosition(target.id);
     }
   };
 
   useEffect(() => {
-    const cache = cacheRef.current;
     return () => {
       abortRef.current?.abort();
-      for (const url of cache.values()) {
-        URL.revokeObjectURL(url);
-      }
-      cache.clear();
     };
   }, []);
 
   if (!currentBook) return null;
 
-  const safeDuration = duration > 0 ? duration : 1;
+  const isCompleted = bookMetrics.progressPct >= 100 && !isPlaying;
 
   return (
     <footer
       aria-label="Audio player"
       className="sticky bottom-0 z-30 border-t border-border/70 bg-card/88 px-3 py-2.5 backdrop-blur-md shadow-[0_-10px_30px_rgba(24,13,34,0.08)] sm:px-8 lg:px-10"
     >
-      <audio
-        ref={audioRef}
-        onPlaying={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
-        onEnded={() => setIsPlaying(false)}
-        onError={() => {
-          setIsPlaying(false);
-          toast.error("Audio playback failed.");
-        }}
-        onTimeUpdate={() => {
-          if (audioRef.current) setCurrentTime(audioRef.current.currentTime);
-        }}
-        onLoadedMetadata={() => {
-          if (
-            audioRef.current &&
-            Number.isFinite(audioRef.current.duration) &&
-            audioRef.current.duration > 0
-          ) {
-            setDuration(audioRef.current.duration);
-            const restoreOffset = pendingRestoreOffsetRef.current;
-            if (restoreOffset !== null && restoreOffset > 0 && audioRef.current.duration > 1) {
-              const safeOffset = Math.min(
-                restoreOffset,
-                Math.max(0, audioRef.current.duration - 0.5)
-              );
-              audioRef.current.currentTime = safeOffset;
-              setCurrentTime(safeOffset);
-              pendingRestoreOffsetRef.current = null;
-            }
-          }
-        }}
-        onDurationChange={() => {
-          if (
-            audioRef.current &&
-            Number.isFinite(audioRef.current.duration) &&
-            audioRef.current.duration > 0
-          ) {
-            setDuration(audioRef.current.duration);
-          }
-        }}
-        className="hidden"
-      />
-
       <div className="mx-auto flex max-w-[var(--reamora-layout-max-width)] flex-wrap items-center justify-between gap-2.5 sm:flex-nowrap sm:gap-5">
         {/* Book info links directly to Book Player */}
         <Link
           href={ROUTES.PLAYER(currentBook.id)}
-          className="flex min-w-0 max-w-[58vw] flex-1 items-center gap-2.5 hover:opacity-85 sm:w-[230px] sm:max-w-none sm:flex-initial sm:shrink-0 sm:gap-3"
+          className="flex min-w-0 max-w-[66vw] flex-1 items-center gap-2.5 hover:opacity-85 sm:w-[250px] sm:max-w-none sm:flex-initial sm:shrink-0 sm:gap-3"
         >
           <div className="h-11 w-8 shrink-0 overflow-hidden rounded-md border border-border/60 bg-muted">
             <BookCoverImage
@@ -333,15 +424,17 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
             />
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] text-muted-foreground">Currently listening</p>
+            <p className="text-[11px] text-muted-foreground">
+              {isCompleted ? "Completed" : "Currently listening"}
+            </p>
             <p className="truncate text-[13px] font-medium text-foreground">
               {currentBook.title} · {chapterLabel}
             </p>
           </div>
         </Link>
 
-        {/* Transport & Progress */}
-        <div className="order-3 flex w-full flex-1 items-center gap-3 sm:order-2 sm:w-auto sm:max-w-[460px]">
+        {/* Transport & Book-wide Progress */}
+        <div className="order-3 flex w-full flex-1 items-center gap-3 sm:order-2 sm:w-auto sm:max-w-[540px]">
           <div className="flex items-center gap-1.5">
             <button
               type="button"
@@ -380,82 +473,33 @@ export function AudioPlayer({ onOpenUpload }: AudioPlayerProps) {
 
           <div className="flex flex-1 items-center gap-2.5">
             <Slider
-              aria-label="Playback position"
-              value={[Math.min(Number.isFinite(currentTime) ? currentTime : 0, safeDuration)]}
+              aria-label="Book reading progress"
+              value={[Math.min(bookMetrics.elapsedSeconds, bookMetrics.totalSeconds)]}
               min={0}
-              max={safeDuration}
-              step={0.5}
-              disabled={duration <= 0}
-              onValueChange={(val) => {
-                const next = Array.isArray(val) ? val[0] : val;
-                if (audioRef.current && typeof next === "number" && Number.isFinite(next)) {
-                  audioRef.current.currentTime = next;
-                  setCurrentTime(next);
-                }
+              max={bookMetrics.totalSeconds}
+              step={1}
+              onValueChange={() => {
+                router.push(ROUTES.PLAYER(currentBook.id));
               }}
               className="flex-1"
             />
             <span className="shrink-0 text-[11.5px] tabular-nums text-muted-foreground">
               {isGenerating
                 ? "Loading..."
-                : duration > 0
-                  ? `${formatDuration(currentTime)} / ${formatDuration(duration)}`
-                  : "--:-- / --:--"}
+                : `${formatDuration(bookMetrics.elapsedSeconds)} / ${bookMetrics.isEstimate ? "~" : ""}${formatDuration(bookMetrics.totalSeconds)}`}
             </span>
           </div>
         </div>
 
-        {/* Speed, Volume & Upload CTA */}
+        {/* Playback Speed Selector */}
         <div className="order-2 flex items-center gap-2.5 sm:order-3 sm:shrink-0">
           <button
             type="button"
             onClick={handleCycleSpeed}
             aria-label="Change narration speed"
-            className="rounded-full border border-border bg-background px-2.5 py-1 text-[11.5px] font-medium tabular-nums text-foreground transition-colors hover:bg-muted"
+            className="rounded-full border border-border bg-background px-3 py-1.5 text-[11.5px] font-medium tabular-nums text-foreground transition-colors hover:bg-muted"
           >
             {playbackSpeed.toFixed(playbackSpeed % 1 === 0 ? 1 : 2)}x
-          </button>
-
-          <div className="flex items-center gap-1 sm:gap-1.5">
-            <button
-              type="button"
-              onClick={toggleMute}
-              aria-label={isMuted ? "Unmute audio" : "Mute audio"}
-              className="inline-flex h-7 w-7 items-center justify-center rounded-full text-foreground/80 hover:bg-muted"
-            >
-              {isMuted || volume === 0 ? (
-                <VolumeX className="h-4 w-4" />
-              ) : (
-                <Volume2 className="h-4 w-4" />
-              )}
-            </button>
-            <input
-              type="range"
-              aria-label="Volume"
-              title={`Volume: ${isMuted || !Number.isFinite(volume) ? 0 : Math.round(volume * 100)}%`}
-              min={0}
-              max={100}
-              step={1}
-              value={isMuted || !Number.isFinite(volume) ? 0 : Math.round(volume * 100)}
-              onChange={(e) => {
-                const next = Number(e.target.value);
-                if (Number.isFinite(next)) {
-                  setVolume(next / 100);
-                }
-              }}
-              className="hidden h-1.5 w-14 cursor-pointer appearance-auto rounded-full bg-muted accent-primary min-[390px]:block sm:w-20"
-            />
-          </div>
-
-          <button
-            type="button"
-            onClick={onOpenUpload}
-            aria-label="Upload a Book"
-            title="Upload a Book"
-            className="inline-flex h-8 items-center gap-2 rounded-full bg-primary px-2.5 py-1.5 text-[12.5px] font-medium text-primary-foreground transition-colors hover:bg-[var(--reamora-accent-hover)] sm:h-auto sm:px-4 sm:py-2"
-          >
-            <CloudUpload className="h-3.5 w-3.5" strokeWidth={1.8} />
-            <span className="hidden sm:inline">Upload a Book</span>
           </button>
         </div>
       </div>

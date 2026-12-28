@@ -52,6 +52,10 @@ interface SettingsStoreState {
   displayName: string;
   email: string;
   language: string;
+  preferredReadingLanguage: string;
+  preferredNarrationLanguage: string;
+  defaultTranslationLanguage: string;
+  translationRecommendationsEnabled: boolean;
   defaultNarratorId: string;
   companionPersonality: string;
   companionMode: CompanionMode;
@@ -73,6 +77,10 @@ interface SettingsStoreState {
   setDisplayName: (name: string) => void;
   setEmail: (email: string) => void;
   setLanguage: (language: string) => void;
+  setPreferredReadingLanguage: (language: string) => void;
+  setPreferredNarrationLanguage: (language: string) => void;
+  setDefaultTranslationLanguage: (language: string) => void;
+  setTranslationRecommendationsEnabled: (enabled: boolean) => void;
   setDefaultNarratorId: (narratorId: string) => void;
   setCompanionPersonality: (personality: string) => void;
   setCompanionMode: (mode: CompanionMode) => void;
@@ -111,6 +119,10 @@ export const useSettingsStore = create<SettingsStoreState>()(
       displayName: "Reader",
       email: "",
       language: "en-IN",
+      preferredReadingLanguage: "en-IN",
+      preferredNarrationLanguage: "en-IN",
+      defaultTranslationLanguage: "hi-IN",
+      translationRecommendationsEnabled: true,
       defaultNarratorId: "11110000-0000-4000-8000-000000000001",
       companionPersonality: "Friendly & Curious",
       companionMode: "BALANCED",
@@ -132,6 +144,14 @@ export const useSettingsStore = create<SettingsStoreState>()(
       setDisplayName: (displayName) => set({ displayName }),
       setEmail: (email) => set({ email }),
       setLanguage: (language) => set({ language }),
+      setPreferredReadingLanguage: (preferredReadingLanguage) =>
+        set({ preferredReadingLanguage }),
+      setPreferredNarrationLanguage: (preferredNarrationLanguage) =>
+        set({ preferredNarrationLanguage }),
+      setDefaultTranslationLanguage: (defaultTranslationLanguage) =>
+        set({ defaultTranslationLanguage }),
+      setTranslationRecommendationsEnabled: (translationRecommendationsEnabled) =>
+        set({ translationRecommendationsEnabled }),
       setDefaultNarratorId: (narratorId) =>
         set({ defaultNarratorId: resolveNarratorUuid(narratorId) }),
       setCompanionPersonality: (companionPersonality) => set({ companionPersonality }),

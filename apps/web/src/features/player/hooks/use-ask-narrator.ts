@@ -21,6 +21,7 @@ interface UseAskNarratorOptions {
   segments: BookNarrationSegment[];
   currentSegmentIndex: number;
   narratorId: string;
+  targetLanguage?: string | null;
   onBeforePlayAnswer: () => void;
 }
 
@@ -31,6 +32,7 @@ export function useAskNarrator({
   segments,
   currentSegmentIndex,
   narratorId,
+  targetLanguage,
   onBeforePlayAnswer,
 }: UseAskNarratorOptions) {
   const narratorProfile = getNarratorProfileById(narratorId);
@@ -354,6 +356,7 @@ export function useAskNarrator({
           interactionMode: "NARRATOR_ASK",
           narratorId: narratorProfile.dbId,
           currentSegmentId: currentSegUuid,
+          ...(targetLanguage ? { targetLanguage } : {}),
           signal: controller.signal,
           onMeta: (meta) => {
             setSpoilerMeta(meta.spoilerShield);

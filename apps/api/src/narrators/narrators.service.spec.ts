@@ -22,6 +22,23 @@ describe('NarratorsService', () => {
       expect(narrator.previewText.trim().length).toBeGreaterThan(40);
       expect(narrator.providerVoiceId).toMatch(/^[a-z0-9_]+$/);
     }
+
+    const supportedLangs = new Set(DEFAULT_NARRATORS.map((n) => n.language));
+    for (const code of [
+      'en-IN',
+      'hi-IN',
+      'bn-IN',
+      'gu-IN',
+      'kn-IN',
+      'ml-IN',
+      'mr-IN',
+      'od-IN',
+      'pa-IN',
+      'ta-IN',
+      'te-IN',
+    ]) {
+      expect(supportedLangs.has(code)).toBe(true);
+    }
   });
 
   it('synthesizes canonical Reamora preview statement via Bulbul and reuses cached storage/cache key', async () => {

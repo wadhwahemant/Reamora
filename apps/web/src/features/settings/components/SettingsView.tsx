@@ -6,14 +6,16 @@ import {
   ChevronRight,
   Globe,
   Info,
+  Languages,
   Monitor,
   Palette,
   Play,
   Sparkles,
+  Trash2,
   User as UserIcon,
   Volume2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -28,20 +30,19 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Slider } from "@/components/ui/slider";
-import { NARRATORS_MOCK } from "@/features/narrators";
+import { NARRATORS_MOCK, SUPPORTED_NARRATOR_LANGUAGES } from "@/features/narrators";
 import { cn } from "@/lib/utils";
 import { services } from "@/services";
-import { useAuthStore, usePlayerStore, useSettingsStore } from "@/stores";
+import type { BookTranslationVersionSummary } from "@/services/rest/translation.rest";
+import { useAuthStore, useLibraryStore, usePlayerStore, useSettingsStore } from "@/stores";
 import type { ThemeMode } from "@/types";
 import { SettingsCard } from "./SettingsCard";
 import { VoiceSelector } from "./VoiceSelector";
 
-const LANGUAGE_OPTIONS = [
-  { value: "en-IN", label: "English (India)" },
-  { value: "hi-IN", label: "Hindi" },
-  { value: "ta-IN", label: "Tamil" },
-  { value: "te-IN", label: "Telugu" },
-];
+const LANGUAGE_OPTIONS = SUPPORTED_NARRATOR_LANGUAGES.map((l) => ({
+  value: l.code,
+  label: l.label === l.nativeLabel ? l.label : `${l.label} (${l.nativeLabel})`,
+}));
 
 const PERSONALITY_OPTIONS = [
   { value: "Friendly & Curious", label: "Friendly & Curious" },
@@ -62,6 +63,10 @@ export function SettingsView() {
     displayName,
     email,
     language,
+    preferredReadingLanguage,
+    preferredNarrationLanguage,
+    defaultTranslationLanguage,
+    translationRecommendationsEnabled,
     defaultNarratorId,
     companionPersonality,
     companionVoiceId,
@@ -70,6 +75,10 @@ export function SettingsView() {
     theme,
     setDisplayName,
     setLanguage,
+    setPreferredReadingLanguage,
+    setPreferredNarrationLanguage,
+    setDefaultTranslationLanguage,
+    setTranslationRecommendationsEnabled,
     setDefaultNarratorId,
     setCompanionPersonality,
     setCompanionVoiceId,
@@ -95,6 +104,45 @@ export function SettingsView() {
   const resolvedEmail = currentUser?.email || email;
   const resolvedName = currentUser?.displayName || displayName;
   const initial = resolvedName.trim().charAt(0).toUpperCase() || "R";
+  const books = useLibraryStore((s) => s.books);
+  const [translatedVersions, setTranslatedVersions] = useState<
+    Array<{ bookId: string; bookTitle: string; version: BookTranslationVersionSummary }>
+  >([]);
+
+  useEffect(() => {
+    if (!isAuthenticated || books.length === 0) return;
+    let active = true;
+    void Promise.all(
+      books.slice(0, 12).map(async (b) => {
+        const sum = await services.translation.getBookSummary(b.id).catch(() => null);
+        if (!sum) return [];
+        return sum.versions.map((v) => ({
+          bookId: b.id,
+          bookTitle: b.title,
+          version: v,
+        }));
+      })
+    ).then((nested) => {
+      if (active) setTranslatedVersions(nested.flat());
+    });
+    return () => {
+      active = false;
+    };
+  }, [isAuthenticated, books]);
+
+  const handleDeleteTranslatedVersion = async (bookId: string, targetLanguage: string) => {
+    try {
+      await services.translation.deleteBookTranslation(bookId, targetLanguage);
+      setTranslatedVersions((prev) =>
+        prev.filter(
+          (item) => !(item.bookId === bookId && item.version.targetLanguage === targetLanguage)
+        )
+      );
+      toast.success("Deleted translated version without touching the original book.");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not delete translation.");
+    }
+  };
 
   const handleSpeedChange = (speed: number) => {
     setNarrationSpeed(speed);
@@ -385,6 +433,140 @@ export function SettingsView() {
                   <span className="w-10 text-right text-[12px] font-medium tabular-nums text-muted-foreground">
                     {volumePercent}%
                   </span>
+                </div>
+              </div>
+            </SettingsCard>
+
+            {/* Language & Translation */}
+            <SettingsCard
+              icon={<Languages className="h-4 w-4" />}
+              title="Language & Translation"
+              description="Preferred languages for reading, narration, and Sarvam Mayura translations."
+            >
+              <div className="space-y-3 divide-y divide-border/60">
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <label htmlFor="pref-reading-lang" className="text-[13px] font-medium text-foreground">
+                    Preferred reading language
+                  </label>
+                  <select
+                    id="pref-reading-lang"
+                    value={preferredReadingLanguage}
+                    onChange={(e) => setPreferredReadingLanguage(e.target.value)}
+                    className="h-8 rounded-full border border-border bg-background px-3 text-xs text-foreground"
+                  >
+                    {LANGUAGE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+                  <label htmlFor="pref-narration-lang" className="text-[13px] font-medium text-foreground">
+                    Preferred narration language
+                  </label>
+                  <select
+                    id="pref-narration-lang"
+                    value={preferredNarrationLanguage}
+                    onChange={(e) => setPreferredNarrationLanguage(e.target.value)}
+                    className="h-8 rounded-full border border-border bg-background px-3 text-xs text-foreground"
+                  >
+                    {LANGUAGE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+                  <label htmlFor="default-translation-lang" className="text-[13px] font-medium text-foreground">
+                    Default translation language
+                  </label>
+                  <select
+                    id="default-translation-lang"
+                    value={defaultTranslationLanguage}
+                    onChange={(e) => setDefaultTranslationLanguage(e.target.value)}
+                    className="h-8 rounded-full border border-border bg-background px-3 text-xs text-foreground"
+                  >
+                    {LANGUAGE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="flex items-center justify-between gap-3 pt-3">
+                  <span className="text-[13px] font-medium text-foreground">
+                    Translation recommendations
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={translationRecommendationsEnabled}
+                    aria-label="Toggle translation recommendations"
+                    onClick={() =>
+                      setTranslationRecommendationsEnabled(!translationRecommendationsEnabled)
+                    }
+                    className={cn(
+                      "relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border transition-colors",
+                      translationRecommendationsEnabled
+                        ? "border-primary bg-primary"
+                        : "border-border bg-secondary"
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "inline-block h-4 w-4 rounded-full bg-card transition-transform",
+                        translationRecommendationsEnabled ? "translate-x-6" : "translate-x-1"
+                      )}
+                    />
+                  </button>
+                </div>
+
+                <div className="space-y-2 pt-3">
+                  <p className="text-[12px] font-medium text-foreground">
+                    Manage Translated Book Versions
+                  </p>
+                  {translatedVersions.length === 0 ? (
+                    <p className="text-xs text-muted-foreground">
+                      No translated book versions saved yet. Use Translate Book inside the reader.
+                    </p>
+                  ) : (
+                    <div className="space-y-1.5">
+                      {translatedVersions.map((item) => (
+                        <div
+                          key={`${item.bookId}:${item.version.targetLanguage}`}
+                          className="flex items-center justify-between gap-2 rounded-lg border border-border/70 bg-background/60 px-3 py-2 text-xs"
+                        >
+                          <div className="min-w-0">
+                            <p className="truncate font-medium text-foreground">
+                              {item.bookTitle}
+                            </p>
+                            <p className="text-[11px] text-muted-foreground">
+                              {item.version.languageName} · {item.version.status} (
+                              {item.version.progressPercentage}%)
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              void handleDeleteTranslatedVersion(
+                                item.bookId,
+                                item.version.targetLanguage
+                              )
+                            }
+                            aria-label={`Delete ${item.version.languageName} translation for ${item.bookTitle}`}
+                            className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
               </div>
             </SettingsCard>

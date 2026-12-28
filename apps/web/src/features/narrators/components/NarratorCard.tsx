@@ -2,7 +2,7 @@
 
 import { Check, Heart, Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
-import type { NarratorProfile } from "../mocks/narrators.mock";
+import { getNarratorLanguageMeta, type NarratorProfile } from "../mocks/narrators.mock";
 
 interface NarratorCardProps {
   narrator: NarratorProfile;
@@ -69,6 +69,15 @@ export function NarratorCard({
               )}
             </button>
           </div>
+
+          <p className="text-[11px] font-medium text-primary/90">
+            {(() => {
+              const meta = getNarratorLanguageMeta(narrator.languageCode);
+              return meta.label === meta.nativeLabel
+                ? `${meta.label} (${meta.code})`
+                : `${meta.label} · ${meta.nativeLabel}`;
+            })()}
+          </p>
 
           <p className="line-clamp-2 text-[12.5px] leading-relaxed text-muted-foreground">
             {narrator.description}

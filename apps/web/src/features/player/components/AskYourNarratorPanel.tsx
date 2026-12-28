@@ -29,6 +29,7 @@ interface AskYourNarratorPanelProps {
   segments: BookNarrationSegment[];
   currentSegmentIndex: number;
   narratorId: string;
+  targetLanguage?: string | null;
   pausedSnapshot: PlaybackSnapshot | null;
   onBeforePlayAnswer: () => void;
   onResumeNarration: () => void;
@@ -48,6 +49,7 @@ export function AskYourNarratorPanel({
   segments,
   currentSegmentIndex,
   narratorId,
+  targetLanguage,
   pausedSnapshot,
   onBeforePlayAnswer,
   onResumeNarration,
@@ -83,6 +85,7 @@ export function AskYourNarratorPanel({
     segments,
     currentSegmentIndex,
     narratorId,
+    targetLanguage,
     onBeforePlayAnswer,
   });
 

@@ -6,6 +6,7 @@ import {
   ArrowLeft,
   ChevronUp,
   Filter,
+  Languages,
   Loader2,
   Maximize2,
   Menu,
@@ -42,6 +43,7 @@ import { resolveReaderAppearance } from "../config/reader-appearance";
 import { type PlaybackSnapshot, useBookNarration } from "../hooks/use-book-narration";
 import { getActiveSkippableSection } from "../utils/content-filtering";
 import { AppearanceStudioDialog } from "./AppearanceStudioDialog";
+import { TranslateBookDialog } from "./TranslateBookDialog";
 import { AskYourNarratorPanel } from "./AskYourNarratorPanel";
 import { BookPlayerBar } from "./BookPlayerBar";
 import { BookReaderPage } from "./BookReaderPage";
@@ -58,6 +60,7 @@ interface BookPlayerViewProps {
 
 interface HydratedBookPlayerProps {
   bookId: string;
+  bookLanguage?: string;
   title: string;
   author: string;
   pageCount: number | null;
@@ -66,6 +69,7 @@ interface HydratedBookPlayerProps {
 
 function HydratedBookPlayer({
   bookId,
+  bookLanguage,
   title,
   author,
   pageCount,
@@ -79,7 +83,19 @@ function HydratedBookPlayer({
   const [askNarratorOpen, setAskNarratorOpen] = useState(false);
   const [pausedSnapshot, setPausedSnapshot] = useState<PlaybackSnapshot | null>(null);
   const [appearanceOpen, setAppearanceOpen] = useState(false);
+  const [translateOpen, setTranslateOpen] = useState(false);
+  const [activeTranslatedLang, setActiveTranslatedLang] = useState<string | null>(null);
+  const [translationsMap, setTranslationsMap] = useState<Record<string, string>>({});
   const [voiceMenuOpen, setVoiceMenuOpen] = useState(false);
+
+  const displayedSegments = useMemo(() => {
+    if (!activeTranslatedLang || Object.keys(translationsMap).length === 0) {
+      return segments;
+    }
+    return segments.map((seg) =>
+      translationsMap[seg.id] ? { ...seg, text: translationsMap[seg.id] } : seg
+    );
+  }, [segments, activeTranslatedLang, translationsMap]);
 
   const userId = useAuthStore((s) => s.user?.id);
   const {
@@ -151,10 +167,23 @@ function HydratedBookPlayer({
 
   useEffect(() => {
     if (typeof window === "undefined") return;
-    if (new URLSearchParams(window.location.search).get("voice") === "1") {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("voice") === "1") {
       void Promise.resolve().then(() => setVoiceMenuOpen(true));
     }
-  }, []);
+    const langParam = params.get("lang")?.trim();
+    if (langParam) {
+      void services.translation
+        .getTranslatedSegmentsMap(bookId, langParam)
+        .then((map) => {
+          if (Object.keys(map).length > 0) {
+            setActiveTranslatedLang(langParam);
+            setTranslationsMap(map);
+          }
+        })
+        .catch(() => undefined);
+    }
+  }, [bookId]);
   const [isExplaining, setIsExplaining] = useState(false);
   const [explainPlaying, setExplainPlaying] = useState(false);
   const [explanationCard, setExplanationCard] = useState<{
@@ -179,6 +208,7 @@ function HydratedBookPlayer({
     activeEmotion,
     activeReaction,
     isPlayingReaction,
+    narrators: availableNarrators,
     setVolume,
     toggleMute,
     togglePlay,
@@ -203,7 +233,8 @@ function HydratedBookPlayer({
     handleSegmentEnded,
   } = useBookNarration({
     bookId,
-    segments,
+    bookLanguage: activeTranslatedLang || bookLanguage,
+    segments: displayedSegments,
     audioRef,
     reactionAudioRef,
     skippedSegmentIndices,
@@ -728,7 +759,7 @@ function HydratedBookPlayer({
             <BookReaderPage
               title={title}
               author={author}
-              segments={segments}
+              segments={displayedSegments}
               currentSegmentIndex={currentSegmentIndex}
               pageCount={pageCount}
               currentTime={currentTime}
@@ -785,7 +816,22 @@ function HydratedBookPlayer({
             <ChevronUp className="h-5 w-5" />
           </button>
 
-          {/* RIGHT — Settings */}
+          {/* RIGHT — Translate & Settings */}
+          <button
+            type="button"
+            aria-label="Translate Book"
+            title="Translate Book"
+            onClick={() => setTranslateOpen(true)}
+            className={cn(
+              "inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border shadow-md backdrop-blur-md transition-colors",
+              activeTranslatedLang
+                ? "border-primary/60 bg-primary text-primary-foreground"
+                : "border-white/15 bg-[#2d2136]/85 text-[#f7efe6] hover:bg-[#3c2d48]"
+            )}
+          >
+            <Languages className="h-4 w-4" />
+          </button>
+
           <button
             type="button"
             aria-label="Appearance Studio"
@@ -855,6 +901,8 @@ function HydratedBookPlayer({
             totalPages={pageInfo.totalPages}
             bookProgressPercentage={bookProgressPercentage}
             narratorId={narratorId}
+            bookLanguage={bookLanguage}
+            narrators={availableNarrators}
             activeEmotion={activeEmotion}
             playbackSpeed={playbackSpeed}
             volume={volume}
@@ -899,6 +947,21 @@ function HydratedBookPlayer({
         onOpenChange={setAppearanceOpen}
       />
 
+      <TranslateBookDialog
+        open={translateOpen}
+        onOpenChange={setTranslateOpen}
+        bookId={bookId}
+        bookTitle={title}
+        bookAuthor={author}
+        activeChapterNumber={segments[currentSegmentIndex]?.sectionIndex}
+        activeLanguage={activeTranslatedLang}
+        onSelectLanguage={(langCode, map) => {
+          setActiveTranslatedLang(langCode);
+          setTranslationsMap(map);
+        }}
+        onSelectNarrator={(id) => changeNarrator(id)}
+      />
+
       <ContentPreferencesDialog
         open={contentPrefsOpen}
         onOpenChange={setContentPrefsOpen}
@@ -920,9 +983,10 @@ function HydratedBookPlayer({
         open={askNarratorOpen}
         bookId={bookId}
         bookTitle={title}
-        segments={segments}
+        segments={displayedSegments}
         currentSegmentIndex={currentSegmentIndex}
         narratorId={narratorId}
+        targetLanguage={activeTranslatedLang}
         pausedSnapshot={pausedSnapshot}
         onBeforePlayAnswer={() => {
           if (audioRef.current && !audioRef.current.paused) {
@@ -1078,12 +1142,14 @@ function BookPlayerLoader({ bookId }: BookPlayerViewProps) {
   const segments = getReadableSegmentsForBook(bookId, parsedBooks, books);
   const title = parsedBook?.title || libraryBook?.title || "Book";
   const author = parsedBook?.author || libraryBook?.author || "";
+  const bookLanguage = parsedBook?.language || "en-IN";
   const pageCount = parsedBook?.pageCount ?? null;
 
   return (
     <HydratedBookPlayer
       key={bookId}
       bookId={bookId}
+      bookLanguage={bookLanguage}
       title={title}
       author={author}
       pageCount={pageCount}

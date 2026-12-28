@@ -33,7 +33,8 @@ interface BookPlayerBarProps {
   totalPages?: number;
   bookProgressPercentage: number;
   narratorId: string;
-  narrators?: Array<{ id: string; name: string }>;
+  bookLanguage?: string;
+  narrators?: Array<{ id: string; name: string; languageCode?: string }>;
   activeEmotion?: { emotion: string; intensity?: string; delivery?: string } | null;
   playbackSpeed: number;
   volume: number;
@@ -62,6 +63,7 @@ export function BookPlayerBar({
   totalPages,
   bookProgressPercentage,
   narratorId,
+  bookLanguage,
   narrators,
   activeEmotion,
   playbackSpeed,
@@ -325,11 +327,45 @@ export function BookPlayerBar({
                 onChange={(e) => onNarratorChange(e.target.value)}
                 className="h-8 appearance-none rounded-full border border-[#d6c5ba] bg-[#f7efe8] pl-8 pr-7 text-[12px] font-medium text-[#2b1f27] transition-colors hover:bg-[#eadcd2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b3f63] dark:border-[#533e61] dark:bg-[#32223d] dark:text-[#f7efe6] dark:hover:bg-[#412d4f]"
               >
-                {(narrators && narrators.length > 0 ? narrators : NARRATORS_MOCK).map((n) => (
-                  <option key={n.id} value={n.id}>
-                    {n.name}
-                  </option>
-                ))}
+                {(() => {
+                  const list = narrators && narrators.length > 0 ? narrators : NARRATORS_MOCK;
+                  const targetPrefix = (bookLanguage || "").toLowerCase().split("-")[0];
+                  if (!targetPrefix) {
+                    return list.map((n) => (
+                      <option key={n.id} value={n.id}>
+                        {n.name}
+                      </option>
+                    ));
+                  }
+                  const recommended = list.filter(
+                    (n) => (n.languageCode || "").toLowerCase().split("-")[0] === targetPrefix
+                  );
+                  const others = list.filter(
+                    (n) => (n.languageCode || "").toLowerCase().split("-")[0] !== targetPrefix
+                  );
+                  return (
+                    <>
+                      {recommended.length > 0 && (
+                        <optgroup label={`Recommended (${bookLanguage})`}>
+                          {recommended.map((n) => (
+                            <option key={n.id} value={n.id}>
+                              {n.name}
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                      {others.length > 0 && (
+                        <optgroup label="Other languages">
+                          {others.map((n) => (
+                            <option key={n.id} value={n.id}>
+                              {n.name} ({n.languageCode})
+                            </option>
+                          ))}
+                        </optgroup>
+                      )}
+                    </>
+                  );
+                })()}
               </select>
               <ChevronDown className="pointer-events-none absolute right-2.5 h-3 w-3 text-[#594654] dark:text-[#cbb9d4]" />
             </div>

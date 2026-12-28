@@ -162,20 +162,14 @@ describe("UploadDialog multi-format support (PDF, EPUB, TXT)", () => {
           onViewAll={vi.fn()}
           onUploadBook={vi.fn()}
         />
-        <AudioPlayer onOpenUpload={vi.fn()} />
+        <AudioPlayer />
       </>
     );
 
     expect(screen.getByText("Add a Book")).toBeInTheDocument();
     expect(screen.getByText("PDF, EPUB, and TXT supported")).toBeInTheDocument();
-    expect(screen.getByText("--:-- / --:--")).toBeInTheDocument();
     expect(screen.queryByText("0:00 / 0:00")).not.toBeInTheDocument();
-
-    const audioEl = document.querySelector("audio") as HTMLAudioElement;
-    Object.defineProperty(audioEl, "duration", { configurable: true, value: 18 });
-    fireEvent(audioEl, new Event("loadedmetadata"));
-
-    expect(screen.getByText("0:00 / 0:18")).toBeInTheDocument();
+    expect(screen.getByLabelText("Book reading progress")).toBeInTheDocument();
   });
 
   it("surfaces meaningful backend error messages on EPUB upload failure", async () => {

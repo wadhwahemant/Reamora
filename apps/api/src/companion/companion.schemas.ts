@@ -54,6 +54,7 @@ export const sendCompanionMessageSchema = z.object({
   targetText: z.string().trim().max(2000).optional(),
   narratorId: z.uuid().optional(),
   currentSegmentId: z.uuid().optional(),
+  targetLanguage: z.string().trim().min(2).max(16).optional(),
   topK: z.coerce.number().int().min(1).max(12).default(5),
 });
 

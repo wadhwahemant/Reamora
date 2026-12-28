@@ -1,8 +1,8 @@
 "use client";
 
-import { Heart, Loader2, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
+import { Heart, Loader2, MoreHorizontal, Pause, Pencil, Play, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout";
 import { BookCoverImage } from "@/components/shared/BookCoverImage";
@@ -29,6 +29,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { ROUTES } from "@/constants";
 import { services } from "@/services";
+import type { BookTranslationVersionSummary } from "@/services/rest/translation.rest";
 import { useAuthStore, useLibraryStore, usePlayerStore, type AppBook, type Playlist } from "@/stores";
 import { PlaylistCard } from "./PlaylistCard";
 import { PlaylistDialog, type PlaylistDialogSubmitPayload } from "./PlaylistDialog";
@@ -42,6 +43,9 @@ export function LibraryView() {
   const [bookPendingDelete, setBookPendingDelete] = useState<AppBook | null>(null);
   const [saveDialogBook, setSaveDialogBook] = useState<SaveToCollectionBook | null>(null);
   const [isDeletingBook, setIsDeletingBook] = useState(false);
+  const [versionsByBookId, setVersionsByBookId] = useState<
+    Record<string, BookTranslationVersionSummary[]>
+  >({});
   const [bookPendingEdit, setBookPendingEdit] = useState<AppBook | null>(null);
   const [editTitle, setEditTitle] = useState("");
   const [editAuthor, setEditAuthor] = useState("");
@@ -68,6 +72,42 @@ export function LibraryView() {
   } = useLibraryStore();
 
   const { activeBookId, isPlaying, setActiveBook, togglePlay, setIsPlaying } = usePlayerStore();
+
+  useEffect(() => {
+    if (!user?.id || books.length === 0) return;
+    let active = true;
+    void Promise.all(
+      books.slice(0, 15).map(async (b) => {
+        const sum = await services.translation.getBookSummary(b.id).catch(() => null);
+        return [b.id, sum?.versions ?? []] as const;
+      })
+    ).then((entries) => {
+      if (!active) return;
+      const next: Record<string, BookTranslationVersionSummary[]> = {};
+      for (const [id, versions] of entries) {
+        if (versions.length > 0) next[id] = versions;
+      }
+      setVersionsByBookId(next);
+    });
+    return () => {
+      active = false;
+    };
+  }, [user?.id, books]);
+
+  const handleDeleteBookTranslation = async (bookId: string, targetLanguage: string) => {
+    try {
+      await services.translation.deleteBookTranslation(bookId, targetLanguage);
+      setVersionsByBookId((prev) => {
+        const remaining = (prev[bookId] ?? []).filter(
+          (v) => v.targetLanguage !== targetLanguage
+        );
+        return { ...prev, [bookId]: remaining };
+      });
+      toast.success("Removed translated version (original book kept intact).");
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Could not delete translation.");
+    }
+  };
 
   const canManagePlaylist = (pl: Playlist): boolean => {
     if (pl.isAdminCurated) return isAdmin;
@@ -335,6 +375,38 @@ export function LibraryView() {
             </div>
 
             <ProgressBar value={book.progressPercentage} label={`${book.title} progress`} />
+
+            {versionsByBookId[book.id] && versionsByBookId[book.id].length > 0 && (
+              <div className="mt-2 flex flex-wrap items-center gap-1">
+                <Link
+                  href={ROUTES.PLAYER(book.id)}
+                  className="rounded-full border border-border bg-background/80 px-2 py-0.5 text-[10px] font-medium text-foreground hover:bg-muted"
+                >
+                  Original
+                </Link>
+                {versionsByBookId[book.id].map((v) => (
+                  <span
+                    key={v.targetLanguage}
+                    className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary"
+                  >
+                    <Link
+                      href={`${ROUTES.PLAYER(book.id)}?lang=${encodeURIComponent(v.targetLanguage)}`}
+                      className="hover:underline"
+                    >
+                      {v.languageName} · {v.status === "COMPLETED" ? "Ready" : `${v.progressPercentage}%`}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteBookTranslation(book.id, v.targetLanguage)}
+                      aria-label={`Delete ${v.languageName} translation for ${book.title}`}
+                      className="rounded-full hover:text-destructive"
+                    >
+                      <X className="h-2.5 w-2.5" />
+                    </button>
+                  </span>
+                ))}
+              </div>
+            )}
           </article>
         );
       })}

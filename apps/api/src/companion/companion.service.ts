@@ -894,7 +894,7 @@ export class CompanionService {
             ? 'READ_SUMMARY'
             : 'AUTO';
 
-    const { passages, retrievalMode, effectiveScope } = await this.retrievePassages({
+    const { passages: rawPassages, retrievalMode, effectiveScope } = await this.retrievePassages({
       userId,
       bookId: book.id,
       query: input.targetText ? `${input.content}\n${input.targetText}` : input.content,
@@ -902,6 +902,29 @@ export class CompanionService {
       topK: input.topK,
       contextScope: requestedScope,
     });
+
+    const requestedLang = input.targetLanguage?.trim();
+    const effectiveBookLanguage = requestedLang || book.language;
+    let passages = rawPassages;
+    if (
+      requestedLang &&
+      requestedLang.toLowerCase().split('-')[0] !== (book.language || 'en-IN').toLowerCase().split('-')[0] &&
+      rawPassages.length > 0 &&
+      typeof this.prisma.translation?.findMany === 'function'
+    ) {
+      const translatedRows = await this.prisma.translation.findMany({
+        where: {
+          targetLanguage: requestedLang,
+          textSegmentId: { in: rawPassages.map((p) => p.textSegmentId) },
+        },
+        select: { textSegmentId: true, translatedText: true },
+      });
+      const transMap = new Map(translatedRows.map((r) => [r.textSegmentId, r.translatedText]));
+      passages = rawPassages.map((p) => ({
+        ...p,
+        text: transMap.get(p.textSegmentId) || p.text,
+      }));
+    }
 
     let eligibleSegmentCount = boundary.totalSegments;
     let currentSegmentOrdinal = boundary.totalSegments;
@@ -940,7 +963,7 @@ export class CompanionService {
       conversation.companionMode ?? prefs?.companionMode ?? 'BALANCED';
     const personality = prefs?.companionPersonality ?? 'Friendly & Curious';
 
-    const systemPrompt = this.buildSystemPrompt({
+    const systemPrompt = `${this.buildSystemPrompt({
       bookTitle: book.title,
       bookAuthor: book.author,
       personality,
@@ -953,7 +976,12 @@ export class CompanionService {
       targetText: input.targetText,
       passages,
       retrievalMode,
-    });
+    })}${
+      requestedLang &&
+      requestedLang.toLowerCase().split('-')[0] !== (book.language || 'en-IN').toLowerCase().split('-')[0]
+        ? `\n\nACTIVE TRANSLATION LANGUAGE: ${requestedLang}. Respond naturally in ${requestedLang} using the translated passages above.`
+        : ''
+    }`;
 
     const historyMessages: SarvamChatMessage[] = recentMessages
       .reverse()
@@ -972,7 +1000,7 @@ export class CompanionService {
 
     return {
       conversation,
-      book,
+      book: { ...book, language: effectiveBookLanguage },
       boundary,
       eligibleSegmentCount,
       currentSegmentOrdinal,
@@ -1034,7 +1062,7 @@ export class CompanionService {
         const tts = await this.bulbul.synthesizeSpeech({
           text: spokenText,
           speaker,
-          targetLanguageCode: narrator?.language || params.bookLanguage,
+          targetLanguageCode: params.bookLanguage || narrator?.language || 'en-IN',
           userId: params.userId,
           bookId: params.bookId,
         });

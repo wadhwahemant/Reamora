@@ -217,6 +217,7 @@ export class CompanionRestService implements ICompanionService {
       targetText?: string;
       narratorId?: string;
       currentSegmentId?: string;
+      targetLanguage?: string;
     }
   ): Promise<{
     userMessage: CompanionMessage;
@@ -239,6 +240,7 @@ export class CompanionRestService implements ICompanionService {
         ...(input.targetText ? { targetText: input.targetText } : {}),
         ...(input.narratorId ? { narratorId: resolveNarratorUuid(input.narratorId) } : {}),
         ...(input.currentSegmentId ? { currentSegmentId: input.currentSegmentId } : {}),
+        ...(input.targetLanguage ? { targetLanguage: input.targetLanguage } : {}),
       },
     });
 
@@ -260,6 +262,7 @@ export class CompanionRestService implements ICompanionService {
     targetText?: string;
     narratorId?: string;
     currentSegmentId?: string;
+    targetLanguage?: string;
     signal?: AbortSignal;
     onMeta?: (meta: { spoilerShield: ApiSpoilerShieldInfo }) => void;
     onToken: (delta: string) => void;
@@ -329,6 +332,7 @@ export class CompanionRestService implements ICompanionService {
         ...(params.targetText ? { targetText: params.targetText } : {}),
         ...(params.narratorId ? { narratorId: resolveNarratorUuid(params.narratorId) } : {}),
         ...(params.currentSegmentId ? { currentSegmentId: params.currentSegmentId } : {}),
+        ...(params.targetLanguage ? { targetLanguage: params.targetLanguage } : {}),
       },
       params.signal
     );

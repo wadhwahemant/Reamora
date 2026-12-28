@@ -7,8 +7,10 @@ import { GenreFilter } from "@/components/shared/GenreFilter";
 import { services } from "@/services";
 import { useSettingsStore } from "@/stores";
 import {
+  getNarratorLanguageMeta,
   NARRATOR_FILTER_OPTIONS,
   NARRATORS_MOCK,
+  SUPPORTED_NARRATOR_LANGUAGES,
   type NarratorProfile,
 } from "../mocks/narrators.mock";
 import { NarratorCard } from "./NarratorCard";
@@ -20,6 +22,7 @@ export function NarratorsView() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedFilter, setSelectedFilter] = useState<NarratorFilter>("All");
+  const [selectedLanguage, setSelectedLanguage] = useState<string>("All");
   const [narrators, setNarrators] = useState<NarratorProfile[]>(NARRATORS_MOCK);
   const [previewNarrator, setPreviewNarrator] = useState<NarratorProfile>(NARRATORS_MOCK[0]);
   const [audioSrc, setAudioSrc] = useState<string | null>(null);
@@ -64,20 +67,18 @@ export function NarratorsView() {
           const femalePortraits = ["/images/narrators/aarohi.svg", "/images/narrators/meera.svg", "/images/narrators/diya.svg"];
           const malePortraits = ["/images/narrators/rohan.svg", "/images/narrators/devendra.svg", "/images/narrators/arjun.svg"];
           const pool = (r.genderLabel || "").toLowerCase() === "male" ? malePortraits : femalePortraits;
+          const langMeta = getNarratorLanguageMeta(r.language);
           return {
             id: r.id,
             dbId: r.id,
             name: r.name,
             description: r.description || "Expressive Bulbul v4 audiobook narrator.",
             portraitUrl: pool[idx % pool.length],
-            tags: [category, r.language],
+            tags: [category, langMeta.label],
             category,
             sarvamSpeaker: r.providerVoiceId,
             languageCode: r.language,
-            sampleLine:
-              r.language === "hi-IN"
-                ? "रीमोरा में आपका स्वागत है। अपनी हर किताब को जीवंत आवाज़ के साथ सुनें।"
-                : "Welcome to Reamora. Turn any book into a living audiobook with warm human voices.",
+            sampleLine: langMeta.sampleLine,
           };
         });
         setNarrators(mapped);
@@ -96,18 +97,24 @@ export function NarratorsView() {
   const filteredNarrators = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return narrators.filter((n) => {
+      const matchesLanguage =
+        selectedLanguage === "All" ||
+        n.languageCode.toLowerCase() === selectedLanguage.toLowerCase();
       const matchesFilter =
         selectedFilter === "All" ||
         n.category === selectedFilter ||
         n.tags.some((t) => t.toLowerCase() === selectedFilter.toLowerCase());
+      const langMeta = getNarratorLanguageMeta(n.languageCode);
       const matchesSearch =
         !q ||
         n.name.toLowerCase().includes(q) ||
         n.description.toLowerCase().includes(q) ||
+        langMeta.label.toLowerCase().includes(q) ||
+        langMeta.nativeLabel.toLowerCase().includes(q) ||
         n.tags.some((t) => t.toLowerCase().includes(q));
-      return matchesFilter && matchesSearch;
+      return matchesLanguage && matchesFilter && matchesSearch;
     });
-  }, [narrators, searchQuery, selectedFilter]);
+  }, [narrators, searchQuery, selectedFilter, selectedLanguage]);
 
   const generatePreview = async (narrator: NarratorProfile) => {
     setPreviewNarrator(narrator);
@@ -204,6 +211,44 @@ export function NarratorsView() {
             </p>
           </div>
         </section>
+
+        {/* Language Filter (All 11 Bulbul v4 Languages) */}
+        <div
+          role="group"
+          aria-label="Filter narrators by language"
+          className="flex flex-wrap items-center gap-1.5"
+        >
+          <button
+            type="button"
+            onClick={() => setSelectedLanguage("All")}
+            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+              selectedLanguage === "All"
+                ? "border-primary bg-primary text-primary-foreground"
+                : "border-border bg-card text-foreground/80 hover:bg-muted"
+            }`}
+          >
+            All Languages
+          </button>
+          {SUPPORTED_NARRATOR_LANGUAGES.map((lang) => {
+            const active = selectedLanguage === lang.code;
+            return (
+              <button
+                key={lang.code}
+                type="button"
+                onClick={() => setSelectedLanguage(lang.code)}
+                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  active
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground/80 hover:bg-muted"
+                }`}
+              >
+                {lang.label === lang.nativeLabel
+                  ? lang.label
+                  : `${lang.label} · ${lang.nativeLabel}`}
+              </button>
+            );
+          })}
+        </div>
 
         <GenreFilter
           options={NARRATOR_FILTER_OPTIONS}

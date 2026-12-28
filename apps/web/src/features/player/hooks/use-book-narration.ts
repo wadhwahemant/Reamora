@@ -24,6 +24,7 @@ import { prepareTextForNarration } from "../utils/narration-cleanup";
 
 interface UseBookNarrationOptions {
   bookId: string;
+  bookLanguage?: string;
   segments: BookNarrationSegment[];
   audioRef: RefObject<HTMLAudioElement | null>;
   reactionAudioRef?: RefObject<HTMLAudioElement | null>;
@@ -87,12 +88,49 @@ function loadAndPlayAudio(
 
 export function useBookNarration({
   bookId,
+  bookLanguage,
   segments,
   audioRef,
   reactionAudioRef,
   skippedSegmentIndices,
 }: UseBookNarrationOptions) {
   const audioCacheRef = useRef<Map<string, string>>(new Map());
+  const [availableNarrators, setAvailableNarrators] = useState<NarratorProfile[]>(NARRATORS_MOCK);
+
+  useEffect(() => {
+    let active = true;
+    void services.narrators
+      .listNarrators()
+      .then((remote) => {
+        if (!active || remote.length === 0) return;
+        setAvailableNarrators(
+          remote.map((r) => {
+            const matched = NARRATORS_MOCK.find(
+              (n) => n.id === r.id || n.sarvamSpeaker === r.providerVoiceId
+            );
+            if (matched) {
+              return { ...matched, id: r.id, dbId: r.id, name: r.name, languageCode: r.language };
+            }
+            return {
+              id: r.id,
+              dbId: r.id,
+              name: r.name,
+              description: r.description || "",
+              portraitUrl: "/images/narrators/aarohi.svg",
+              tags: [r.language],
+              category: "Calm",
+              sarvamSpeaker: r.providerVoiceId,
+              languageCode: r.language,
+              sampleLine: "",
+            };
+          })
+        );
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
   const emotionCacheRef = useRef<
     Map<string, { emotion: string; intensity?: string; delivery?: string } | null>
   >(new Map());
@@ -146,7 +184,8 @@ export function useBookNarration({
   const [activeReaction, setActiveReaction] = useState<ActiveNarratorReaction | null>(null);
   const [isPlayingReaction, setIsPlayingReaction] = useState<boolean>(false);
 
-  const currentNarrator: NarratorProfile = getNarratorProfileById(narratorId);
+  const currentNarrator: NarratorProfile =
+    availableNarrators.find((n) => n.id === narratorId) ?? getNarratorProfileById(narratorId);
   const activeSegment = segments[currentSegmentIndex] ?? null;
   const lastRemoteSyncAtRef = useRef<number>(0);
   const inFlightRequestsRef = useRef<Map<string, Promise<string | undefined>>>(new Map());
@@ -393,7 +432,7 @@ export function useBookNarration({
                   textSegmentId: segment.id,
                   narratorId: targetNarrator.dbId,
                   speed: playbackSpeed,
-                  language: targetNarrator.languageCode,
+                  language: bookLanguage || targetNarrator.languageCode,
                 },
                 controller.signal
               );
@@ -928,7 +967,7 @@ export function useBookNarration({
     activeEmotion,
     activeReaction,
     isPlayingReaction,
-    narrators: NARRATORS_MOCK,
+    narrators: availableNarrators,
     skipReaction,
     replayReaction,
     toggleReactionPlay,

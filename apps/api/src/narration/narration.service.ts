@@ -83,7 +83,7 @@ export class NarrationService {
     });
 
     const targetNarratorId = input.narratorId ?? userPrefs?.narratorId ?? DEFAULT_NARRATOR_ID;
-    const narrator = await this.prisma.narrator.findUnique({
+    let narrator = await this.prisma.narrator.findUnique({
       where: { id: targetNarratorId },
     });
 
@@ -94,9 +94,46 @@ export class NarrationService {
       });
     }
 
+    const bookLanguage = book.language || 'en-IN';
+    const bookLangPrefix = bookLanguage.toLowerCase().split('-')[0];
+    const requestedLang = input.language?.trim();
+    const requestedLangPrefix = requestedLang?.toLowerCase().split('-')[0];
+
+    let translationText: string | null = null;
+    let targetLanguage = bookLanguage;
+
+    if (requestedLang && requestedLangPrefix && requestedLangPrefix !== bookLangPrefix) {
+      const translatedRow = await this.prisma.translation.findFirst({
+        where: {
+          textSegmentId: textSegment.id,
+          targetLanguage: requestedLang,
+        },
+        select: { translatedText: true },
+      });
+      if (translatedRow?.translatedText?.trim()) {
+        translationText = translatedRow.translatedText.trim();
+        targetLanguage = requestedLang;
+      }
+    }
+
+    const targetLangPrefix = targetLanguage.toLowerCase().split('-')[0];
+    const narratorLangPrefix = (narrator.language || '').toLowerCase().split('-')[0];
+
+    // If no explicit narrator was passed and the user's default narrator speaks a different
+    // language than the active target language, prefer an active narrator matching it.
+    if (!input.narratorId && narratorLangPrefix && narratorLangPrefix !== targetLangPrefix) {
+      const compatible = await this.prisma.narrator.findFirst({
+        where: { isActive: true, language: targetLanguage },
+        orderBy: { createdAt: 'asc' },
+      });
+      if (compatible) {
+        narrator = compatible;
+      }
+    }
+
     const model =
       input.model ?? this.configService.get<string>('SARVAM_TTS_MODEL') ?? 'bulbul:v4-flash';
-    const targetLanguage = input.language ?? narrator.language ?? book.language;
+    const effectiveText = translationText ?? textSegment.text;
     const baseSpeed = input.speed ?? (userPrefs ? Number(userPrefs.narrationSpeed) : 1.0);
     const speedKey = baseSpeed.toFixed(2);
     const deliverySignature = `${targetLanguage}:${speedKey}:${EMOTION_ANALYSIS_VERSION}`;
@@ -175,10 +212,10 @@ export class NarrationService {
         userId,
         book.id,
         book.title,
-        textSegment,
+        { ...textSegment, text: effectiveText },
       );
       const delivery = mapEmotionToBulbulDelivery(
-        textSegment.text,
+        effectiveText,
         emotionResult.analysis,
         baseSpeed,
       );

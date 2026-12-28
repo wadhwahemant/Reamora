@@ -93,7 +93,7 @@ export function AppShell({
             {children}
           </main>
 
-          {showAudioPlayer && <AudioPlayer onOpenUpload={() => setUploadDialogOpen(true)} />}
+          {showAudioPlayer && <AudioPlayer />}
 
           <UploadDialog
             open={uploadDialogOpen}
