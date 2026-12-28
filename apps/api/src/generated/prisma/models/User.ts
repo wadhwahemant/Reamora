@@ -245,6 +245,11 @@ export type UserWhereInput = {
   favouriteCollections?: Prisma.CollectionFavouriteListRelationFilter
   narratorReactions?: Prisma.NarratorReactionListRelationFilter
   libraryEntries?: Prisma.UserLibraryBookListRelationFilter
+  dailyReadingActivities?: Prisma.DailyReadingActivityListRelationFilter
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityListRelationFilter
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptListRelationFilter
+  readingStreakState?: Prisma.XOR<Prisma.UserReadingStreakStateNullableScalarRelationFilter, Prisma.UserReadingStreakStateWhereInput> | null
+  streakProtectionUsages?: Prisma.StreakProtectionUsageListRelationFilter
 }
 
 export type UserOrderByWithRelationInput = {
@@ -274,6 +279,11 @@ export type UserOrderByWithRelationInput = {
   favouriteCollections?: Prisma.CollectionFavouriteOrderByRelationAggregateInput
   narratorReactions?: Prisma.NarratorReactionOrderByRelationAggregateInput
   libraryEntries?: Prisma.UserLibraryBookOrderByRelationAggregateInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityOrderByRelationAggregateInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityOrderByRelationAggregateInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptOrderByRelationAggregateInput
+  readingStreakState?: Prisma.UserReadingStreakStateOrderByWithRelationInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageOrderByRelationAggregateInput
 }
 
 export type UserWhereUniqueInput = Prisma.AtLeast<{
@@ -306,6 +316,11 @@ export type UserWhereUniqueInput = Prisma.AtLeast<{
   favouriteCollections?: Prisma.CollectionFavouriteListRelationFilter
   narratorReactions?: Prisma.NarratorReactionListRelationFilter
   libraryEntries?: Prisma.UserLibraryBookListRelationFilter
+  dailyReadingActivities?: Prisma.DailyReadingActivityListRelationFilter
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityListRelationFilter
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptListRelationFilter
+  readingStreakState?: Prisma.XOR<Prisma.UserReadingStreakStateNullableScalarRelationFilter, Prisma.UserReadingStreakStateWhereInput> | null
+  streakProtectionUsages?: Prisma.StreakProtectionUsageListRelationFilter
 }, "id" | "email" | "googleId">
 
 export type UserOrderByWithAggregationInput = {
@@ -369,6 +384,11 @@ export type UserCreateInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateInput = {
@@ -398,6 +418,11 @@ export type UserUncheckedCreateInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserUpdateInput = {
@@ -427,6 +452,11 @@ export type UserUpdateInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateInput = {
@@ -456,6 +486,11 @@ export type UserUncheckedUpdateInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateManyInput = {
@@ -788,6 +823,76 @@ export type UserUpdateOneRequiredWithoutLibraryEntriesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutLibraryEntriesInput, Prisma.UserUpdateWithoutLibraryEntriesInput>, Prisma.UserUncheckedUpdateWithoutLibraryEntriesInput>
 }
 
+export type UserCreateNestedOneWithoutReadingStreakStateInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReadingStreakStateInput, Prisma.UserUncheckedCreateWithoutReadingStreakStateInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReadingStreakStateInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutReadingStreakStateNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReadingStreakStateInput, Prisma.UserUncheckedCreateWithoutReadingStreakStateInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReadingStreakStateInput
+  upsert?: Prisma.UserUpsertWithoutReadingStreakStateInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutReadingStreakStateInput, Prisma.UserUpdateWithoutReadingStreakStateInput>, Prisma.UserUncheckedUpdateWithoutReadingStreakStateInput>
+}
+
+export type UserCreateNestedOneWithoutDailyReadingActivitiesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDailyReadingActivitiesInput, Prisma.UserUncheckedCreateWithoutDailyReadingActivitiesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDailyReadingActivitiesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutDailyReadingActivitiesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDailyReadingActivitiesInput, Prisma.UserUncheckedCreateWithoutDailyReadingActivitiesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDailyReadingActivitiesInput
+  upsert?: Prisma.UserUpsertWithoutDailyReadingActivitiesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDailyReadingActivitiesInput, Prisma.UserUpdateWithoutDailyReadingActivitiesInput>, Prisma.UserUncheckedUpdateWithoutDailyReadingActivitiesInput>
+}
+
+export type UserCreateNestedOneWithoutDailyBookReadingActivitiesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDailyBookReadingActivitiesInput, Prisma.UserUncheckedCreateWithoutDailyBookReadingActivitiesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDailyBookReadingActivitiesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutDailyBookReadingActivitiesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutDailyBookReadingActivitiesInput, Prisma.UserUncheckedCreateWithoutDailyBookReadingActivitiesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutDailyBookReadingActivitiesInput
+  upsert?: Prisma.UserUpsertWithoutDailyBookReadingActivitiesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutDailyBookReadingActivitiesInput, Prisma.UserUpdateWithoutDailyBookReadingActivitiesInput>, Prisma.UserUncheckedUpdateWithoutDailyBookReadingActivitiesInput>
+}
+
+export type UserCreateNestedOneWithoutStreakProtectionUsagesInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutStreakProtectionUsagesInput, Prisma.UserUncheckedCreateWithoutStreakProtectionUsagesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutStreakProtectionUsagesInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutStreakProtectionUsagesNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutStreakProtectionUsagesInput, Prisma.UserUncheckedCreateWithoutStreakProtectionUsagesInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutStreakProtectionUsagesInput
+  upsert?: Prisma.UserUpsertWithoutStreakProtectionUsagesInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutStreakProtectionUsagesInput, Prisma.UserUpdateWithoutStreakProtectionUsagesInput>, Prisma.UserUncheckedUpdateWithoutStreakProtectionUsagesInput>
+}
+
+export type UserCreateNestedOneWithoutReadingActivityReceiptsInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReadingActivityReceiptsInput, Prisma.UserUncheckedCreateWithoutReadingActivityReceiptsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReadingActivityReceiptsInput
+  connect?: Prisma.UserWhereUniqueInput
+}
+
+export type UserUpdateOneRequiredWithoutReadingActivityReceiptsNestedInput = {
+  create?: Prisma.XOR<Prisma.UserCreateWithoutReadingActivityReceiptsInput, Prisma.UserUncheckedCreateWithoutReadingActivityReceiptsInput>
+  connectOrCreate?: Prisma.UserCreateOrConnectWithoutReadingActivityReceiptsInput
+  upsert?: Prisma.UserUpsertWithoutReadingActivityReceiptsInput
+  connect?: Prisma.UserWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.UserUpdateToOneWithWhereWithoutReadingActivityReceiptsInput, Prisma.UserUpdateWithoutReadingActivityReceiptsInput>, Prisma.UserUncheckedUpdateWithoutReadingActivityReceiptsInput>
+}
+
 export type UserCreateWithoutAuthIdentitiesInput = {
   id: string
   email: string
@@ -814,6 +919,11 @@ export type UserCreateWithoutAuthIdentitiesInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAuthIdentitiesInput = {
@@ -842,6 +952,11 @@ export type UserUncheckedCreateWithoutAuthIdentitiesInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAuthIdentitiesInput = {
@@ -886,6 +1001,11 @@ export type UserUpdateWithoutAuthIdentitiesInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuthIdentitiesInput = {
@@ -914,6 +1034,11 @@ export type UserUncheckedUpdateWithoutAuthIdentitiesInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAuthSessionsInput = {
@@ -942,6 +1067,11 @@ export type UserCreateWithoutAuthSessionsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAuthSessionsInput = {
@@ -970,6 +1100,11 @@ export type UserUncheckedCreateWithoutAuthSessionsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAuthSessionsInput = {
@@ -1014,6 +1149,11 @@ export type UserUpdateWithoutAuthSessionsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAuthSessionsInput = {
@@ -1042,6 +1182,11 @@ export type UserUncheckedUpdateWithoutAuthSessionsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutPreferencesInput = {
@@ -1070,6 +1215,11 @@ export type UserCreateWithoutPreferencesInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutPreferencesInput = {
@@ -1098,6 +1248,11 @@ export type UserUncheckedCreateWithoutPreferencesInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutPreferencesInput = {
@@ -1142,6 +1297,11 @@ export type UserUpdateWithoutPreferencesInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutPreferencesInput = {
@@ -1170,6 +1330,11 @@ export type UserUncheckedUpdateWithoutPreferencesInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutBooksInput = {
@@ -1198,6 +1363,11 @@ export type UserCreateWithoutBooksInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutBooksInput = {
@@ -1226,6 +1396,11 @@ export type UserUncheckedCreateWithoutBooksInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutBooksInput = {
@@ -1270,6 +1445,11 @@ export type UserUpdateWithoutBooksInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutBooksInput = {
@@ -1298,6 +1478,11 @@ export type UserUncheckedUpdateWithoutBooksInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutUserNarratorsInput = {
@@ -1326,6 +1511,11 @@ export type UserCreateWithoutUserNarratorsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutUserNarratorsInput = {
@@ -1354,6 +1544,11 @@ export type UserUncheckedCreateWithoutUserNarratorsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutUserNarratorsInput = {
@@ -1398,6 +1593,11 @@ export type UserUpdateWithoutUserNarratorsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutUserNarratorsInput = {
@@ -1426,6 +1626,11 @@ export type UserUncheckedUpdateWithoutUserNarratorsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutReadingProgressInput = {
@@ -1454,6 +1659,11 @@ export type UserCreateWithoutReadingProgressInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutReadingProgressInput = {
@@ -1482,6 +1692,11 @@ export type UserUncheckedCreateWithoutReadingProgressInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutReadingProgressInput = {
@@ -1526,6 +1741,11 @@ export type UserUpdateWithoutReadingProgressInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutReadingProgressInput = {
@@ -1554,6 +1774,11 @@ export type UserUncheckedUpdateWithoutReadingProgressInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutConversationsInput = {
@@ -1582,6 +1807,11 @@ export type UserCreateWithoutConversationsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutConversationsInput = {
@@ -1610,6 +1840,11 @@ export type UserUncheckedCreateWithoutConversationsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutConversationsInput = {
@@ -1654,6 +1889,11 @@ export type UserUpdateWithoutConversationsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutConversationsInput = {
@@ -1682,6 +1922,11 @@ export type UserUncheckedUpdateWithoutConversationsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutProcessingJobsInput = {
@@ -1710,6 +1955,11 @@ export type UserCreateWithoutProcessingJobsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutProcessingJobsInput = {
@@ -1738,6 +1988,11 @@ export type UserUncheckedCreateWithoutProcessingJobsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutProcessingJobsInput = {
@@ -1782,6 +2037,11 @@ export type UserUpdateWithoutProcessingJobsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutProcessingJobsInput = {
@@ -1810,6 +2070,11 @@ export type UserUncheckedUpdateWithoutProcessingJobsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutAiGenerationLogsInput = {
@@ -1838,6 +2103,11 @@ export type UserCreateWithoutAiGenerationLogsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutAiGenerationLogsInput = {
@@ -1866,6 +2136,11 @@ export type UserUncheckedCreateWithoutAiGenerationLogsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutAiGenerationLogsInput = {
@@ -1910,6 +2185,11 @@ export type UserUpdateWithoutAiGenerationLogsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutAiGenerationLogsInput = {
@@ -1938,6 +2218,11 @@ export type UserUncheckedUpdateWithoutAiGenerationLogsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutVoiceConversationAccessInput = {
@@ -1966,6 +2251,11 @@ export type UserCreateWithoutVoiceConversationAccessInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutVoiceConversationAccessInput = {
@@ -1994,6 +2284,11 @@ export type UserUncheckedCreateWithoutVoiceConversationAccessInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutVoiceConversationAccessInput = {
@@ -2038,6 +2333,11 @@ export type UserUpdateWithoutVoiceConversationAccessInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVoiceConversationAccessInput = {
@@ -2066,6 +2366,11 @@ export type UserUncheckedUpdateWithoutVoiceConversationAccessInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutVoiceSessionsInput = {
@@ -2094,6 +2399,11 @@ export type UserCreateWithoutVoiceSessionsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutVoiceSessionsInput = {
@@ -2122,6 +2432,11 @@ export type UserUncheckedCreateWithoutVoiceSessionsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutVoiceSessionsInput = {
@@ -2166,6 +2481,11 @@ export type UserUpdateWithoutVoiceSessionsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutVoiceSessionsInput = {
@@ -2194,6 +2514,11 @@ export type UserUncheckedUpdateWithoutVoiceSessionsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutCollectionsInput = {
@@ -2222,6 +2547,11 @@ export type UserCreateWithoutCollectionsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutCollectionsInput = {
@@ -2250,6 +2580,11 @@ export type UserUncheckedCreateWithoutCollectionsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutCollectionsInput = {
@@ -2294,6 +2629,11 @@ export type UserUpdateWithoutCollectionsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutCollectionsInput = {
@@ -2322,6 +2662,11 @@ export type UserUncheckedUpdateWithoutCollectionsInput = {
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutFavouriteCollectionsInput = {
@@ -2350,6 +2695,11 @@ export type UserCreateWithoutFavouriteCollectionsInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutFavouriteCollectionsInput = {
@@ -2378,6 +2728,11 @@ export type UserUncheckedCreateWithoutFavouriteCollectionsInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutFavouriteCollectionsInput = {
@@ -2422,6 +2777,11 @@ export type UserUpdateWithoutFavouriteCollectionsInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutFavouriteCollectionsInput = {
@@ -2450,6 +2810,11 @@ export type UserUncheckedUpdateWithoutFavouriteCollectionsInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutNarratorReactionsInput = {
@@ -2478,6 +2843,11 @@ export type UserCreateWithoutNarratorReactionsInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutNarratorReactionsInput = {
@@ -2506,6 +2876,11 @@ export type UserUncheckedCreateWithoutNarratorReactionsInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutNarratorReactionsInput = {
@@ -2550,6 +2925,11 @@ export type UserUpdateWithoutNarratorReactionsInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutNarratorReactionsInput = {
@@ -2578,6 +2958,11 @@ export type UserUncheckedUpdateWithoutNarratorReactionsInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 export type UserCreateWithoutLibraryEntriesInput = {
@@ -2606,6 +2991,11 @@ export type UserCreateWithoutLibraryEntriesInput = {
   collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
 }
 
 export type UserUncheckedCreateWithoutLibraryEntriesInput = {
@@ -2634,6 +3024,11 @@ export type UserUncheckedCreateWithoutLibraryEntriesInput = {
   collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
 }
 
 export type UserCreateOrConnectWithoutLibraryEntriesInput = {
@@ -2678,6 +3073,11 @@ export type UserUpdateWithoutLibraryEntriesInput = {
   collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
 }
 
 export type UserUncheckedUpdateWithoutLibraryEntriesInput = {
@@ -2706,6 +3106,751 @@ export type UserUncheckedUpdateWithoutLibraryEntriesInput = {
   collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
   favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutReadingStreakStateInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  emailVerified?: boolean
+  role?: $Enums.UserRole
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
+  books?: Prisma.BookCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
+  collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
+  favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
+  narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutReadingStreakStateInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  emailVerified?: boolean
+  role?: $Enums.UserRole
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+  books?: Prisma.BookUncheckedCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
+  collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
+  favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutReadingStreakStateInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutReadingStreakStateInput, Prisma.UserUncheckedCreateWithoutReadingStreakStateInput>
+}
+
+export type UserUpsertWithoutReadingStreakStateInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutReadingStreakStateInput, Prisma.UserUncheckedUpdateWithoutReadingStreakStateInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutReadingStreakStateInput, Prisma.UserUncheckedCreateWithoutReadingStreakStateInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutReadingStreakStateInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutReadingStreakStateInput, Prisma.UserUncheckedUpdateWithoutReadingStreakStateInput>
+}
+
+export type UserUpdateWithoutReadingStreakStateInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
+  collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
+  favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
+  narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutReadingStreakStateInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUncheckedUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
+  collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
+  favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutDailyReadingActivitiesInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  emailVerified?: boolean
+  role?: $Enums.UserRole
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
+  books?: Prisma.BookCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
+  collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
+  favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
+  narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutDailyReadingActivitiesInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  emailVerified?: boolean
+  role?: $Enums.UserRole
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+  books?: Prisma.BookUncheckedCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
+  collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
+  favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutDailyReadingActivitiesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutDailyReadingActivitiesInput, Prisma.UserUncheckedCreateWithoutDailyReadingActivitiesInput>
+}
+
+export type UserUpsertWithoutDailyReadingActivitiesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutDailyReadingActivitiesInput, Prisma.UserUncheckedUpdateWithoutDailyReadingActivitiesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutDailyReadingActivitiesInput, Prisma.UserUncheckedCreateWithoutDailyReadingActivitiesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutDailyReadingActivitiesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutDailyReadingActivitiesInput, Prisma.UserUncheckedUpdateWithoutDailyReadingActivitiesInput>
+}
+
+export type UserUpdateWithoutDailyReadingActivitiesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
+  collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
+  favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
+  narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutDailyReadingActivitiesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUncheckedUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
+  collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
+  favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutDailyBookReadingActivitiesInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  emailVerified?: boolean
+  role?: $Enums.UserRole
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
+  books?: Prisma.BookCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
+  collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
+  favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
+  narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutDailyBookReadingActivitiesInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  emailVerified?: boolean
+  role?: $Enums.UserRole
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+  books?: Prisma.BookUncheckedCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
+  collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
+  favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutDailyBookReadingActivitiesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutDailyBookReadingActivitiesInput, Prisma.UserUncheckedCreateWithoutDailyBookReadingActivitiesInput>
+}
+
+export type UserUpsertWithoutDailyBookReadingActivitiesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutDailyBookReadingActivitiesInput, Prisma.UserUncheckedUpdateWithoutDailyBookReadingActivitiesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutDailyBookReadingActivitiesInput, Prisma.UserUncheckedCreateWithoutDailyBookReadingActivitiesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutDailyBookReadingActivitiesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutDailyBookReadingActivitiesInput, Prisma.UserUncheckedUpdateWithoutDailyBookReadingActivitiesInput>
+}
+
+export type UserUpdateWithoutDailyBookReadingActivitiesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
+  collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
+  favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
+  narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutDailyBookReadingActivitiesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUncheckedUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
+  collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
+  favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
+}
+
+export type UserCreateWithoutStreakProtectionUsagesInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  emailVerified?: boolean
+  role?: $Enums.UserRole
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
+  books?: Prisma.BookCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
+  collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
+  favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
+  narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutStreakProtectionUsagesInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  emailVerified?: boolean
+  role?: $Enums.UserRole
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+  books?: Prisma.BookUncheckedCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
+  collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
+  favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutStreakProtectionUsagesInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutStreakProtectionUsagesInput, Prisma.UserUncheckedCreateWithoutStreakProtectionUsagesInput>
+}
+
+export type UserUpsertWithoutStreakProtectionUsagesInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutStreakProtectionUsagesInput, Prisma.UserUncheckedUpdateWithoutStreakProtectionUsagesInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutStreakProtectionUsagesInput, Prisma.UserUncheckedCreateWithoutStreakProtectionUsagesInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutStreakProtectionUsagesInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutStreakProtectionUsagesInput, Prisma.UserUncheckedUpdateWithoutStreakProtectionUsagesInput>
+}
+
+export type UserUpdateWithoutStreakProtectionUsagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
+  collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
+  favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
+  narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutStreakProtectionUsagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUncheckedUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
+  collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
+  favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingActivityReceipts?: Prisma.ReadingActivityReceiptUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+}
+
+export type UserCreateWithoutReadingActivityReceiptsInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  emailVerified?: boolean
+  role?: $Enums.UserRole
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionCreateNestedManyWithoutUserInput
+  preferences?: Prisma.UserPreferenceCreateNestedOneWithoutUserInput
+  books?: Prisma.BookCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutUserInput
+  collections?: Prisma.CollectionCreateNestedManyWithoutOwnerInput
+  favouriteCollections?: Prisma.CollectionFavouriteCreateNestedManyWithoutUserInput
+  narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageCreateNestedManyWithoutUserInput
+}
+
+export type UserUncheckedCreateWithoutReadingActivityReceiptsInput = {
+  id: string
+  email: string
+  displayName: string
+  avatarUrl?: string | null
+  googleId?: string | null
+  authProvider?: string
+  emailVerified?: boolean
+  role?: $Enums.UserRole
+  lastLoginAt?: Date | string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedCreateNestedManyWithoutUserInput
+  authSessions?: Prisma.AuthSessionUncheckedCreateNestedManyWithoutUserInput
+  preferences?: Prisma.UserPreferenceUncheckedCreateNestedOneWithoutUserInput
+  books?: Prisma.BookUncheckedCreateNestedManyWithoutUserInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutUserInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutUserInput
+  userNarrators?: Prisma.UserNarratorUncheckedCreateNestedManyWithoutUserInput
+  processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutUserInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutUserInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedCreateNestedOneWithoutUserInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutUserInput
+  collections?: Prisma.CollectionUncheckedCreateNestedManyWithoutOwnerInput
+  favouriteCollections?: Prisma.CollectionFavouriteUncheckedCreateNestedManyWithoutUserInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutUserInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutUserInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutUserInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedCreateNestedOneWithoutUserInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedCreateNestedManyWithoutUserInput
+}
+
+export type UserCreateOrConnectWithoutReadingActivityReceiptsInput = {
+  where: Prisma.UserWhereUniqueInput
+  create: Prisma.XOR<Prisma.UserCreateWithoutReadingActivityReceiptsInput, Prisma.UserUncheckedCreateWithoutReadingActivityReceiptsInput>
+}
+
+export type UserUpsertWithoutReadingActivityReceiptsInput = {
+  update: Prisma.XOR<Prisma.UserUpdateWithoutReadingActivityReceiptsInput, Prisma.UserUncheckedUpdateWithoutReadingActivityReceiptsInput>
+  create: Prisma.XOR<Prisma.UserCreateWithoutReadingActivityReceiptsInput, Prisma.UserUncheckedCreateWithoutReadingActivityReceiptsInput>
+  where?: Prisma.UserWhereInput
+}
+
+export type UserUpdateToOneWithWhereWithoutReadingActivityReceiptsInput = {
+  where?: Prisma.UserWhereInput
+  data: Prisma.XOR<Prisma.UserUpdateWithoutReadingActivityReceiptsInput, Prisma.UserUncheckedUpdateWithoutReadingActivityReceiptsInput>
+}
+
+export type UserUpdateWithoutReadingActivityReceiptsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUpdateManyWithoutUserNestedInput
+  preferences?: Prisma.UserPreferenceUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutUserNestedInput
+  collections?: Prisma.CollectionUpdateManyWithoutOwnerNestedInput
+  favouriteCollections?: Prisma.CollectionFavouriteUpdateManyWithoutUserNestedInput
+  narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUpdateManyWithoutUserNestedInput
+}
+
+export type UserUncheckedUpdateWithoutReadingActivityReceiptsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  email?: Prisma.StringFieldUpdateOperationsInput | string
+  displayName?: Prisma.StringFieldUpdateOperationsInput | string
+  avatarUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  googleId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  authProvider?: Prisma.StringFieldUpdateOperationsInput | string
+  emailVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  role?: Prisma.EnumUserRoleFieldUpdateOperationsInput | $Enums.UserRole
+  lastLoginAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  authIdentities?: Prisma.AuthIdentityUncheckedUpdateManyWithoutUserNestedInput
+  authSessions?: Prisma.AuthSessionUncheckedUpdateManyWithoutUserNestedInput
+  preferences?: Prisma.UserPreferenceUncheckedUpdateOneWithoutUserNestedInput
+  books?: Prisma.BookUncheckedUpdateManyWithoutUserNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutUserNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutUserNestedInput
+  userNarrators?: Prisma.UserNarratorUncheckedUpdateManyWithoutUserNestedInput
+  processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutUserNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutUserNestedInput
+  voiceConversationAccess?: Prisma.VoiceConversationAccessUncheckedUpdateOneWithoutUserNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutUserNestedInput
+  collections?: Prisma.CollectionUncheckedUpdateManyWithoutOwnerNestedInput
+  favouriteCollections?: Prisma.CollectionFavouriteUncheckedUpdateManyWithoutUserNestedInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutUserNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutUserNestedInput
+  dailyReadingActivities?: Prisma.DailyReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutUserNestedInput
+  readingStreakState?: Prisma.UserReadingStreakStateUncheckedUpdateOneWithoutUserNestedInput
+  streakProtectionUsages?: Prisma.StreakProtectionUsageUncheckedUpdateManyWithoutUserNestedInput
 }
 
 
@@ -2727,6 +3872,10 @@ export type UserCountOutputType = {
   favouriteCollections: number
   narratorReactions: number
   libraryEntries: number
+  dailyReadingActivities: number
+  dailyBookReadingActivities: number
+  readingActivityReceipts: number
+  streakProtectionUsages: number
 }
 
 export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -2743,6 +3892,10 @@ export type UserCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   favouriteCollections?: boolean | UserCountOutputTypeCountFavouriteCollectionsArgs
   narratorReactions?: boolean | UserCountOutputTypeCountNarratorReactionsArgs
   libraryEntries?: boolean | UserCountOutputTypeCountLibraryEntriesArgs
+  dailyReadingActivities?: boolean | UserCountOutputTypeCountDailyReadingActivitiesArgs
+  dailyBookReadingActivities?: boolean | UserCountOutputTypeCountDailyBookReadingActivitiesArgs
+  readingActivityReceipts?: boolean | UserCountOutputTypeCountReadingActivityReceiptsArgs
+  streakProtectionUsages?: boolean | UserCountOutputTypeCountStreakProtectionUsagesArgs
 }
 
 /**
@@ -2846,6 +3999,34 @@ export type UserCountOutputTypeCountLibraryEntriesArgs<ExtArgs extends runtime.T
   where?: Prisma.UserLibraryBookWhereInput
 }
 
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountDailyReadingActivitiesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DailyReadingActivityWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountDailyBookReadingActivitiesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DailyBookReadingActivityWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountReadingActivityReceiptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ReadingActivityReceiptWhereInput
+}
+
+/**
+ * UserCountOutputType without action
+ */
+export type UserCountOutputTypeCountStreakProtectionUsagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.StreakProtectionUsageWhereInput
+}
+
 
 export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -2874,6 +4055,11 @@ export type UserSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   favouriteCollections?: boolean | Prisma.User$favouriteCollectionsArgs<ExtArgs>
   narratorReactions?: boolean | Prisma.User$narratorReactionsArgs<ExtArgs>
   libraryEntries?: boolean | Prisma.User$libraryEntriesArgs<ExtArgs>
+  dailyReadingActivities?: boolean | Prisma.User$dailyReadingActivitiesArgs<ExtArgs>
+  dailyBookReadingActivities?: boolean | Prisma.User$dailyBookReadingActivitiesArgs<ExtArgs>
+  readingActivityReceipts?: boolean | Prisma.User$readingActivityReceiptsArgs<ExtArgs>
+  readingStreakState?: boolean | Prisma.User$readingStreakStateArgs<ExtArgs>
+  streakProtectionUsages?: boolean | Prisma.User$streakProtectionUsagesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["user"]>
 
@@ -2936,6 +4122,11 @@ export type UserInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   favouriteCollections?: boolean | Prisma.User$favouriteCollectionsArgs<ExtArgs>
   narratorReactions?: boolean | Prisma.User$narratorReactionsArgs<ExtArgs>
   libraryEntries?: boolean | Prisma.User$libraryEntriesArgs<ExtArgs>
+  dailyReadingActivities?: boolean | Prisma.User$dailyReadingActivitiesArgs<ExtArgs>
+  dailyBookReadingActivities?: boolean | Prisma.User$dailyBookReadingActivitiesArgs<ExtArgs>
+  readingActivityReceipts?: boolean | Prisma.User$readingActivityReceiptsArgs<ExtArgs>
+  readingStreakState?: boolean | Prisma.User$readingStreakStateArgs<ExtArgs>
+  streakProtectionUsages?: boolean | Prisma.User$streakProtectionUsagesArgs<ExtArgs>
   _count?: boolean | Prisma.UserCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type UserIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -2959,6 +4150,11 @@ export type $UserPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     favouriteCollections: Prisma.$CollectionFavouritePayload<ExtArgs>[]
     narratorReactions: Prisma.$NarratorReactionPayload<ExtArgs>[]
     libraryEntries: Prisma.$UserLibraryBookPayload<ExtArgs>[]
+    dailyReadingActivities: Prisma.$DailyReadingActivityPayload<ExtArgs>[]
+    dailyBookReadingActivities: Prisma.$DailyBookReadingActivityPayload<ExtArgs>[]
+    readingActivityReceipts: Prisma.$ReadingActivityReceiptPayload<ExtArgs>[]
+    readingStreakState: Prisma.$UserReadingStreakStatePayload<ExtArgs> | null
+    streakProtectionUsages: Prisma.$StreakProtectionUsagePayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -3381,6 +4577,11 @@ export interface Prisma__UserClient<T, Null = never, ExtArgs extends runtime.Typ
   favouriteCollections<T extends Prisma.User$favouriteCollectionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$favouriteCollectionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CollectionFavouritePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   narratorReactions<T extends Prisma.User$narratorReactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$narratorReactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NarratorReactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   libraryEntries<T extends Prisma.User$libraryEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$libraryEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserLibraryBookPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  dailyReadingActivities<T extends Prisma.User$dailyReadingActivitiesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$dailyReadingActivitiesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DailyReadingActivityPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  dailyBookReadingActivities<T extends Prisma.User$dailyBookReadingActivitiesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$dailyBookReadingActivitiesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DailyBookReadingActivityPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  readingActivityReceipts<T extends Prisma.User$readingActivityReceiptsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$readingActivityReceiptsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReadingActivityReceiptPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  readingStreakState<T extends Prisma.User$readingStreakStateArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$readingStreakStateArgs<ExtArgs>>): Prisma.Prisma__UserReadingStreakStateClient<runtime.Types.Result.GetResult<Prisma.$UserReadingStreakStatePayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
+  streakProtectionUsages<T extends Prisma.User$streakProtectionUsagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.User$streakProtectionUsagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StreakProtectionUsagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -4161,6 +5362,121 @@ export type User$libraryEntriesArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   distinct?: Prisma.UserLibraryBookScalarFieldEnum | Prisma.UserLibraryBookScalarFieldEnum[]
+}
+
+/**
+ * User.dailyReadingActivities
+ */
+export type User$dailyReadingActivitiesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DailyReadingActivity
+   */
+  select?: Prisma.DailyReadingActivitySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DailyReadingActivity
+   */
+  omit?: Prisma.DailyReadingActivityOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DailyReadingActivityInclude<ExtArgs> | null
+  where?: Prisma.DailyReadingActivityWhereInput
+  orderBy?: Prisma.DailyReadingActivityOrderByWithRelationInput | Prisma.DailyReadingActivityOrderByWithRelationInput[]
+  cursor?: Prisma.DailyReadingActivityWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DailyReadingActivityScalarFieldEnum | Prisma.DailyReadingActivityScalarFieldEnum[]
+}
+
+/**
+ * User.dailyBookReadingActivities
+ */
+export type User$dailyBookReadingActivitiesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DailyBookReadingActivity
+   */
+  select?: Prisma.DailyBookReadingActivitySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DailyBookReadingActivity
+   */
+  omit?: Prisma.DailyBookReadingActivityOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DailyBookReadingActivityInclude<ExtArgs> | null
+  where?: Prisma.DailyBookReadingActivityWhereInput
+  orderBy?: Prisma.DailyBookReadingActivityOrderByWithRelationInput | Prisma.DailyBookReadingActivityOrderByWithRelationInput[]
+  cursor?: Prisma.DailyBookReadingActivityWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DailyBookReadingActivityScalarFieldEnum | Prisma.DailyBookReadingActivityScalarFieldEnum[]
+}
+
+/**
+ * User.readingActivityReceipts
+ */
+export type User$readingActivityReceiptsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ReadingActivityReceipt
+   */
+  select?: Prisma.ReadingActivityReceiptSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ReadingActivityReceipt
+   */
+  omit?: Prisma.ReadingActivityReceiptOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ReadingActivityReceiptInclude<ExtArgs> | null
+  where?: Prisma.ReadingActivityReceiptWhereInput
+  orderBy?: Prisma.ReadingActivityReceiptOrderByWithRelationInput | Prisma.ReadingActivityReceiptOrderByWithRelationInput[]
+  cursor?: Prisma.ReadingActivityReceiptWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ReadingActivityReceiptScalarFieldEnum | Prisma.ReadingActivityReceiptScalarFieldEnum[]
+}
+
+/**
+ * User.readingStreakState
+ */
+export type User$readingStreakStateArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the UserReadingStreakState
+   */
+  select?: Prisma.UserReadingStreakStateSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the UserReadingStreakState
+   */
+  omit?: Prisma.UserReadingStreakStateOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.UserReadingStreakStateInclude<ExtArgs> | null
+  where?: Prisma.UserReadingStreakStateWhereInput
+}
+
+/**
+ * User.streakProtectionUsages
+ */
+export type User$streakProtectionUsagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the StreakProtectionUsage
+   */
+  select?: Prisma.StreakProtectionUsageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the StreakProtectionUsage
+   */
+  omit?: Prisma.StreakProtectionUsageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.StreakProtectionUsageInclude<ExtArgs> | null
+  where?: Prisma.StreakProtectionUsageWhereInput
+  orderBy?: Prisma.StreakProtectionUsageOrderByWithRelationInput | Prisma.StreakProtectionUsageOrderByWithRelationInput[]
+  cursor?: Prisma.StreakProtectionUsageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.StreakProtectionUsageScalarFieldEnum | Prisma.StreakProtectionUsageScalarFieldEnum[]
 }
 
 /**

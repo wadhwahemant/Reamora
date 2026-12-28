@@ -242,11 +242,13 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
       });
     }
     clearCsrfToken();
-    const wasAuthenticated = useAuthStore.getState().isAuthenticated;
-    if (wasAuthenticated) {
-      useAuthStore.getState().markSessionExpired();
-    } else {
-      useAuthStore.getState().clearAuth();
+    const { isAuthenticated: wasAuthenticated, isDevPreview } = useAuthStore.getState();
+    if (!isDevPreview) {
+      if (wasAuthenticated) {
+        useAuthStore.getState().markSessionExpired();
+      } else {
+        useAuthStore.getState().clearAuth();
+      }
     }
   }
 
@@ -309,10 +311,13 @@ export async function apiStreamRequest(
       return apiStreamRequest(path, body, signal, explicitToken, true);
     }
     clearCsrfToken();
-    if (useAuthStore.getState().isAuthenticated) {
-      useAuthStore.getState().markSessionExpired();
-    } else {
-      useAuthStore.getState().clearAuth();
+    const { isAuthenticated: wasAuthenticated, isDevPreview } = useAuthStore.getState();
+    if (!isDevPreview) {
+      if (wasAuthenticated) {
+        useAuthStore.getState().markSessionExpired();
+      } else {
+        useAuthStore.getState().clearAuth();
+      }
     }
   }
 

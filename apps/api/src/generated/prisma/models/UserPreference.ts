@@ -28,10 +28,12 @@ export type AggregateUserPreference = {
 
 export type UserPreferenceAvgAggregateOutputType = {
   narrationSpeed: runtime.Decimal | null
+  dailyReadingGoalMinutes: number | null
 }
 
 export type UserPreferenceSumAggregateOutputType = {
   narrationSpeed: runtime.Decimal | null
+  dailyReadingGoalMinutes: number | null
 }
 
 export type UserPreferenceMinAggregateOutputType = {
@@ -46,6 +48,8 @@ export type UserPreferenceMinAggregateOutputType = {
   spoilerMode: $Enums.SpoilerMode | null
   language: string | null
   theme: string | null
+  dailyReadingGoalMinutes: number | null
+  streakSoundEnabled: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -62,6 +66,8 @@ export type UserPreferenceMaxAggregateOutputType = {
   spoilerMode: $Enums.SpoilerMode | null
   language: string | null
   theme: string | null
+  dailyReadingGoalMinutes: number | null
+  streakSoundEnabled: boolean | null
   createdAt: Date | null
   updatedAt: Date | null
 }
@@ -78,6 +84,8 @@ export type UserPreferenceCountAggregateOutputType = {
   spoilerMode: number
   language: number
   theme: number
+  dailyReadingGoalMinutes: number
+  streakSoundEnabled: number
   createdAt: number
   updatedAt: number
   _all: number
@@ -86,10 +94,12 @@ export type UserPreferenceCountAggregateOutputType = {
 
 export type UserPreferenceAvgAggregateInputType = {
   narrationSpeed?: true
+  dailyReadingGoalMinutes?: true
 }
 
 export type UserPreferenceSumAggregateInputType = {
   narrationSpeed?: true
+  dailyReadingGoalMinutes?: true
 }
 
 export type UserPreferenceMinAggregateInputType = {
@@ -104,6 +114,8 @@ export type UserPreferenceMinAggregateInputType = {
   spoilerMode?: true
   language?: true
   theme?: true
+  dailyReadingGoalMinutes?: true
+  streakSoundEnabled?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -120,6 +132,8 @@ export type UserPreferenceMaxAggregateInputType = {
   spoilerMode?: true
   language?: true
   theme?: true
+  dailyReadingGoalMinutes?: true
+  streakSoundEnabled?: true
   createdAt?: true
   updatedAt?: true
 }
@@ -136,6 +150,8 @@ export type UserPreferenceCountAggregateInputType = {
   spoilerMode?: true
   language?: true
   theme?: true
+  dailyReadingGoalMinutes?: true
+  streakSoundEnabled?: true
   createdAt?: true
   updatedAt?: true
   _all?: true
@@ -239,6 +255,8 @@ export type UserPreferenceGroupByOutputType = {
   spoilerMode: $Enums.SpoilerMode
   language: string
   theme: string
+  dailyReadingGoalMinutes: number
+  streakSoundEnabled: boolean
   createdAt: Date
   updatedAt: Date
   _count: UserPreferenceCountAggregateOutputType | null
@@ -278,6 +296,8 @@ export type UserPreferenceWhereInput = {
   spoilerMode?: Prisma.EnumSpoilerModeFilter<"UserPreference"> | $Enums.SpoilerMode
   language?: Prisma.StringFilter<"UserPreference"> | string
   theme?: Prisma.StringFilter<"UserPreference"> | string
+  dailyReadingGoalMinutes?: Prisma.IntFilter<"UserPreference"> | number
+  streakSoundEnabled?: Prisma.BoolFilter<"UserPreference"> | boolean
   createdAt?: Prisma.DateTimeFilter<"UserPreference"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"UserPreference"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -296,6 +316,8 @@ export type UserPreferenceOrderByWithRelationInput = {
   spoilerMode?: Prisma.SortOrder
   language?: Prisma.SortOrder
   theme?: Prisma.SortOrder
+  dailyReadingGoalMinutes?: Prisma.SortOrder
+  streakSoundEnabled?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   user?: Prisma.UserOrderByWithRelationInput
@@ -317,6 +339,8 @@ export type UserPreferenceWhereUniqueInput = Prisma.AtLeast<{
   spoilerMode?: Prisma.EnumSpoilerModeFilter<"UserPreference"> | $Enums.SpoilerMode
   language?: Prisma.StringFilter<"UserPreference"> | string
   theme?: Prisma.StringFilter<"UserPreference"> | string
+  dailyReadingGoalMinutes?: Prisma.IntFilter<"UserPreference"> | number
+  streakSoundEnabled?: Prisma.BoolFilter<"UserPreference"> | boolean
   createdAt?: Prisma.DateTimeFilter<"UserPreference"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"UserPreference"> | Date | string
   user?: Prisma.XOR<Prisma.UserScalarRelationFilter, Prisma.UserWhereInput>
@@ -335,6 +359,8 @@ export type UserPreferenceOrderByWithAggregationInput = {
   spoilerMode?: Prisma.SortOrder
   language?: Prisma.SortOrder
   theme?: Prisma.SortOrder
+  dailyReadingGoalMinutes?: Prisma.SortOrder
+  streakSoundEnabled?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
   _count?: Prisma.UserPreferenceCountOrderByAggregateInput
@@ -359,6 +385,8 @@ export type UserPreferenceScalarWhereWithAggregatesInput = {
   spoilerMode?: Prisma.EnumSpoilerModeWithAggregatesFilter<"UserPreference"> | $Enums.SpoilerMode
   language?: Prisma.StringWithAggregatesFilter<"UserPreference"> | string
   theme?: Prisma.StringWithAggregatesFilter<"UserPreference"> | string
+  dailyReadingGoalMinutes?: Prisma.IntWithAggregatesFilter<"UserPreference"> | number
+  streakSoundEnabled?: Prisma.BoolWithAggregatesFilter<"UserPreference"> | boolean
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"UserPreference"> | Date | string
   updatedAt?: Prisma.DateTimeWithAggregatesFilter<"UserPreference"> | Date | string
 }
@@ -373,6 +401,8 @@ export type UserPreferenceCreateInput = {
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
+  dailyReadingGoalMinutes?: number
+  streakSoundEnabled?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutPreferencesInput
@@ -391,6 +421,8 @@ export type UserPreferenceUncheckedCreateInput = {
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
+  dailyReadingGoalMinutes?: number
+  streakSoundEnabled?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -405,6 +437,8 @@ export type UserPreferenceUpdateInput = {
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
+  dailyReadingGoalMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  streakSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutPreferencesNestedInput
@@ -423,6 +457,8 @@ export type UserPreferenceUncheckedUpdateInput = {
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
+  dailyReadingGoalMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  streakSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -439,6 +475,8 @@ export type UserPreferenceCreateManyInput = {
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
+  dailyReadingGoalMinutes?: number
+  streakSoundEnabled?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -453,6 +491,8 @@ export type UserPreferenceUpdateManyMutationInput = {
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
+  dailyReadingGoalMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  streakSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -469,6 +509,8 @@ export type UserPreferenceUncheckedUpdateManyInput = {
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
+  dailyReadingGoalMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  streakSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -490,12 +532,15 @@ export type UserPreferenceCountOrderByAggregateInput = {
   spoilerMode?: Prisma.SortOrder
   language?: Prisma.SortOrder
   theme?: Prisma.SortOrder
+  dailyReadingGoalMinutes?: Prisma.SortOrder
+  streakSoundEnabled?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type UserPreferenceAvgOrderByAggregateInput = {
   narrationSpeed?: Prisma.SortOrder
+  dailyReadingGoalMinutes?: Prisma.SortOrder
 }
 
 export type UserPreferenceMaxOrderByAggregateInput = {
@@ -510,6 +555,8 @@ export type UserPreferenceMaxOrderByAggregateInput = {
   spoilerMode?: Prisma.SortOrder
   language?: Prisma.SortOrder
   theme?: Prisma.SortOrder
+  dailyReadingGoalMinutes?: Prisma.SortOrder
+  streakSoundEnabled?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
@@ -526,12 +573,15 @@ export type UserPreferenceMinOrderByAggregateInput = {
   spoilerMode?: Prisma.SortOrder
   language?: Prisma.SortOrder
   theme?: Prisma.SortOrder
+  dailyReadingGoalMinutes?: Prisma.SortOrder
+  streakSoundEnabled?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
 }
 
 export type UserPreferenceSumOrderByAggregateInput = {
   narrationSpeed?: Prisma.SortOrder
+  dailyReadingGoalMinutes?: Prisma.SortOrder
 }
 
 export type UserPreferenceListRelationFilter = {
@@ -596,6 +646,14 @@ export type EnumSpoilerModeFieldUpdateOperationsInput = {
   set?: $Enums.SpoilerMode
 }
 
+export type IntFieldUpdateOperationsInput = {
+  set?: number
+  increment?: number
+  decrement?: number
+  multiply?: number
+  divide?: number
+}
+
 export type UserPreferenceCreateNestedManyWithoutNarratorInput = {
   create?: Prisma.XOR<Prisma.UserPreferenceCreateWithoutNarratorInput, Prisma.UserPreferenceUncheckedCreateWithoutNarratorInput> | Prisma.UserPreferenceCreateWithoutNarratorInput[] | Prisma.UserPreferenceUncheckedCreateWithoutNarratorInput[]
   connectOrCreate?: Prisma.UserPreferenceCreateOrConnectWithoutNarratorInput | Prisma.UserPreferenceCreateOrConnectWithoutNarratorInput[]
@@ -648,6 +706,8 @@ export type UserPreferenceCreateWithoutUserInput = {
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
+  dailyReadingGoalMinutes?: number
+  streakSoundEnabled?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   narrator?: Prisma.NarratorCreateNestedOneWithoutUserPreferencesInput
@@ -664,6 +724,8 @@ export type UserPreferenceUncheckedCreateWithoutUserInput = {
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
+  dailyReadingGoalMinutes?: number
+  streakSoundEnabled?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -694,6 +756,8 @@ export type UserPreferenceUpdateWithoutUserInput = {
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
+  dailyReadingGoalMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  streakSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   narrator?: Prisma.NarratorUpdateOneWithoutUserPreferencesNestedInput
@@ -710,6 +774,8 @@ export type UserPreferenceUncheckedUpdateWithoutUserInput = {
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
+  dailyReadingGoalMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  streakSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -724,6 +790,8 @@ export type UserPreferenceCreateWithoutNarratorInput = {
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
+  dailyReadingGoalMinutes?: number
+  streakSoundEnabled?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
   user: Prisma.UserCreateNestedOneWithoutPreferencesInput
@@ -740,6 +808,8 @@ export type UserPreferenceUncheckedCreateWithoutNarratorInput = {
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
+  dailyReadingGoalMinutes?: number
+  streakSoundEnabled?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -785,6 +855,8 @@ export type UserPreferenceScalarWhereInput = {
   spoilerMode?: Prisma.EnumSpoilerModeFilter<"UserPreference"> | $Enums.SpoilerMode
   language?: Prisma.StringFilter<"UserPreference"> | string
   theme?: Prisma.StringFilter<"UserPreference"> | string
+  dailyReadingGoalMinutes?: Prisma.IntFilter<"UserPreference"> | number
+  streakSoundEnabled?: Prisma.BoolFilter<"UserPreference"> | boolean
   createdAt?: Prisma.DateTimeFilter<"UserPreference"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"UserPreference"> | Date | string
 }
@@ -800,6 +872,8 @@ export type UserPreferenceCreateManyNarratorInput = {
   spoilerMode?: $Enums.SpoilerMode
   language?: string
   theme?: string
+  dailyReadingGoalMinutes?: number
+  streakSoundEnabled?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
 }
@@ -814,6 +888,8 @@ export type UserPreferenceUpdateWithoutNarratorInput = {
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
+  dailyReadingGoalMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  streakSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   user?: Prisma.UserUpdateOneRequiredWithoutPreferencesNestedInput
@@ -830,6 +906,8 @@ export type UserPreferenceUncheckedUpdateWithoutNarratorInput = {
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
+  dailyReadingGoalMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  streakSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -845,6 +923,8 @@ export type UserPreferenceUncheckedUpdateManyWithoutNarratorInput = {
   spoilerMode?: Prisma.EnumSpoilerModeFieldUpdateOperationsInput | $Enums.SpoilerMode
   language?: Prisma.StringFieldUpdateOperationsInput | string
   theme?: Prisma.StringFieldUpdateOperationsInput | string
+  dailyReadingGoalMinutes?: Prisma.IntFieldUpdateOperationsInput | number
+  streakSoundEnabled?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
@@ -863,6 +943,8 @@ export type UserPreferenceSelect<ExtArgs extends runtime.Types.Extensions.Intern
   spoilerMode?: boolean
   language?: boolean
   theme?: boolean
+  dailyReadingGoalMinutes?: boolean
+  streakSoundEnabled?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -881,6 +963,8 @@ export type UserPreferenceSelectCreateManyAndReturn<ExtArgs extends runtime.Type
   spoilerMode?: boolean
   language?: boolean
   theme?: boolean
+  dailyReadingGoalMinutes?: boolean
+  streakSoundEnabled?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -899,6 +983,8 @@ export type UserPreferenceSelectUpdateManyAndReturn<ExtArgs extends runtime.Type
   spoilerMode?: boolean
   language?: boolean
   theme?: boolean
+  dailyReadingGoalMinutes?: boolean
+  streakSoundEnabled?: boolean
   createdAt?: boolean
   updatedAt?: boolean
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
@@ -917,11 +1003,13 @@ export type UserPreferenceSelectScalar = {
   spoilerMode?: boolean
   language?: boolean
   theme?: boolean
+  dailyReadingGoalMinutes?: boolean
+  streakSoundEnabled?: boolean
   createdAt?: boolean
   updatedAt?: boolean
 }
 
-export type UserPreferenceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "narrationSpeed" | "narratorId" | "companionPersonality" | "companionMode" | "companionVoiceEnabled" | "narratorChattiness" | "spoilerMode" | "language" | "theme" | "createdAt" | "updatedAt", ExtArgs["result"]["userPreference"]>
+export type UserPreferenceOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "userId" | "narrationSpeed" | "narratorId" | "companionPersonality" | "companionMode" | "companionVoiceEnabled" | "narratorChattiness" | "spoilerMode" | "language" | "theme" | "dailyReadingGoalMinutes" | "streakSoundEnabled" | "createdAt" | "updatedAt", ExtArgs["result"]["userPreference"]>
 export type UserPreferenceInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   user?: boolean | Prisma.UserDefaultArgs<ExtArgs>
   narrator?: boolean | Prisma.UserPreference$narratorArgs<ExtArgs>
@@ -953,6 +1041,8 @@ export type $UserPreferencePayload<ExtArgs extends runtime.Types.Extensions.Inte
     spoilerMode: $Enums.SpoilerMode
     language: string
     theme: string
+    dailyReadingGoalMinutes: number
+    streakSoundEnabled: boolean
     createdAt: Date
     updatedAt: Date
   }, ExtArgs["result"]["userPreference"]>
@@ -1391,6 +1481,8 @@ export interface UserPreferenceFieldRefs {
   readonly spoilerMode: Prisma.FieldRef<"UserPreference", 'SpoilerMode'>
   readonly language: Prisma.FieldRef<"UserPreference", 'String'>
   readonly theme: Prisma.FieldRef<"UserPreference", 'String'>
+  readonly dailyReadingGoalMinutes: Prisma.FieldRef<"UserPreference", 'Int'>
+  readonly streakSoundEnabled: Prisma.FieldRef<"UserPreference", 'Boolean'>
   readonly createdAt: Prisma.FieldRef<"UserPreference", 'DateTime'>
   readonly updatedAt: Prisma.FieldRef<"UserPreference", 'DateTime'>
 }

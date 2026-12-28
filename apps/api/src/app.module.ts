@@ -20,6 +20,7 @@ import { ProgressModule } from './progress/progress.module.js';
 import { SarvamModule } from './sarvam/sarvam.module.js';
 import { SearchModule } from './search/search.module.js';
 import { StorageModule } from './storage/storage.module.js';
+import { StreaksModule } from './streaks/streaks.module.js';
 import { TranslationModule } from './translation/translation.module.js';
 import { UsersModule } from './users/users.module.js';
 import { VoiceModule } from './voice/voice.module.js';
@@ -59,6 +60,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     SearchModule,
     VoiceModule,
     TranslationModule,
+    StreaksModule,
     ExtendedAiModule,
   ],
   controllers: [AppController],

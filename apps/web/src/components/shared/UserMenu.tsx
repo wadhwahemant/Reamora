@@ -18,7 +18,7 @@ import { ROUTES } from "@/constants";
 import { clearCsrfToken } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import { services } from "@/services";
-import { useAuthStore, useLibraryStore } from "@/stores";
+import { useAuthStore, useLibraryStore, useStreakStore } from "@/stores";
 
 interface UserMenuProps {
   name?: string;
@@ -48,6 +48,7 @@ export function UserMenu({
       clearCsrfToken();
       clearAuth();
       resetLibrary();
+      useStreakStore.getState().resetStreak();
       notifyAuthBroadcast("signed_out");
       toast.success("Signed out.");
       router.replace(ROUTES.LOGIN);

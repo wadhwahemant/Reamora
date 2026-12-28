@@ -423,7 +423,12 @@ export const ModelName = {
   CollectionBook: 'CollectionBook',
   CollectionFavourite: 'CollectionFavourite',
   NarratorReaction: 'NarratorReaction',
-  UserLibraryBook: 'UserLibraryBook'
+  UserLibraryBook: 'UserLibraryBook',
+  UserReadingStreakState: 'UserReadingStreakState',
+  DailyReadingActivity: 'DailyReadingActivity',
+  DailyBookReadingActivity: 'DailyBookReadingActivity',
+  StreakProtectionUsage: 'StreakProtectionUsage',
+  ReadingActivityReceipt: 'ReadingActivityReceipt'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -439,7 +444,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "authIdentity" | "authSession" | "oAuthTransaction" | "userPreference" | "book" | "chapter" | "page" | "textSegment" | "narrator" | "userNarrator" | "audioSegment" | "readingProgress" | "conversation" | "message" | "companionContext" | "bookEmbedding" | "processingJob" | "translation" | "aiGenerationLog" | "voiceConversationAccess" | "voiceConversationSession" | "collection" | "collectionBook" | "collectionFavourite" | "narratorReaction" | "userLibraryBook"
+    modelProps: "user" | "authIdentity" | "authSession" | "oAuthTransaction" | "userPreference" | "book" | "chapter" | "page" | "textSegment" | "narrator" | "userNarrator" | "audioSegment" | "readingProgress" | "conversation" | "message" | "companionContext" | "bookEmbedding" | "processingJob" | "translation" | "aiGenerationLog" | "voiceConversationAccess" | "voiceConversationSession" | "collection" | "collectionBook" | "collectionFavourite" | "narratorReaction" | "userLibraryBook" | "userReadingStreakState" | "dailyReadingActivity" | "dailyBookReadingActivity" | "streakProtectionUsage" | "readingActivityReceipt"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2425,6 +2430,376 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    UserReadingStreakState: {
+      payload: Prisma.$UserReadingStreakStatePayload<ExtArgs>
+      fields: Prisma.UserReadingStreakStateFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.UserReadingStreakStateFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserReadingStreakStatePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.UserReadingStreakStateFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserReadingStreakStatePayload>
+        }
+        findFirst: {
+          args: Prisma.UserReadingStreakStateFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserReadingStreakStatePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.UserReadingStreakStateFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserReadingStreakStatePayload>
+        }
+        findMany: {
+          args: Prisma.UserReadingStreakStateFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserReadingStreakStatePayload>[]
+        }
+        create: {
+          args: Prisma.UserReadingStreakStateCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserReadingStreakStatePayload>
+        }
+        createMany: {
+          args: Prisma.UserReadingStreakStateCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.UserReadingStreakStateCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserReadingStreakStatePayload>[]
+        }
+        delete: {
+          args: Prisma.UserReadingStreakStateDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserReadingStreakStatePayload>
+        }
+        update: {
+          args: Prisma.UserReadingStreakStateUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserReadingStreakStatePayload>
+        }
+        deleteMany: {
+          args: Prisma.UserReadingStreakStateDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.UserReadingStreakStateUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.UserReadingStreakStateUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserReadingStreakStatePayload>[]
+        }
+        upsert: {
+          args: Prisma.UserReadingStreakStateUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$UserReadingStreakStatePayload>
+        }
+        aggregate: {
+          args: Prisma.UserReadingStreakStateAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateUserReadingStreakState>
+        }
+        groupBy: {
+          args: Prisma.UserReadingStreakStateGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserReadingStreakStateGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.UserReadingStreakStateCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.UserReadingStreakStateCountAggregateOutputType> | number
+        }
+      }
+    }
+    DailyReadingActivity: {
+      payload: Prisma.$DailyReadingActivityPayload<ExtArgs>
+      fields: Prisma.DailyReadingActivityFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DailyReadingActivityFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyReadingActivityPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DailyReadingActivityFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyReadingActivityPayload>
+        }
+        findFirst: {
+          args: Prisma.DailyReadingActivityFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyReadingActivityPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DailyReadingActivityFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyReadingActivityPayload>
+        }
+        findMany: {
+          args: Prisma.DailyReadingActivityFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyReadingActivityPayload>[]
+        }
+        create: {
+          args: Prisma.DailyReadingActivityCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyReadingActivityPayload>
+        }
+        createMany: {
+          args: Prisma.DailyReadingActivityCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DailyReadingActivityCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyReadingActivityPayload>[]
+        }
+        delete: {
+          args: Prisma.DailyReadingActivityDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyReadingActivityPayload>
+        }
+        update: {
+          args: Prisma.DailyReadingActivityUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyReadingActivityPayload>
+        }
+        deleteMany: {
+          args: Prisma.DailyReadingActivityDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DailyReadingActivityUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DailyReadingActivityUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyReadingActivityPayload>[]
+        }
+        upsert: {
+          args: Prisma.DailyReadingActivityUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyReadingActivityPayload>
+        }
+        aggregate: {
+          args: Prisma.DailyReadingActivityAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDailyReadingActivity>
+        }
+        groupBy: {
+          args: Prisma.DailyReadingActivityGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyReadingActivityGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DailyReadingActivityCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyReadingActivityCountAggregateOutputType> | number
+        }
+      }
+    }
+    DailyBookReadingActivity: {
+      payload: Prisma.$DailyBookReadingActivityPayload<ExtArgs>
+      fields: Prisma.DailyBookReadingActivityFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.DailyBookReadingActivityFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBookReadingActivityPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.DailyBookReadingActivityFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBookReadingActivityPayload>
+        }
+        findFirst: {
+          args: Prisma.DailyBookReadingActivityFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBookReadingActivityPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.DailyBookReadingActivityFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBookReadingActivityPayload>
+        }
+        findMany: {
+          args: Prisma.DailyBookReadingActivityFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBookReadingActivityPayload>[]
+        }
+        create: {
+          args: Prisma.DailyBookReadingActivityCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBookReadingActivityPayload>
+        }
+        createMany: {
+          args: Prisma.DailyBookReadingActivityCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.DailyBookReadingActivityCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBookReadingActivityPayload>[]
+        }
+        delete: {
+          args: Prisma.DailyBookReadingActivityDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBookReadingActivityPayload>
+        }
+        update: {
+          args: Prisma.DailyBookReadingActivityUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBookReadingActivityPayload>
+        }
+        deleteMany: {
+          args: Prisma.DailyBookReadingActivityDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.DailyBookReadingActivityUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.DailyBookReadingActivityUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBookReadingActivityPayload>[]
+        }
+        upsert: {
+          args: Prisma.DailyBookReadingActivityUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$DailyBookReadingActivityPayload>
+        }
+        aggregate: {
+          args: Prisma.DailyBookReadingActivityAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateDailyBookReadingActivity>
+        }
+        groupBy: {
+          args: Prisma.DailyBookReadingActivityGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyBookReadingActivityGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.DailyBookReadingActivityCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.DailyBookReadingActivityCountAggregateOutputType> | number
+        }
+      }
+    }
+    StreakProtectionUsage: {
+      payload: Prisma.$StreakProtectionUsagePayload<ExtArgs>
+      fields: Prisma.StreakProtectionUsageFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.StreakProtectionUsageFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StreakProtectionUsagePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.StreakProtectionUsageFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StreakProtectionUsagePayload>
+        }
+        findFirst: {
+          args: Prisma.StreakProtectionUsageFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StreakProtectionUsagePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.StreakProtectionUsageFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StreakProtectionUsagePayload>
+        }
+        findMany: {
+          args: Prisma.StreakProtectionUsageFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StreakProtectionUsagePayload>[]
+        }
+        create: {
+          args: Prisma.StreakProtectionUsageCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StreakProtectionUsagePayload>
+        }
+        createMany: {
+          args: Prisma.StreakProtectionUsageCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.StreakProtectionUsageCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StreakProtectionUsagePayload>[]
+        }
+        delete: {
+          args: Prisma.StreakProtectionUsageDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StreakProtectionUsagePayload>
+        }
+        update: {
+          args: Prisma.StreakProtectionUsageUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StreakProtectionUsagePayload>
+        }
+        deleteMany: {
+          args: Prisma.StreakProtectionUsageDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.StreakProtectionUsageUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.StreakProtectionUsageUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StreakProtectionUsagePayload>[]
+        }
+        upsert: {
+          args: Prisma.StreakProtectionUsageUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$StreakProtectionUsagePayload>
+        }
+        aggregate: {
+          args: Prisma.StreakProtectionUsageAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateStreakProtectionUsage>
+        }
+        groupBy: {
+          args: Prisma.StreakProtectionUsageGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StreakProtectionUsageGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.StreakProtectionUsageCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.StreakProtectionUsageCountAggregateOutputType> | number
+        }
+      }
+    }
+    ReadingActivityReceipt: {
+      payload: Prisma.$ReadingActivityReceiptPayload<ExtArgs>
+      fields: Prisma.ReadingActivityReceiptFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ReadingActivityReceiptFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReadingActivityReceiptPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ReadingActivityReceiptFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReadingActivityReceiptPayload>
+        }
+        findFirst: {
+          args: Prisma.ReadingActivityReceiptFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReadingActivityReceiptPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ReadingActivityReceiptFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReadingActivityReceiptPayload>
+        }
+        findMany: {
+          args: Prisma.ReadingActivityReceiptFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReadingActivityReceiptPayload>[]
+        }
+        create: {
+          args: Prisma.ReadingActivityReceiptCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReadingActivityReceiptPayload>
+        }
+        createMany: {
+          args: Prisma.ReadingActivityReceiptCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ReadingActivityReceiptCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReadingActivityReceiptPayload>[]
+        }
+        delete: {
+          args: Prisma.ReadingActivityReceiptDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReadingActivityReceiptPayload>
+        }
+        update: {
+          args: Prisma.ReadingActivityReceiptUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReadingActivityReceiptPayload>
+        }
+        deleteMany: {
+          args: Prisma.ReadingActivityReceiptDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ReadingActivityReceiptUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ReadingActivityReceiptUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReadingActivityReceiptPayload>[]
+        }
+        upsert: {
+          args: Prisma.ReadingActivityReceiptUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ReadingActivityReceiptPayload>
+        }
+        aggregate: {
+          args: Prisma.ReadingActivityReceiptAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateReadingActivityReceipt>
+        }
+        groupBy: {
+          args: Prisma.ReadingActivityReceiptGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ReadingActivityReceiptGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ReadingActivityReceiptCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ReadingActivityReceiptCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -2547,6 +2922,8 @@ export const UserPreferenceScalarFieldEnum = {
   spoilerMode: 'spoilerMode',
   language: 'language',
   theme: 'theme',
+  dailyReadingGoalMinutes: 'dailyReadingGoalMinutes',
+  streakSoundEnabled: 'streakSoundEnabled',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -2905,6 +3282,80 @@ export const UserLibraryBookScalarFieldEnum = {
 export type UserLibraryBookScalarFieldEnum = (typeof UserLibraryBookScalarFieldEnum)[keyof typeof UserLibraryBookScalarFieldEnum]
 
 
+export const UserReadingStreakStateScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  currentStreak: 'currentStreak',
+  longestStreak: 'longestStreak',
+  totalReadingDays: 'totalReadingDays',
+  lastCompletedDate: 'lastCompletedDate',
+  timezone: 'timezone',
+  protectionTokens: 'protectionTokens',
+  lastTokenAwardedAtTotalDays: 'lastTokenAwardedAtTotalDays',
+  unlockedAchievements: 'unlockedAchievements',
+  celebratedMilestones: 'celebratedMilestones',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserReadingStreakStateScalarFieldEnum = (typeof UserReadingStreakStateScalarFieldEnum)[keyof typeof UserReadingStreakStateScalarFieldEnum]
+
+
+export const DailyReadingActivityScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  activityDate: 'activityDate',
+  readingSeconds: 'readingSeconds',
+  listeningSeconds: 'listeningSeconds',
+  dailyGoalMinutes: 'dailyGoalMinutes',
+  goalCompleted: 'goalCompleted',
+  goalCompletedAt: 'goalCompletedAt',
+  isProtected: 'isProtected',
+  timezone: 'timezone',
+  lastActivityAt: 'lastActivityAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DailyReadingActivityScalarFieldEnum = (typeof DailyReadingActivityScalarFieldEnum)[keyof typeof DailyReadingActivityScalarFieldEnum]
+
+
+export const DailyBookReadingActivityScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  activityDate: 'activityDate',
+  readingSeconds: 'readingSeconds',
+  listeningSeconds: 'listeningSeconds',
+  lastActivityAt: 'lastActivityAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DailyBookReadingActivityScalarFieldEnum = (typeof DailyBookReadingActivityScalarFieldEnum)[keyof typeof DailyBookReadingActivityScalarFieldEnum]
+
+
+export const StreakProtectionUsageScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  protectedDate: 'protectedDate',
+  streakPreserved: 'streakPreserved',
+  createdAt: 'createdAt'
+} as const
+
+export type StreakProtectionUsageScalarFieldEnum = (typeof StreakProtectionUsageScalarFieldEnum)[keyof typeof StreakProtectionUsageScalarFieldEnum]
+
+
+export const ReadingActivityReceiptScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  idempotencyKey: 'idempotencyKey',
+  createdAt: 'createdAt'
+} as const
+
+export type ReadingActivityReceiptScalarFieldEnum = (typeof ReadingActivityReceiptScalarFieldEnum)[keyof typeof ReadingActivityReceiptScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -2919,6 +3370,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {
@@ -3072,20 +3530,6 @@ export type ListEnumSpoilerModeFieldRefInput<$PrismaModel> = FieldRefInputType<$
 
 
 /**
- * Reference to a field of type 'BigInt'
- */
-export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt'>
-    
-
-
-/**
- * Reference to a field of type 'BigInt[]'
- */
-export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt[]'>
-    
-
-
-/**
  * Reference to a field of type 'Int'
  */
 export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int'>
@@ -3096,6 +3540,20 @@ export type IntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'In
  * Reference to a field of type 'Int[]'
  */
 export type ListIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Int[]'>
+    
+
+
+/**
+ * Reference to a field of type 'BigInt'
+ */
+export type BigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt'>
+    
+
+
+/**
+ * Reference to a field of type 'BigInt[]'
+ */
+export type ListBigIntFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'BigInt[]'>
     
 
 
@@ -3430,6 +3888,11 @@ export type GlobalOmitConfig = {
   collectionFavourite?: Prisma.CollectionFavouriteOmit
   narratorReaction?: Prisma.NarratorReactionOmit
   userLibraryBook?: Prisma.UserLibraryBookOmit
+  userReadingStreakState?: Prisma.UserReadingStreakStateOmit
+  dailyReadingActivity?: Prisma.DailyReadingActivityOmit
+  dailyBookReadingActivity?: Prisma.DailyBookReadingActivityOmit
+  streakProtectionUsage?: Prisma.StreakProtectionUsageOmit
+  readingActivityReceipt?: Prisma.ReadingActivityReceiptOmit
 }
 
 /* Types for Logging */

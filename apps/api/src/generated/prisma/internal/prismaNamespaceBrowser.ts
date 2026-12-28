@@ -77,7 +77,12 @@ export const ModelName = {
   CollectionBook: 'CollectionBook',
   CollectionFavourite: 'CollectionFavourite',
   NarratorReaction: 'NarratorReaction',
-  UserLibraryBook: 'UserLibraryBook'
+  UserLibraryBook: 'UserLibraryBook',
+  UserReadingStreakState: 'UserReadingStreakState',
+  DailyReadingActivity: 'DailyReadingActivity',
+  DailyBookReadingActivity: 'DailyBookReadingActivity',
+  StreakProtectionUsage: 'StreakProtectionUsage',
+  ReadingActivityReceipt: 'ReadingActivityReceipt'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -179,6 +184,8 @@ export const UserPreferenceScalarFieldEnum = {
   spoilerMode: 'spoilerMode',
   language: 'language',
   theme: 'theme',
+  dailyReadingGoalMinutes: 'dailyReadingGoalMinutes',
+  streakSoundEnabled: 'streakSoundEnabled',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
 } as const
@@ -537,6 +544,80 @@ export const UserLibraryBookScalarFieldEnum = {
 export type UserLibraryBookScalarFieldEnum = (typeof UserLibraryBookScalarFieldEnum)[keyof typeof UserLibraryBookScalarFieldEnum]
 
 
+export const UserReadingStreakStateScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  currentStreak: 'currentStreak',
+  longestStreak: 'longestStreak',
+  totalReadingDays: 'totalReadingDays',
+  lastCompletedDate: 'lastCompletedDate',
+  timezone: 'timezone',
+  protectionTokens: 'protectionTokens',
+  lastTokenAwardedAtTotalDays: 'lastTokenAwardedAtTotalDays',
+  unlockedAchievements: 'unlockedAchievements',
+  celebratedMilestones: 'celebratedMilestones',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type UserReadingStreakStateScalarFieldEnum = (typeof UserReadingStreakStateScalarFieldEnum)[keyof typeof UserReadingStreakStateScalarFieldEnum]
+
+
+export const DailyReadingActivityScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  activityDate: 'activityDate',
+  readingSeconds: 'readingSeconds',
+  listeningSeconds: 'listeningSeconds',
+  dailyGoalMinutes: 'dailyGoalMinutes',
+  goalCompleted: 'goalCompleted',
+  goalCompletedAt: 'goalCompletedAt',
+  isProtected: 'isProtected',
+  timezone: 'timezone',
+  lastActivityAt: 'lastActivityAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DailyReadingActivityScalarFieldEnum = (typeof DailyReadingActivityScalarFieldEnum)[keyof typeof DailyReadingActivityScalarFieldEnum]
+
+
+export const DailyBookReadingActivityScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  activityDate: 'activityDate',
+  readingSeconds: 'readingSeconds',
+  listeningSeconds: 'listeningSeconds',
+  lastActivityAt: 'lastActivityAt',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type DailyBookReadingActivityScalarFieldEnum = (typeof DailyBookReadingActivityScalarFieldEnum)[keyof typeof DailyBookReadingActivityScalarFieldEnum]
+
+
+export const StreakProtectionUsageScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  protectedDate: 'protectedDate',
+  streakPreserved: 'streakPreserved',
+  createdAt: 'createdAt'
+} as const
+
+export type StreakProtectionUsageScalarFieldEnum = (typeof StreakProtectionUsageScalarFieldEnum)[keyof typeof StreakProtectionUsageScalarFieldEnum]
+
+
+export const ReadingActivityReceiptScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  idempotencyKey: 'idempotencyKey',
+  createdAt: 'createdAt'
+} as const
+
+export type ReadingActivityReceiptScalarFieldEnum = (typeof ReadingActivityReceiptScalarFieldEnum)[keyof typeof ReadingActivityReceiptScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -551,6 +632,13 @@ export const NullableJsonNullValueInput = {
 } as const
 
 export type NullableJsonNullValueInput = (typeof NullableJsonNullValueInput)[keyof typeof NullableJsonNullValueInput]
+
+
+export const JsonNullValueInput = {
+  JsonNull: JsonNull
+} as const
+
+export type JsonNullValueInput = (typeof JsonNullValueInput)[keyof typeof JsonNullValueInput]
 
 
 export const QueryMode = {

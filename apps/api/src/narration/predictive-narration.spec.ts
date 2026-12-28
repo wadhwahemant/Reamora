@@ -167,9 +167,6 @@ describe('Phase 4 — Predictive Story Intelligence', () => {
             narrationSpeed: 1.0,
           }),
         },
-        translation: {
-          findFirst: vi.fn().mockResolvedValue(null),
-        },
         narrator: {
           findUnique: vi.fn().mockImplementation(async ({ where }: { where: { id: string } }) => ({
             id: where.id,

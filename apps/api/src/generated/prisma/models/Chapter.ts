@@ -542,14 +542,6 @@ export type ChapterUncheckedUpdateManyWithoutBookNestedInput = {
   deleteMany?: Prisma.ChapterScalarWhereInput | Prisma.ChapterScalarWhereInput[]
 }
 
-export type IntFieldUpdateOperationsInput = {
-  set?: number
-  increment?: number
-  decrement?: number
-  multiply?: number
-  divide?: number
-}
-
 export type ChapterCreateNestedOneWithoutTextSegmentsInput = {
   create?: Prisma.XOR<Prisma.ChapterCreateWithoutTextSegmentsInput, Prisma.ChapterUncheckedCreateWithoutTextSegmentsInput>
   connectOrCreate?: Prisma.ChapterCreateOrConnectWithoutTextSegmentsInput

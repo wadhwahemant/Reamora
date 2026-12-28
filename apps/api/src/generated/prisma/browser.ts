@@ -152,3 +152,28 @@ export type NarratorReaction = Prisma.NarratorReactionModel
  * 
  */
 export type UserLibraryBook = Prisma.UserLibraryBookModel
+/**
+ * Model UserReadingStreakState
+ * 
+ */
+export type UserReadingStreakState = Prisma.UserReadingStreakStateModel
+/**
+ * Model DailyReadingActivity
+ * 
+ */
+export type DailyReadingActivity = Prisma.DailyReadingActivityModel
+/**
+ * Model DailyBookReadingActivity
+ * 
+ */
+export type DailyBookReadingActivity = Prisma.DailyBookReadingActivityModel
+/**
+ * Model StreakProtectionUsage
+ * 
+ */
+export type StreakProtectionUsage = Prisma.StreakProtectionUsageModel
+/**
+ * Model ReadingActivityReceipt
+ * 
+ */
+export type ReadingActivityReceipt = Prisma.ReadingActivityReceiptModel

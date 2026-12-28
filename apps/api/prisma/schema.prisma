@@ -127,8 +127,13 @@ model User {
   voiceSessions           VoiceConversationSession[]
   collections             Collection[]
   favouriteCollections    CollectionFavourite[]
-  narratorReactions       NarratorReaction[]
-  libraryEntries          UserLibraryBook[]
+  narratorReactions          NarratorReaction[]
+  libraryEntries             UserLibraryBook[]
+  dailyReadingActivities     DailyReadingActivity[]
+  dailyBookReadingActivities DailyBookReadingActivity[]
+  readingActivityReceipts    ReadingActivityReceipt[]
+  readingStreakState         UserReadingStreakState?
+  streakProtectionUsages     StreakProtectionUsage[]
 
   @@map("users")
 }
@@ -205,9 +210,11 @@ model UserPreference {
   companionVoiceEnabled Boolean            @default(true) @map("companion_voice_enabled")
   narratorChattiness    NarratorChattiness @default(MEDIUM) @map("narrator_chattiness")
   spoilerMode           SpoilerMode        @default(PREVENT) @map("spoiler_mode")
-  language              String        @default("en-IN") @db.VarChar(32)
-  theme                 String        @default("LIGHT") @db.VarChar(32)
-  createdAt             DateTime      @default(now()) @map("created_at") @db.Timestamptz(6)
+  language                 String             @default("en-IN") @db.VarChar(32)
+  theme                    String             @default("LIGHT") @db.VarChar(32)
+  dailyReadingGoalMinutes  Int                @default(10) @map("daily_reading_goal_minutes")
+  streakSoundEnabled       Boolean            @default(false) @map("streak_sound_enabled")
+  createdAt                DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt             DateTime      @updatedAt @map("updated_at") @db.Timestamptz(6)
 
   user     User      @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -258,9 +265,10 @@ model Book {
   processingJobs   ProcessingJob[]
   aiGenerationLogs AiGenerationLog[]
   voiceSessions    VoiceConversationSession[]
-  collectionBooks   CollectionBook[]
-  narratorReactions NarratorReaction[]
-  libraryEntries    UserLibraryBook[]
+  collectionBooks            CollectionBook[]
+  narratorReactions          NarratorReaction[]
+  libraryEntries             UserLibraryBook[]
+  dailyBookReadingActivities DailyBookReadingActivity[]
 
   @@index([userId])
   @@index([processingStatus])
@@ -688,4 +696,93 @@ model UserLibraryBook {
   @@index([userId, addedAt])
   @@index([bookId])
   @@map("user_library_books")
+}
+
+model UserReadingStreakState {
+  id                         String    @id @default(uuid()) @db.Uuid
+  userId                     String    @unique @map("user_id") @db.Uuid
+  currentStreak              Int       @default(0) @map("current_streak")
+  longestStreak              Int       @default(0) @map("longest_streak")
+  totalReadingDays           Int       @default(0) @map("total_reading_days")
+  lastCompletedDate          String?   @map("last_completed_date") @db.VarChar(10)
+  timezone                   String    @default("UTC") @db.VarChar(64)
+  protectionTokens           Int       @default(0) @map("protection_tokens")
+  lastTokenAwardedAtTotalDays Int      @default(0) @map("last_token_awarded_at_total_days")
+  unlockedAchievements       Json      @default("[]") @map("unlocked_achievements")
+  celebratedMilestones       Json      @default("[]") @map("celebrated_milestones")
+  createdAt                  DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_reading_streaks")
+}
+
+model DailyReadingActivity {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @map("user_id") @db.Uuid
+  activityDate     String    @map("activity_date") @db.VarChar(10)
+  readingSeconds   Int       @default(0) @map("reading_seconds")
+  listeningSeconds Int       @default(0) @map("listening_seconds")
+  dailyGoalMinutes Int       @default(10) @map("daily_goal_minutes")
+  goalCompleted    Boolean   @default(false) @map("goal_completed")
+  goalCompletedAt  DateTime? @map("goal_completed_at") @db.Timestamptz(6)
+  isProtected      Boolean   @default(false) @map("is_protected")
+  timezone         String    @default("UTC") @db.VarChar(64)
+  lastActivityAt   DateTime  @default(now()) @map("last_activity_at") @db.Timestamptz(6)
+  createdAt        DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime  @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, activityDate])
+  @@index([userId, activityDate])
+  @@map("daily_reading_activities")
+}
+
+model DailyBookReadingActivity {
+  id               String   @id @default(uuid()) @db.Uuid
+  userId           String   @map("user_id") @db.Uuid
+  bookId           String   @map("book_id") @db.Uuid
+  activityDate     String   @map("activity_date") @db.VarChar(10)
+  readingSeconds   Int      @default(0) @map("reading_seconds")
+  listeningSeconds Int      @default(0) @map("listening_seconds")
+  lastActivityAt   DateTime @default(now()) @map("last_activity_at") @db.Timestamptz(6)
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt        DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, activityDate, bookId])
+  @@index([userId, lastActivityAt])
+  @@index([bookId])
+  @@map("daily_book_reading_activities")
+}
+
+model StreakProtectionUsage {
+  id              String   @id @default(uuid()) @db.Uuid
+  userId          String   @map("user_id") @db.Uuid
+  protectedDate   String   @map("protected_date") @db.VarChar(10)
+  streakPreserved Int      @map("streak_preserved")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, protectedDate])
+  @@index([userId, createdAt])
+  @@map("streak_protection_usages")
+}
+
+model ReadingActivityReceipt {
+  id             String   @id @default(uuid()) @db.Uuid
+  userId         String   @map("user_id") @db.Uuid
+  idempotencyKey String   @map("idempotency_key") @db.VarChar(128)
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, idempotencyKey])
+  @@index([createdAt])
+  @@map("reading_activity_receipts")
 }

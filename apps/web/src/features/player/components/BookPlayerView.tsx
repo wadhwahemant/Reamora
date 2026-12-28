@@ -29,6 +29,10 @@ import { VoiceConversationPanel } from "@/features/companion/components/VoiceCon
 import {
   getNarratorProfileById,
 } from "@/features/narrators";
+import {
+  EnchantedStreakWidget,
+  useReadingActivityTracker,
+} from "@/features/streaks";
 import type { NarratorChattiness } from "@/types";
 import type { BookNarrationSegment } from "@/lib/book-parser";
 import { isDevPreviewSession } from "@/lib/dev-preview-session";
@@ -240,6 +244,16 @@ function HydratedBookPlayer({
     reactionAudioRef,
     skippedSegmentIndices,
   });
+
+  const { notifyReaderInteraction } = useReadingActivityTracker({
+    bookId,
+    isPlaying,
+    audioRef,
+  });
+
+  useEffect(() => {
+    notifyReaderInteraction();
+  }, [pageInfo.currentPage, notifyReaderInteraction]);
 
   const activeSkippableSection = useMemo(
     () => getActiveSkippableSection(segments, currentSegmentIndex),
@@ -506,6 +520,11 @@ function HydratedBookPlayer({
           </Link>
 
           <div className="flex items-center gap-2">
+            <EnchantedStreakWidget
+              compact
+              isLightBackdrop={resolvedAppearance.isLightBackground}
+            />
+
             {segments.length > 0 && (
               <button
                 type="button"
@@ -741,9 +760,10 @@ function HydratedBookPlayer({
               typography={resolvedAppearance.typography}
               hiddenSegmentIndices={hiddenSegmentIndices}
               onPageInfoChange={handlePageInfoChange}
-              onSelectSegment={(idx, sentenceIdx, ratio) =>
-                goToSegment(idx, true, ratio ?? 0, sentenceIdx)
-              }
+              onSelectSegment={(idx, sentenceIdx, ratio) => {
+                notifyReaderInteraction();
+                goToSegment(idx, true, ratio ?? 0, sentenceIdx);
+              }}
             />
           </div>
         )}

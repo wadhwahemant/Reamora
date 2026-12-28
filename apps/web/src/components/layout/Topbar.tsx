@@ -6,6 +6,7 @@ import { SearchBar } from "@/components/shared/SearchBar";
 import { UserMenu } from "@/components/shared/UserMenu";
 import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import { EnchantedStreakWidget } from "@/features/streaks";
 import { cn } from "@/lib/utils";
 import { SidebarContent, type SidebarNavItem } from "./Sidebar";
 
@@ -74,14 +75,14 @@ export function Topbar({
         <SearchBar
           value={searchQuery}
           onChange={onSearchChange}
-          className="min-w-0 max-w-[175px] flex-1 sm:max-w-[230px]"
+          className="min-w-0 max-w-[140px] flex-1 sm:max-w-[230px]"
         />
 
         <button
           type="button"
           onClick={onToggleTheme}
           aria-label={isDark ? "Switch to light theme" : "Switch to dark theme"}
-          className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-border/70 bg-card/75 text-foreground/80 backdrop-blur-sm transition-colors hover:bg-card hover:text-foreground"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card/75 text-foreground/80 backdrop-blur-sm transition-colors hover:bg-card hover:text-foreground"
         >
           {isDark ? (
             <Sun className="h-[17px] w-[17px]" strokeWidth={1.75} />
@@ -94,10 +95,12 @@ export function Topbar({
           type="button"
           aria-label="Notifications"
           onClick={() => toast.message("Your library and reading progress are up to date.")}
-          className="hidden h-9 w-9 items-center justify-center rounded-full border border-border/70 bg-card/75 text-foreground/80 backdrop-blur-sm transition-colors hover:bg-card hover:text-foreground sm:inline-flex"
+          className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card/75 text-foreground/80 backdrop-blur-sm transition-colors hover:bg-card hover:text-foreground sm:inline-flex"
         >
           <Bell className="h-[17px] w-[17px]" strokeWidth={1.75} />
         </button>
+
+        <EnchantedStreakWidget className="shrink-0" />
 
         <UserMenu name={userName} email={userEmail} avatarUrl={userAvatarUrl} />
       </div>

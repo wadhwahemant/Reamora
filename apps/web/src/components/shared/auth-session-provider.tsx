@@ -12,6 +12,7 @@ import {
   useAuthStore,
   useLibraryStore,
   useSettingsStore,
+  useStreakStore,
   type AuthStatus,
 } from "@/stores";
 import type { User } from "@/types";
@@ -57,11 +58,13 @@ export async function hydrateAuthenticatedSession(): Promise<boolean> {
       useAuthStore.getState().clearAuth();
     }
     useLibraryStore.getState().resetLibrary();
+    useStreakStore.getState().resetStreak();
     return false;
   }
 
   useAuthStore.getState().setUser(user);
   useSettingsStore.getState().syncReaderAppearanceForUser(user.id);
+  void useStreakStore.getState().fetchSummary();
 
   const [prefsResult, booksResult, progressResult] = await Promise.allSettled([
     services.settings.getPreferences(),
@@ -118,6 +121,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
     clearCsrfToken();
     useAuthStore.getState().clearAuth();
     useLibraryStore.getState().resetLibrary();
+    useStreakStore.getState().resetStreak();
     useSettingsStore.getState().setTheme("dark");
     notifyAuthBroadcast("signed_out");
   }, []);
@@ -143,6 +147,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
             clearCsrfToken();
             useAuthStore.getState().markSessionExpired();
             useLibraryStore.getState().resetLibrary();
+            useStreakStore.getState().resetStreak();
           } else {
             useAuthStore.getState().setUser(current);
           }
@@ -162,6 +167,7 @@ export function AuthSessionProvider({ children }: { children: ReactNode }) {
             clearCsrfToken();
             useAuthStore.getState().clearAuth();
             useLibraryStore.getState().resetLibrary();
+            useStreakStore.getState().resetStreak();
           } else if (event.data?.type === "signed_in") {
             void hydrateAuthenticatedSession();
           }

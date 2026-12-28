@@ -422,6 +422,7 @@ export type BookWhereInput = {
   collectionBooks?: Prisma.CollectionBookListRelationFilter
   narratorReactions?: Prisma.NarratorReactionListRelationFilter
   libraryEntries?: Prisma.UserLibraryBookListRelationFilter
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityListRelationFilter
 }
 
 export type BookOrderByWithRelationInput = {
@@ -468,6 +469,7 @@ export type BookOrderByWithRelationInput = {
   collectionBooks?: Prisma.CollectionBookOrderByRelationAggregateInput
   narratorReactions?: Prisma.NarratorReactionOrderByRelationAggregateInput
   libraryEntries?: Prisma.UserLibraryBookOrderByRelationAggregateInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityOrderByRelationAggregateInput
 }
 
 export type BookWhereUniqueInput = Prisma.AtLeast<{
@@ -517,6 +519,7 @@ export type BookWhereUniqueInput = Prisma.AtLeast<{
   collectionBooks?: Prisma.CollectionBookListRelationFilter
   narratorReactions?: Prisma.NarratorReactionListRelationFilter
   libraryEntries?: Prisma.UserLibraryBookListRelationFilter
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityListRelationFilter
 }, "id">
 
 export type BookOrderByWithAggregationInput = {
@@ -634,6 +637,7 @@ export type BookCreateInput = {
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateInput = {
@@ -679,6 +683,7 @@ export type BookUncheckedCreateInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookUpdateInput = {
@@ -724,6 +729,7 @@ export type BookUpdateInput = {
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateInput = {
@@ -769,6 +775,7 @@ export type BookUncheckedUpdateInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateManyInput = {
@@ -1259,6 +1266,20 @@ export type BookUpdateOneRequiredWithoutLibraryEntriesNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.BookUpdateToOneWithWhereWithoutLibraryEntriesInput, Prisma.BookUpdateWithoutLibraryEntriesInput>, Prisma.BookUncheckedUpdateWithoutLibraryEntriesInput>
 }
 
+export type BookCreateNestedOneWithoutDailyBookReadingActivitiesInput = {
+  create?: Prisma.XOR<Prisma.BookCreateWithoutDailyBookReadingActivitiesInput, Prisma.BookUncheckedCreateWithoutDailyBookReadingActivitiesInput>
+  connectOrCreate?: Prisma.BookCreateOrConnectWithoutDailyBookReadingActivitiesInput
+  connect?: Prisma.BookWhereUniqueInput
+}
+
+export type BookUpdateOneRequiredWithoutDailyBookReadingActivitiesNestedInput = {
+  create?: Prisma.XOR<Prisma.BookCreateWithoutDailyBookReadingActivitiesInput, Prisma.BookUncheckedCreateWithoutDailyBookReadingActivitiesInput>
+  connectOrCreate?: Prisma.BookCreateOrConnectWithoutDailyBookReadingActivitiesInput
+  upsert?: Prisma.BookUpsertWithoutDailyBookReadingActivitiesInput
+  connect?: Prisma.BookWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.BookUpdateToOneWithWhereWithoutDailyBookReadingActivitiesInput, Prisma.BookUpdateWithoutDailyBookReadingActivitiesInput>, Prisma.BookUncheckedUpdateWithoutDailyBookReadingActivitiesInput>
+}
+
 export type BookCreateWithoutUserInput = {
   id?: string
   title: string
@@ -1301,6 +1322,7 @@ export type BookCreateWithoutUserInput = {
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutUserInput = {
@@ -1345,6 +1367,7 @@ export type BookUncheckedCreateWithoutUserInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutUserInput = {
@@ -1450,6 +1473,7 @@ export type BookCreateWithoutChaptersInput = {
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutChaptersInput = {
@@ -1494,6 +1518,7 @@ export type BookUncheckedCreateWithoutChaptersInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutChaptersInput = {
@@ -1554,6 +1579,7 @@ export type BookUpdateWithoutChaptersInput = {
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutChaptersInput = {
@@ -1598,6 +1624,7 @@ export type BookUncheckedUpdateWithoutChaptersInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutPagesInput = {
@@ -1642,6 +1669,7 @@ export type BookCreateWithoutPagesInput = {
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutPagesInput = {
@@ -1686,6 +1714,7 @@ export type BookUncheckedCreateWithoutPagesInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutPagesInput = {
@@ -1746,6 +1775,7 @@ export type BookUpdateWithoutPagesInput = {
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutPagesInput = {
@@ -1790,6 +1820,7 @@ export type BookUncheckedUpdateWithoutPagesInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutTextSegmentsInput = {
@@ -1834,6 +1865,7 @@ export type BookCreateWithoutTextSegmentsInput = {
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutTextSegmentsInput = {
@@ -1878,6 +1910,7 @@ export type BookUncheckedCreateWithoutTextSegmentsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutTextSegmentsInput = {
@@ -1938,6 +1971,7 @@ export type BookUpdateWithoutTextSegmentsInput = {
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutTextSegmentsInput = {
@@ -1982,6 +2016,7 @@ export type BookUncheckedUpdateWithoutTextSegmentsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutAudioSegmentsInput = {
@@ -2026,6 +2061,7 @@ export type BookCreateWithoutAudioSegmentsInput = {
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutAudioSegmentsInput = {
@@ -2070,6 +2106,7 @@ export type BookUncheckedCreateWithoutAudioSegmentsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutAudioSegmentsInput = {
@@ -2130,6 +2167,7 @@ export type BookUpdateWithoutAudioSegmentsInput = {
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutAudioSegmentsInput = {
@@ -2174,6 +2212,7 @@ export type BookUncheckedUpdateWithoutAudioSegmentsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutReadingProgressInput = {
@@ -2218,6 +2257,7 @@ export type BookCreateWithoutReadingProgressInput = {
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutReadingProgressInput = {
@@ -2262,6 +2302,7 @@ export type BookUncheckedCreateWithoutReadingProgressInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutReadingProgressInput = {
@@ -2322,6 +2363,7 @@ export type BookUpdateWithoutReadingProgressInput = {
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutReadingProgressInput = {
@@ -2366,6 +2408,7 @@ export type BookUncheckedUpdateWithoutReadingProgressInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutConversationsInput = {
@@ -2410,6 +2453,7 @@ export type BookCreateWithoutConversationsInput = {
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutConversationsInput = {
@@ -2454,6 +2498,7 @@ export type BookUncheckedCreateWithoutConversationsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutConversationsInput = {
@@ -2514,6 +2559,7 @@ export type BookUpdateWithoutConversationsInput = {
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutConversationsInput = {
@@ -2558,6 +2604,7 @@ export type BookUncheckedUpdateWithoutConversationsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutBookEmbeddingsInput = {
@@ -2602,6 +2649,7 @@ export type BookCreateWithoutBookEmbeddingsInput = {
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutBookEmbeddingsInput = {
@@ -2646,6 +2694,7 @@ export type BookUncheckedCreateWithoutBookEmbeddingsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutBookEmbeddingsInput = {
@@ -2706,6 +2755,7 @@ export type BookUpdateWithoutBookEmbeddingsInput = {
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutBookEmbeddingsInput = {
@@ -2750,6 +2800,7 @@ export type BookUncheckedUpdateWithoutBookEmbeddingsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutProcessingJobsInput = {
@@ -2794,6 +2845,7 @@ export type BookCreateWithoutProcessingJobsInput = {
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutProcessingJobsInput = {
@@ -2838,6 +2890,7 @@ export type BookUncheckedCreateWithoutProcessingJobsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutProcessingJobsInput = {
@@ -2898,6 +2951,7 @@ export type BookUpdateWithoutProcessingJobsInput = {
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutProcessingJobsInput = {
@@ -2942,6 +2996,7 @@ export type BookUncheckedUpdateWithoutProcessingJobsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutAiGenerationLogsInput = {
@@ -2986,6 +3041,7 @@ export type BookCreateWithoutAiGenerationLogsInput = {
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutAiGenerationLogsInput = {
@@ -3030,6 +3086,7 @@ export type BookUncheckedCreateWithoutAiGenerationLogsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutAiGenerationLogsInput = {
@@ -3090,6 +3147,7 @@ export type BookUpdateWithoutAiGenerationLogsInput = {
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutAiGenerationLogsInput = {
@@ -3134,6 +3192,7 @@ export type BookUncheckedUpdateWithoutAiGenerationLogsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutVoiceSessionsInput = {
@@ -3178,6 +3237,7 @@ export type BookCreateWithoutVoiceSessionsInput = {
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutVoiceSessionsInput = {
@@ -3222,6 +3282,7 @@ export type BookUncheckedCreateWithoutVoiceSessionsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutVoiceSessionsInput = {
@@ -3282,6 +3343,7 @@ export type BookUpdateWithoutVoiceSessionsInput = {
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutVoiceSessionsInput = {
@@ -3326,6 +3388,7 @@ export type BookUncheckedUpdateWithoutVoiceSessionsInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutCollectionBooksInput = {
@@ -3370,6 +3433,7 @@ export type BookCreateWithoutCollectionBooksInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutCollectionBooksInput = {
@@ -3414,6 +3478,7 @@ export type BookUncheckedCreateWithoutCollectionBooksInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutCollectionBooksInput = {
@@ -3474,6 +3539,7 @@ export type BookUpdateWithoutCollectionBooksInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutCollectionBooksInput = {
@@ -3518,6 +3584,7 @@ export type BookUncheckedUpdateWithoutCollectionBooksInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutNarratorReactionsInput = {
@@ -3562,6 +3629,7 @@ export type BookCreateWithoutNarratorReactionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutNarratorReactionsInput = {
@@ -3606,6 +3674,7 @@ export type BookUncheckedCreateWithoutNarratorReactionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutNarratorReactionsInput = {
@@ -3666,6 +3735,7 @@ export type BookUpdateWithoutNarratorReactionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutNarratorReactionsInput = {
@@ -3710,6 +3780,7 @@ export type BookUncheckedUpdateWithoutNarratorReactionsInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateWithoutLibraryEntriesInput = {
@@ -3754,6 +3825,7 @@ export type BookCreateWithoutLibraryEntriesInput = {
   voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityCreateNestedManyWithoutBookInput
 }
 
 export type BookUncheckedCreateWithoutLibraryEntriesInput = {
@@ -3798,6 +3870,7 @@ export type BookUncheckedCreateWithoutLibraryEntriesInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
   collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
   narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedCreateNestedManyWithoutBookInput
 }
 
 export type BookCreateOrConnectWithoutLibraryEntriesInput = {
@@ -3858,6 +3931,7 @@ export type BookUpdateWithoutLibraryEntriesInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutLibraryEntriesInput = {
@@ -3902,6 +3976,203 @@ export type BookUncheckedUpdateWithoutLibraryEntriesInput = {
   voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
+}
+
+export type BookCreateWithoutDailyBookReadingActivitiesInput = {
+  id?: string
+  title: string
+  author?: string | null
+  description?: string | null
+  isbn?: string | null
+  publisher?: string | null
+  language?: string
+  coverUrl?: string | null
+  originalFileKey: string
+  fileName: string
+  fileSize: bigint | number
+  totalPages?: number | null
+  processingStatus?: $Enums.BookProcessingStatus
+  processingError?: string | null
+  accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  user: Prisma.UserCreateNestedOneWithoutBooksInput
+  chapters?: Prisma.ChapterCreateNestedManyWithoutBookInput
+  pages?: Prisma.PageCreateNestedManyWithoutBookInput
+  textSegments?: Prisma.TextSegmentCreateNestedManyWithoutBookInput
+  audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutBookInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutBookInput
+  conversations?: Prisma.ConversationCreateNestedManyWithoutBookInput
+  bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutBookInput
+  processingJobs?: Prisma.ProcessingJobCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogCreateNestedManyWithoutBookInput
+  voiceSessions?: Prisma.VoiceConversationSessionCreateNestedManyWithoutBookInput
+  collectionBooks?: Prisma.CollectionBookCreateNestedManyWithoutBookInput
+  narratorReactions?: Prisma.NarratorReactionCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookCreateNestedManyWithoutBookInput
+}
+
+export type BookUncheckedCreateWithoutDailyBookReadingActivitiesInput = {
+  id?: string
+  userId: string
+  title: string
+  author?: string | null
+  description?: string | null
+  isbn?: string | null
+  publisher?: string | null
+  language?: string
+  coverUrl?: string | null
+  originalFileKey: string
+  fileName: string
+  fileSize: bigint | number
+  totalPages?: number | null
+  processingStatus?: $Enums.BookProcessingStatus
+  processingError?: string | null
+  accessTier?: $Enums.AccessTier
+  source?: $Enums.BookSource
+  catalogueStatus?: $Enums.CatalogueStatus | null
+  genre?: string | null
+  tags?: Prisma.BookCreatetagsInput | string[]
+  sourceName?: string | null
+  sourceUrl?: string | null
+  licenseInfo?: string | null
+  isFeatured?: boolean
+  publishedAt?: Date | string | null
+  publishedById?: string | null
+  isDeleted?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  chapters?: Prisma.ChapterUncheckedCreateNestedManyWithoutBookInput
+  pages?: Prisma.PageUncheckedCreateNestedManyWithoutBookInput
+  textSegments?: Prisma.TextSegmentUncheckedCreateNestedManyWithoutBookInput
+  audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutBookInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutBookInput
+  conversations?: Prisma.ConversationUncheckedCreateNestedManyWithoutBookInput
+  bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutBookInput
+  processingJobs?: Prisma.ProcessingJobUncheckedCreateNestedManyWithoutBookInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedCreateNestedManyWithoutBookInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedCreateNestedManyWithoutBookInput
+  collectionBooks?: Prisma.CollectionBookUncheckedCreateNestedManyWithoutBookInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedCreateNestedManyWithoutBookInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedCreateNestedManyWithoutBookInput
+}
+
+export type BookCreateOrConnectWithoutDailyBookReadingActivitiesInput = {
+  where: Prisma.BookWhereUniqueInput
+  create: Prisma.XOR<Prisma.BookCreateWithoutDailyBookReadingActivitiesInput, Prisma.BookUncheckedCreateWithoutDailyBookReadingActivitiesInput>
+}
+
+export type BookUpsertWithoutDailyBookReadingActivitiesInput = {
+  update: Prisma.XOR<Prisma.BookUpdateWithoutDailyBookReadingActivitiesInput, Prisma.BookUncheckedUpdateWithoutDailyBookReadingActivitiesInput>
+  create: Prisma.XOR<Prisma.BookCreateWithoutDailyBookReadingActivitiesInput, Prisma.BookUncheckedCreateWithoutDailyBookReadingActivitiesInput>
+  where?: Prisma.BookWhereInput
+}
+
+export type BookUpdateToOneWithWhereWithoutDailyBookReadingActivitiesInput = {
+  where?: Prisma.BookWhereInput
+  data: Prisma.XOR<Prisma.BookUpdateWithoutDailyBookReadingActivitiesInput, Prisma.BookUncheckedUpdateWithoutDailyBookReadingActivitiesInput>
+}
+
+export type BookUpdateWithoutDailyBookReadingActivitiesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isbn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publisher?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFileKey?: Prisma.StringFieldUpdateOperationsInput | string
+  fileName?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSize?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  totalPages?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
+  processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  user?: Prisma.UserUpdateOneRequiredWithoutBooksNestedInput
+  chapters?: Prisma.ChapterUpdateManyWithoutBookNestedInput
+  pages?: Prisma.PageUpdateManyWithoutBookNestedInput
+  textSegments?: Prisma.TextSegmentUpdateManyWithoutBookNestedInput
+  audioSegments?: Prisma.AudioSegmentUpdateManyWithoutBookNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutBookNestedInput
+  conversations?: Prisma.ConversationUpdateManyWithoutBookNestedInput
+  bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutBookNestedInput
+  processingJobs?: Prisma.ProcessingJobUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUpdateManyWithoutBookNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUpdateManyWithoutBookNestedInput
+  collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
+  narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+}
+
+export type BookUncheckedUpdateWithoutDailyBookReadingActivitiesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  userId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  author?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  description?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isbn?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  publisher?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  language?: Prisma.StringFieldUpdateOperationsInput | string
+  coverUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  originalFileKey?: Prisma.StringFieldUpdateOperationsInput | string
+  fileName?: Prisma.StringFieldUpdateOperationsInput | string
+  fileSize?: Prisma.BigIntFieldUpdateOperationsInput | bigint | number
+  totalPages?: Prisma.NullableIntFieldUpdateOperationsInput | number | null
+  processingStatus?: Prisma.EnumBookProcessingStatusFieldUpdateOperationsInput | $Enums.BookProcessingStatus
+  processingError?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  accessTier?: Prisma.EnumAccessTierFieldUpdateOperationsInput | $Enums.AccessTier
+  source?: Prisma.EnumBookSourceFieldUpdateOperationsInput | $Enums.BookSource
+  catalogueStatus?: Prisma.NullableEnumCatalogueStatusFieldUpdateOperationsInput | $Enums.CatalogueStatus | null
+  genre?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  tags?: Prisma.BookUpdatetagsInput | string[]
+  sourceName?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  sourceUrl?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  licenseInfo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isFeatured?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  publishedAt?: Prisma.NullableDateTimeFieldUpdateOperationsInput | Date | string | null
+  publishedById?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  isDeleted?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  chapters?: Prisma.ChapterUncheckedUpdateManyWithoutBookNestedInput
+  pages?: Prisma.PageUncheckedUpdateManyWithoutBookNestedInput
+  textSegments?: Prisma.TextSegmentUncheckedUpdateManyWithoutBookNestedInput
+  audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutBookNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutBookNestedInput
+  conversations?: Prisma.ConversationUncheckedUpdateManyWithoutBookNestedInput
+  bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutBookNestedInput
+  processingJobs?: Prisma.ProcessingJobUncheckedUpdateManyWithoutBookNestedInput
+  aiGenerationLogs?: Prisma.AiGenerationLogUncheckedUpdateManyWithoutBookNestedInput
+  voiceSessions?: Prisma.VoiceConversationSessionUncheckedUpdateManyWithoutBookNestedInput
+  collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
+  narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
+  libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookCreateManyUserInput = {
@@ -3977,6 +4248,7 @@ export type BookUpdateWithoutUserInput = {
   collectionBooks?: Prisma.CollectionBookUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateWithoutUserInput = {
@@ -4021,6 +4293,7 @@ export type BookUncheckedUpdateWithoutUserInput = {
   collectionBooks?: Prisma.CollectionBookUncheckedUpdateManyWithoutBookNestedInput
   narratorReactions?: Prisma.NarratorReactionUncheckedUpdateManyWithoutBookNestedInput
   libraryEntries?: Prisma.UserLibraryBookUncheckedUpdateManyWithoutBookNestedInput
+  dailyBookReadingActivities?: Prisma.DailyBookReadingActivityUncheckedUpdateManyWithoutBookNestedInput
 }
 
 export type BookUncheckedUpdateManyWithoutUserInput = {
@@ -4073,6 +4346,7 @@ export type BookCountOutputType = {
   collectionBooks: number
   narratorReactions: number
   libraryEntries: number
+  dailyBookReadingActivities: number
 }
 
 export type BookCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4089,6 +4363,7 @@ export type BookCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.I
   collectionBooks?: boolean | BookCountOutputTypeCountCollectionBooksArgs
   narratorReactions?: boolean | BookCountOutputTypeCountNarratorReactionsArgs
   libraryEntries?: boolean | BookCountOutputTypeCountLibraryEntriesArgs
+  dailyBookReadingActivities?: boolean | BookCountOutputTypeCountDailyBookReadingActivitiesArgs
 }
 
 /**
@@ -4192,6 +4467,13 @@ export type BookCountOutputTypeCountLibraryEntriesArgs<ExtArgs extends runtime.T
   where?: Prisma.UserLibraryBookWhereInput
 }
 
+/**
+ * BookCountOutputType without action
+ */
+export type BookCountOutputTypeCountDailyBookReadingActivitiesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.DailyBookReadingActivityWhereInput
+}
+
 
 export type BookSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -4237,6 +4519,7 @@ export type BookSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = r
   collectionBooks?: boolean | Prisma.Book$collectionBooksArgs<ExtArgs>
   narratorReactions?: boolean | Prisma.Book$narratorReactionsArgs<ExtArgs>
   libraryEntries?: boolean | Prisma.Book$libraryEntriesArgs<ExtArgs>
+  dailyBookReadingActivities?: boolean | Prisma.Book$dailyBookReadingActivitiesArgs<ExtArgs>
   _count?: boolean | Prisma.BookCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["book"]>
 
@@ -4354,6 +4637,7 @@ export type BookInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   collectionBooks?: boolean | Prisma.Book$collectionBooksArgs<ExtArgs>
   narratorReactions?: boolean | Prisma.Book$narratorReactionsArgs<ExtArgs>
   libraryEntries?: boolean | Prisma.Book$libraryEntriesArgs<ExtArgs>
+  dailyBookReadingActivities?: boolean | Prisma.Book$dailyBookReadingActivitiesArgs<ExtArgs>
   _count?: boolean | Prisma.BookCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type BookIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -4380,6 +4664,7 @@ export type $BookPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs =
     collectionBooks: Prisma.$CollectionBookPayload<ExtArgs>[]
     narratorReactions: Prisma.$NarratorReactionPayload<ExtArgs>[]
     libraryEntries: Prisma.$UserLibraryBookPayload<ExtArgs>[]
+    dailyBookReadingActivities: Prisma.$DailyBookReadingActivityPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -4819,6 +5104,7 @@ export interface Prisma__BookClient<T, Null = never, ExtArgs extends runtime.Typ
   collectionBooks<T extends Prisma.Book$collectionBooksArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Book$collectionBooksArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$CollectionBookPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   narratorReactions<T extends Prisma.Book$narratorReactionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Book$narratorReactionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$NarratorReactionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   libraryEntries<T extends Prisma.Book$libraryEntriesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Book$libraryEntriesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$UserLibraryBookPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  dailyBookReadingActivities<T extends Prisma.Book$dailyBookReadingActivitiesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Book$dailyBookReadingActivitiesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$DailyBookReadingActivityPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -5587,6 +5873,30 @@ export type Book$libraryEntriesArgs<ExtArgs extends runtime.Types.Extensions.Int
   take?: number
   skip?: number
   distinct?: Prisma.UserLibraryBookScalarFieldEnum | Prisma.UserLibraryBookScalarFieldEnum[]
+}
+
+/**
+ * Book.dailyBookReadingActivities
+ */
+export type Book$dailyBookReadingActivitiesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the DailyBookReadingActivity
+   */
+  select?: Prisma.DailyBookReadingActivitySelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the DailyBookReadingActivity
+   */
+  omit?: Prisma.DailyBookReadingActivityOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.DailyBookReadingActivityInclude<ExtArgs> | null
+  where?: Prisma.DailyBookReadingActivityWhereInput
+  orderBy?: Prisma.DailyBookReadingActivityOrderByWithRelationInput | Prisma.DailyBookReadingActivityOrderByWithRelationInput[]
+  cursor?: Prisma.DailyBookReadingActivityWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.DailyBookReadingActivityScalarFieldEnum | Prisma.DailyBookReadingActivityScalarFieldEnum[]
 }
 
 /**

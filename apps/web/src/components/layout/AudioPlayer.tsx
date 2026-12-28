@@ -20,9 +20,11 @@ import { formatDuration } from "@/lib/formatters";
 import { services } from "@/services";
 import {
   getReadableSegmentsForBook,
+  useAuthStore,
   useLibraryStore,
   usePlayerStore,
   useSettingsStore,
+  useStreakStore,
 } from "@/stores";
 
 const SHARED_AUDIO_URL_CACHE = new Map<string, string>();
@@ -44,6 +46,8 @@ export function AudioPlayer() {
   const router = useRouter();
   const abortRef = useRef<AbortController | null>(null);
   const pendingRestoreOffsetRef = useRef<number | null>(null);
+  const lastTrackedAudioTimeRef = useRef<number>(-1);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   const books = useLibraryStore((s) => s.books);
   const parsedBooks = useLibraryStore((s) => s.parsedBooks);
@@ -392,6 +396,35 @@ export function AudioPlayer() {
       void playBookAtSavedPosition(target.id);
     }
   };
+
+  useEffect(() => {
+    const audio = getSharedAudio();
+    if (!audio || !isAuthenticated || !currentBook || !isPlaying) {
+      if (!isPlaying) {
+        void useStreakStore.getState().flushPendingActivity();
+      }
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      const advancing =
+        !audio.paused &&
+        !audio.ended &&
+        Number.isFinite(audio.currentTime) &&
+        Math.abs(audio.currentTime - lastTrackedAudioTimeRef.current) > 0.05;
+      if (Number.isFinite(audio.currentTime)) {
+        lastTrackedAudioTimeRef.current = audio.currentTime;
+      }
+      if (advancing) {
+        useStreakStore.getState().recordActiveSecond("listening", currentBook.id);
+      }
+    }, 1000);
+
+    return () => {
+      window.clearInterval(timer);
+      void useStreakStore.getState().flushPendingActivity();
+    };
+  }, [isAuthenticated, isPlaying, currentBook]);
 
   useEffect(() => {
     return () => {
