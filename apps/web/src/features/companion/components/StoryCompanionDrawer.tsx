@@ -3,14 +3,14 @@
 import {
   AlertCircle,
   Loader2,
-  Pause,
+  Play,
   RotateCcw,
   Send,
   Shield,
   ShieldOff,
   Sparkles,
+  Square,
   Trash2,
-  Volume2,
   X,
 } from "lucide-react";
 import {
@@ -34,6 +34,7 @@ interface StoryCompanionDrawerProps {
   bookAuthor: string;
   segments: BookNarrationSegment[];
   currentSegmentIndex: number;
+  pendingVoiceQuestion?: { id: number; text: string } | null;
 }
 
 const SUGGESTED_PROMPTS = [
@@ -51,11 +52,13 @@ export function StoryCompanionDrawer({
   bookAuthor,
   segments,
   currentSegmentIndex,
+  pendingVoiceQuestion,
 }: StoryCompanionDrawerProps) {
   const [input, setInput] = useState("");
   const [spoilerBannerDismissed, setSpoilerBannerDismissed] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const isNearBottomRef = useRef(true);
+  const handledVoiceQuestionIdRef = useRef<number | null>(null);
 
   const handleScroll = () => {
     const el = scrollContainerRef.current;
@@ -78,6 +81,7 @@ export function StoryCompanionDrawer({
     loadingAudioMessageId,
     sendQuestion,
     speakMessage,
+    stopVoicePlayback,
     retryLast,
     askWithFullBookUnlocked,
     toggleSpoilerProtection,
@@ -91,10 +95,24 @@ export function StoryCompanionDrawer({
   });
 
   useEffect(() => {
+    if (!open) {
+      stopVoicePlayback();
+    }
+  }, [open, stopVoicePlayback]);
+
+  useEffect(() => {
     const el = scrollContainerRef.current;
     if (!el || !isNearBottomRef.current) return;
     el.scrollTop = el.scrollHeight;
   }, [messages.length, streamingContent, isStreaming]);
+
+  useEffect(() => {
+    if (!open || !pendingVoiceQuestion?.text.trim()) return;
+    if (handledVoiceQuestionIdRef.current === pendingVoiceQuestion.id) return;
+    handledVoiceQuestionIdRef.current = pendingVoiceQuestion.id;
+    isNearBottomRef.current = true;
+    void sendQuestion(pendingVoiceQuestion.text, true);
+  }, [open, pendingVoiceQuestion, sendQuestion]);
 
   const totalBookSegments = Math.max(segments.length, spoilerMeta?.totalSegments ?? 0);
   const eligibleSegments = spoilerProtectionEnabled
@@ -131,8 +149,15 @@ export function StoryCompanionDrawer({
     }
   };
 
+  const handleOpenChange = (nextOpen: boolean) => {
+    if (!nextOpen) {
+      stopVoicePlayback();
+    }
+    onOpenChange(nextOpen);
+  };
+
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent
         side="right"
         showCloseButton={false}
@@ -248,24 +273,24 @@ export function StoryCompanionDrawer({
                             disabled={isMsgLoadingAudio}
                             aria-label={
                               isMsgPlaying
-                                ? "Stop companion voice playback"
-                                : `Listen with ${companionVoiceName}`
+                                ? "Stop voice"
+                                : `Listen to response (${companionVoiceName})`
                             }
                             className="inline-flex items-center gap-1.5 rounded-full border border-border bg-background/70 px-2.5 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                           >
                             {isMsgLoadingAudio ? (
                               <Loader2 className="h-3 w-3 animate-spin text-primary" />
                             ) : isMsgPlaying ? (
-                              <Pause className="h-3 w-3 text-primary" />
+                              <Square className="h-3 w-3 fill-primary text-primary" />
                             ) : (
-                              <Volume2 className="h-3 w-3 text-primary" />
+                              <Play className="h-3 w-3 fill-primary text-primary" />
                             )}
                             <span>
                               {isMsgLoadingAudio
                                 ? "Generating voice..."
                                 : isMsgPlaying
-                                  ? "Stop Voice"
-                                  : `Listen (${companionVoiceName})`}
+                                  ? "Stop voice"
+                                  : "Listen to response"}
                             </span>
                           </button>
                         </div>

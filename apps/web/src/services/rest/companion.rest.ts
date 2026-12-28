@@ -561,6 +561,52 @@ export class CompanionRestService implements ICompanionService {
   }
 
   /**
+   * Interprets a transcribed Global Voice Control command using Sarvam 105B tool calling.
+   */
+  async interpretVoiceCommand(
+    payload: {
+      transcript: string;
+      bookId?: string;
+      bookTitle?: string;
+      currentChapter?: string;
+      currentSegmentIndex: number;
+      totalSegments: number;
+      currentLineCount?: number;
+      isPlaying: boolean;
+      volume: number;
+      playbackSpeed: number;
+      currentNarratorName?: string;
+      availableNarrators: Array<{ id: string; name: string; languageCode?: string }>;
+      availableFonts: Array<{ id: string; label: string }>;
+      availableThemes: Array<{ id: string; name: string }>;
+      currentFont?: string;
+      currentFontSize?: number;
+      currentPageWarmth?: string;
+      recentSettingChanges?: Array<{ settingType: string; label: string }>;
+    },
+    signal?: AbortSignal
+  ): Promise<{
+    classification:
+      | "PLAYER_ACTION"
+      | "BOOK_NAVIGATION"
+      | "APPEARANCE_ACTION"
+      | "COMPANION_QUESTION"
+      | "CLARIFICATION_REQUIRED";
+    actionName: string;
+    args: Record<string, unknown>;
+    feedbackText: string;
+    clarificationPrompt: string | null;
+    question: string | null;
+    model: string;
+  }> {
+    return apiFetch("/speech/interpret-command", {
+      method: "POST",
+      body: payload,
+      signal,
+    });
+  }
+
+  /**
    * Generates Bulbul TTS audio using the user's selected `companionVoiceId`.
    */
   async speakWithCompanionVoice(

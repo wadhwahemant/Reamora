@@ -118,4 +118,103 @@ describe("StoryCompanionDrawer layout, spoiler protection & scrolling", () => {
     fireEvent.click(screen.getByRole("button", { name: "Dismiss spoiler protection" }));
     expect(screen.queryByText(/Spoiler Protection:/i)).not.toBeInTheDocument();
   });
+
+  it("does not auto-play audio on answer, plays on Listen to response, stops on Stop voice, and cleans up on close", async () => {
+    const playMock = vi.fn().mockResolvedValue(undefined);
+    const pauseMock = vi.fn();
+    const OriginalAudio = globalThis.Audio;
+    globalThis.Audio = vi.fn().mockImplementation(function () {
+      return {
+        play: playMock,
+        pause: pauseMock,
+        currentTime: 0,
+        onended: null,
+        onerror: null,
+      };
+    }) as unknown as typeof Audio;
+
+    try {
+      useSettingsStore.getState().setCompanionVoiceEnabled(true);
+
+      const streamSpy = vi.spyOn(services.companion, "streamMessage").mockResolvedValue({
+        userMessage: {
+          id: "u-msg-audio-1",
+          conversationId,
+          role: "USER",
+          content: "Explain this paragraph",
+          inputType: "TEXT",
+          createdAt: new Date().toISOString(),
+        },
+        assistantMessage: {
+          id: "a-msg-audio-1",
+          conversationId,
+          role: "ASSISTANT",
+          content: "This paragraph introduces the setting.",
+          inputType: "TEXT",
+          audioUrl: null,
+          createdAt: new Date().toISOString(),
+        },
+      });
+      const speakSpy = vi
+        .spyOn(services.companion, "speakWithCompanionVoice")
+        .mockResolvedValue({
+          audioUrl: "https://storage.local/companion-1.mp3",
+          narratorName: "Meera Iyer",
+        });
+
+      const { rerender } = render(
+        <StoryCompanionDrawer
+          open={true}
+          onOpenChange={vi.fn()}
+          bookId={bookId}
+          bookTitle="Field Notes"
+          bookAuthor="Test Author"
+          segments={segments}
+          currentSegmentIndex={0}
+        />
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "Explain this paragraph" }));
+      await waitFor(() => {
+        expect(screen.getByText("This paragraph introduces the setting.")).toBeInTheDocument();
+      });
+
+      // Must request TEXT mode and NOT auto-play audio
+      expect(streamSpy).toHaveBeenCalledWith(expect.objectContaining({ responseMode: "TEXT" }));
+      expect(speakSpy).not.toHaveBeenCalled();
+      expect(playMock).not.toHaveBeenCalled();
+
+      // Click "Listen to response" -> plays audio & switches to "Stop voice"
+      fireEvent.click(screen.getByRole("button", { name: /Listen to response/i }));
+      await waitFor(() => {
+        expect(speakSpy).toHaveBeenCalledTimes(1);
+        expect(playMock).toHaveBeenCalledTimes(1);
+      });
+      expect(screen.getByRole("button", { name: "Stop voice" })).toBeInTheDocument();
+
+      // Click "Stop voice" -> pauses audio & resets to "Listen to response"
+      fireEvent.click(screen.getByRole("button", { name: "Stop voice" }));
+      expect(pauseMock).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole("button", { name: /Listen to response/i })).toBeInTheDocument();
+
+      // Play again, then close drawer -> stops audio cleanly
+      fireEvent.click(screen.getByRole("button", { name: /Listen to response/i }));
+      await waitFor(() => expect(playMock).toHaveBeenCalledTimes(2));
+
+      rerender(
+        <StoryCompanionDrawer
+          open={false}
+          onOpenChange={vi.fn()}
+          bookId={bookId}
+          bookTitle="Field Notes"
+          bookAuthor="Test Author"
+          segments={segments}
+          currentSegmentIndex={0}
+        />
+      );
+      expect(pauseMock).toHaveBeenCalledTimes(2);
+    } finally {
+      globalThis.Audio = OriginalAudio;
+    }
+  });
 });

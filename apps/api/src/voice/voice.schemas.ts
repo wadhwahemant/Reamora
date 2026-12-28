@@ -94,6 +94,79 @@ export interface SpeechTranscribeResponse {
   request_id: string | null;
 }
 
+export const interpretCommandBodySchema = z.object({
+  transcript: z.string().trim().min(1).max(1000),
+  bookId: z.string().trim().min(1).max(128).optional(),
+  bookTitle: z.string().trim().max(200).optional(),
+  currentChapter: z.string().trim().max(200).optional(),
+  currentSegmentIndex: z.coerce.number().int().min(0).default(0),
+  totalSegments: z.coerce.number().int().min(0).default(0),
+  currentLineCount: z.coerce.number().int().min(0).optional(),
+  isPlaying: z.boolean().default(false),
+  volume: z.coerce.number().min(0).max(1).default(1),
+  playbackSpeed: z.coerce.number().min(0.5).max(2.5).default(1),
+  currentNarratorName: z.string().trim().max(120).optional(),
+  availableNarrators: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1),
+        name: z.string().trim().min(1),
+        languageCode: z.string().trim().optional(),
+      }),
+    )
+    .max(50)
+    .default([]),
+  availableFonts: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1),
+        label: z.string().trim().min(1),
+      }),
+    )
+    .max(20)
+    .default([]),
+  availableThemes: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1),
+        name: z.string().trim().min(1),
+      }),
+    )
+    .max(30)
+    .default([]),
+  currentFont: z.string().trim().max(64).optional(),
+  currentFontSize: z.coerce.number().min(12).max(32).optional(),
+  currentPageWarmth: z.string().trim().max(32).optional(),
+  recentSettingChanges: z
+    .array(
+      z.object({
+        settingType: z.string().trim().min(1).max(40),
+        label: z.string().trim().min(1).max(60),
+      }),
+    )
+    .max(10)
+    .optional(),
+});
+
+export type InterpretCommandBodyInput = z.infer<typeof interpretCommandBodySchema>;
+
+export type VoiceCommandClassification =
+  | 'PLAYER_ACTION'
+  | 'BOOK_NAVIGATION'
+  | 'APPEARANCE_ACTION'
+  | 'COMPANION_QUESTION'
+  | 'CLARIFICATION_REQUIRED';
+
+export interface InterpretCommandResponse {
+  classification: VoiceCommandClassification;
+  actionName: string;
+  args: Record<string, unknown>;
+  feedbackText: string;
+  clarificationPrompt: string | null;
+  question: string | null;
+  model: string;
+}
+
 export interface ValidatedAudioDescriptor {
   fileBuffer: Buffer;
   fileName: string;

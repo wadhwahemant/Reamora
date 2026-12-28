@@ -4,6 +4,7 @@ import { SarvamHttpService } from '../sarvam-http.service.js';
 import type {
   SarvamLlmCompletionInput,
   SarvamLlmCompletionResult,
+  SarvamToolCall,
 } from '../sarvam.types.js';
 
 interface ChatCompletionsResponse {
@@ -13,6 +14,7 @@ interface ChatCompletionsResponse {
       role?: string;
       content?: string | null;
       reasoning_content?: string | null;
+      tool_calls?: SarvamToolCall[];
     };
     delta?: {
       content?: string | null;
@@ -69,6 +71,8 @@ export class SarvamLlmService {
         {
           model,
           messages: input.messages,
+          ...(input.tools && input.tools.length > 0 ? { tools: input.tools } : {}),
+          ...(input.toolChoice ? { tool_choice: input.toolChoice } : {}),
           temperature: input.temperature ?? 0.5,
           ...this.buildReasoningOptions(model, input.reasoningEffort),
           ...(input.maxTokens ? { max_tokens: input.maxTokens } : {}),
@@ -76,8 +80,10 @@ export class SarvamLlmService {
         },
       );
 
-      const content = response.choices?.[0]?.message?.content?.trim();
-      if (!content) {
+      const message = response.choices?.[0]?.message;
+      const content = message?.content?.trim() ?? '';
+      const toolCalls = Array.isArray(message?.tool_calls) ? message.tool_calls : undefined;
+      if (!content && (!toolCalls || toolCalls.length === 0)) {
         throw new BadGatewayException({
           code: 'SARVAM_EMPTY_COMPLETION',
           message: 'Sarvam LLM returned an empty completion.',
@@ -101,6 +107,7 @@ export class SarvamLlmService {
 
       return {
         content,
+        ...(toolCalls && toolCalls.length > 0 ? { toolCalls } : {}),
         model: response.model ?? model,
         promptTokens: response.usage?.prompt_tokens ?? null,
         completionTokens: response.usage?.completion_tokens ?? null,

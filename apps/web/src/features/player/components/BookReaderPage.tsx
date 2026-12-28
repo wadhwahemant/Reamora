@@ -454,6 +454,21 @@ interface BookReaderPageProps {
   typography?: ResolvedReaderTypography;
   hiddenSegmentIndices?: Set<number>;
   onPageInfoChange?: (info: { currentPage: number; totalPages: number }) => void;
+  requestedPage?: {
+    pageNumber: number;
+    lineNumber?: number;
+    autoPlay?: boolean;
+    seq: number;
+  } | null;
+  onNavigateToPageTarget?: (target: {
+    seq: number;
+    pageNumber: number;
+    totalPages: number;
+    segmentIndex: number;
+    sentenceIndex?: number;
+    ratio?: number;
+    autoPlay?: boolean;
+  }) => void;
   onSelectSegment: (index: number, sentenceIndex?: number, sentenceRatio?: number) => void;
 }
 
@@ -469,6 +484,8 @@ export function BookReaderPage({
   typography,
   hiddenSegmentIndices,
   onPageInfoChange,
+  requestedPage,
+  onNavigateToPageTarget,
   onSelectSegment,
 }: BookReaderPageProps) {
   const resolvedTypography = useMemo(
@@ -597,6 +614,7 @@ export function BookReaderPage({
 
   const [manualPageIndex, setManualPageIndex] = useState<number | null>(null);
   const [lastSyncedSegment, setLastSyncedSegment] = useState(currentSegmentIndex);
+  const [lastRequestedSeq, setLastRequestedSeq] = useState<number | null>(null);
 
   if (lastSyncedSegment !== currentSegmentIndex) {
     setLastSyncedSegment(currentSegmentIndex);
@@ -604,6 +622,70 @@ export function BookReaderPage({
       setManualPageIndex(null);
     }
   }
+
+  if (requestedPage && requestedPage.seq !== lastRequestedSeq && pages.length > 0) {
+    setLastRequestedSeq(requestedPage.seq);
+    const targetIdx = Math.min(
+      Math.max(0, requestedPage.pageNumber - 1),
+      Math.max(0, pages.length - 1)
+    );
+    setManualPageIndex(targetIdx);
+  }
+
+  useEffect(() => {
+    if (!requestedPage || pages.length === 0 || !onNavigateToPageTarget) return;
+    if (lastRequestedSeq !== requestedPage.seq) return;
+
+    const targetIdx = Math.min(
+      Math.max(0, requestedPage.pageNumber - 1),
+      Math.max(0, pages.length - 1)
+    );
+    const page = pages[targetIdx];
+    if (!page || page.items.length === 0) return;
+
+    const bodyItems = page.items.filter((it) => it.segment.type !== "heading");
+    const candidateItems = bodyItems.length > 0 ? bodyItems : page.items;
+
+    const pageLines: Array<{
+      globalIndex: number;
+      sentenceIndex: number;
+      ratio: number;
+    }> = [];
+    for (const item of candidateItems) {
+      const sentences = item.sliceText
+        .split(/(?<=[.!?])\s+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      const count = Math.max(1, sentences.length);
+      for (let sIdx = 0; sIdx < count; sIdx++) {
+        pageLines.push({
+          globalIndex: item.globalIndex,
+          sentenceIndex: sIdx,
+          ratio: count > 1 ? sIdx / count : 0,
+        });
+      }
+    }
+
+    const reqLine = requestedPage.lineNumber;
+    const chosen =
+      reqLine && reqLine >= 1 && pageLines.length > 0
+        ? pageLines[Math.min(reqLine - 1, pageLines.length - 1)]
+        : pageLines[0] ?? {
+            globalIndex: candidateItems[0].globalIndex,
+            sentenceIndex: 0,
+            ratio: 0,
+          };
+
+    onNavigateToPageTarget({
+      seq: requestedPage.seq,
+      pageNumber: targetIdx + 1,
+      totalPages: pages.length,
+      segmentIndex: chosen.globalIndex,
+      sentenceIndex: chosen.sentenceIndex,
+      ratio: chosen.ratio,
+      autoPlay: requestedPage.autoPlay,
+    });
+  }, [requestedPage, lastRequestedSeq, pages, onNavigateToPageTarget]);
 
   const effectivePageIndex = Math.min(
     Math.max(0, manualPageIndex ?? activePageIndexFromSegment),

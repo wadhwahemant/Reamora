@@ -48,6 +48,17 @@ export function applyThemeToDom(theme: ThemeMode, animate = false): void {
   root.style.colorScheme = effective;
 }
 
+export const DEFAULT_NARRATOR_ID = "11110000-0000-4000-8000-000000000001";
+export const DEFAULT_NARRATION_SPEED = 1.0;
+export const DEFAULT_VOLUME = 0.7;
+
+export interface SavedPreferencesSnapshot {
+  narratorId?: string;
+  narrationSpeed?: number;
+  volume?: number;
+  readerAppearance?: ReaderAppearanceSettings;
+}
+
 interface SettingsStoreState {
   displayName: string;
   email: string;
@@ -73,6 +84,7 @@ interface SettingsStoreState {
   hasCompletedOnboarding: boolean;
   readerAppearance: ReaderAppearanceSettings;
   readerAppearanceByUser: Record<string, ReaderAppearanceSettings>;
+  savedPreferencesSnapshot: SavedPreferencesSnapshot | null;
   contentFilterPreferences: ContentFilterPreferences;
   setDisplayName: (name: string) => void;
   setEmail: (email: string) => void;
@@ -123,23 +135,24 @@ export const useSettingsStore = create<SettingsStoreState>()(
       preferredNarrationLanguage: "en-IN",
       defaultTranslationLanguage: "hi-IN",
       translationRecommendationsEnabled: true,
-      defaultNarratorId: "11110000-0000-4000-8000-000000000001",
+      defaultNarratorId: DEFAULT_NARRATOR_ID,
       companionPersonality: "Friendly & Curious",
       companionMode: "BALANCED",
       companionVoiceEnabled: true,
       companionVoiceId: "11110000-0000-4000-8000-000000000003",
       narratorChattiness: "MEDIUM",
       spoilerMode: "STRICT",
-      narrationSpeed: 1.0,
-      volume: 0.7,
+      narrationSpeed: DEFAULT_NARRATION_SPEED,
+      volume: DEFAULT_VOLUME,
       isMuted: false,
-      lastNonZeroVolume: 0.7,
+      lastNonZeroVolume: DEFAULT_VOLUME,
       autoContinue: true,
       theme: "dark",
       hasExplicitTheme: false,
       hasCompletedOnboarding: false,
       readerAppearance: DEFAULT_READER_APPEARANCE,
       readerAppearanceByUser: {},
+      savedPreferencesSnapshot: null,
       contentFilterPreferences: DEFAULT_CONTENT_FILTER_PREFERENCES,
       setDisplayName: (displayName) => set({ displayName }),
       setEmail: (email) => set({ email }),
@@ -283,6 +296,14 @@ export const useSettingsStore = create<SettingsStoreState>()(
                   spoilerMode: prefs.spoilerMode,
                   narrationSpeed: prefs.narrationSpeed,
                   theme: nextTheme,
+                  savedPreferencesSnapshot: {
+                    narratorId: resolveNarratorUuid(
+                      prefs.narratorId ?? state.defaultNarratorId
+                    ),
+                    narrationSpeed: prefs.narrationSpeed,
+                    volume: state.volume,
+                    readerAppearance: state.readerAppearance,
+                  },
                 }
               : {}),
           };

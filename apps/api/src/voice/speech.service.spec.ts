@@ -414,4 +414,191 @@ describe('Sarvam Saaras Speech-to-Text (SpeechController, VoiceService, SaarasSe
       ),
     ).rejects.toThrow('Referenced book not found.');
   });
+
+  it('interprets voice commands via Sarvam 105B tool calling and rejects unregistered actions', async () => {
+    const mockLlm = {
+      generateCompletion: vi
+        .fn()
+        .mockResolvedValueOnce({
+          content: '',
+          toolCalls: [
+            {
+              function: {
+                name: 'execute_player_action',
+                arguments: JSON.stringify({
+                  actionName: 'adjust_volume',
+                  delta: 1,
+                  feedbackText: 'Increasing volume.',
+                }),
+              },
+            },
+          ],
+          model: 'sarvam-105b',
+          promptTokens: 120,
+          completionTokens: 25,
+          totalTokens: 145,
+          latencyMs: 210,
+        })
+        .mockResolvedValueOnce({
+          content: '',
+          toolCalls: [
+            {
+              function: {
+                name: 'ask_story_companion',
+                arguments: JSON.stringify({
+                  question: 'Why is Alice bored?',
+                  feedbackText: 'Asking Story Companion...',
+                }),
+              },
+            },
+          ],
+          model: 'sarvam-105b',
+          promptTokens: 120,
+          completionTokens: 20,
+          totalTokens: 140,
+          latencyMs: 180,
+        })
+        .mockResolvedValueOnce({
+          content: '',
+          toolCalls: [
+            {
+              function: {
+                name: 'execute_player_action',
+                arguments: JSON.stringify({
+                  actionName: 'eval_arbitrary_js',
+                }),
+              },
+            },
+          ],
+          model: 'sarvam-105b',
+          promptTokens: 100,
+          completionTokens: 15,
+          totalTokens: 115,
+          latencyMs: 150,
+        })
+        .mockResolvedValueOnce({
+          content: '',
+          toolCalls: [
+            {
+              function: {
+                name: 'manage_setting_history',
+                arguments: JSON.stringify({
+                  actionName: 'undo_setting',
+                  target: 'background',
+                  feedbackText: 'Restoring previous background colour...',
+                }),
+              },
+            },
+          ],
+          model: 'sarvam-105b',
+          promptTokens: 110,
+          completionTokens: 20,
+          totalTokens: 130,
+          latencyMs: 160,
+        })
+        .mockResolvedValueOnce({
+          content: '',
+          toolCalls: [
+            {
+              function: {
+                name: 'manage_setting_history',
+                arguments: JSON.stringify({
+                  actionName: 'reset_setting',
+                  target: 'latest',
+                }),
+              },
+            },
+          ],
+          model: 'sarvam-105b',
+          promptTokens: 110,
+          completionTokens: 20,
+          totalTokens: 130,
+          latencyMs: 160,
+        }),
+    };
+
+    const cfg = makeConfig();
+    const voiceService = new VoiceService(
+      mockPrisma as never,
+      {} as never,
+      {} as never,
+      undefined,
+      cfg,
+      mockLlm as never,
+    );
+
+    const volRes = await voiceService.interpretPlayerCommand(userId, {
+      transcript: 'Increase volume by one',
+      currentSegmentIndex: 2,
+      totalSegments: 20,
+      isPlaying: true,
+      volume: 0.6,
+      playbackSpeed: 1,
+      availableNarrators: [],
+      availableFonts: [],
+      availableThemes: [],
+    });
+    expect(volRes.classification).toBe('PLAYER_ACTION');
+    expect(volRes.actionName).toBe('adjust_volume');
+    expect(volRes.args).toEqual(expect.objectContaining({ delta: 1 }));
+
+    const compRes = await voiceService.interpretPlayerCommand(userId, {
+      transcript: 'Why is Alice bored?',
+      currentSegmentIndex: 2,
+      totalSegments: 20,
+      isPlaying: false,
+      volume: 0.6,
+      playbackSpeed: 1,
+      availableNarrators: [],
+      availableFonts: [],
+      availableThemes: [],
+    });
+    expect(compRes.classification).toBe('COMPANION_QUESTION');
+    expect(compRes.question).toBe('Why is Alice bored?');
+
+    const badRes = await voiceService.interpretPlayerCommand(userId, {
+      transcript: 'Run arbitrary code',
+      currentSegmentIndex: 0,
+      totalSegments: 10,
+      isPlaying: false,
+      volume: 0.8,
+      playbackSpeed: 1,
+      availableNarrators: [],
+      availableFonts: [],
+      availableThemes: [],
+    });
+    expect(badRes.classification).toBe('CLARIFICATION_REQUIRED');
+
+    const undoRes = await voiceService.interpretPlayerCommand(userId, {
+      transcript: "Go back to the color which we've previously had",
+      currentSegmentIndex: 2,
+      totalSegments: 20,
+      isPlaying: false,
+      volume: 0.8,
+      playbackSpeed: 1,
+      availableNarrators: [],
+      availableFonts: [],
+      availableThemes: [],
+      recentSettingChanges: [{ settingType: 'background', label: 'background colour' }],
+    });
+    expect(undoRes.classification).toBe('APPEARANCE_ACTION');
+    expect(undoRes.actionName).toBe('undo_setting');
+    expect(undoRes.args).toEqual(expect.objectContaining({ target: 'background' }));
+
+    const resetRes = await voiceService.interpretPlayerCommand(userId, {
+      transcript: 'Reset this setting',
+      currentSegmentIndex: 2,
+      totalSegments: 20,
+      isPlaying: false,
+      volume: 0.8,
+      playbackSpeed: 1,
+      availableNarrators: [],
+      availableFonts: [],
+      availableThemes: [],
+      recentSettingChanges: [{ settingType: 'fontFamily', label: 'font' }],
+    });
+    expect(resetRes.classification).toBe('APPEARANCE_ACTION');
+    expect(resetRes.actionName).toBe('reset_setting');
+    expect(resetRes.args).toEqual(expect.objectContaining({ target: 'latest' }));
+  });
 });

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   AlertCircle,
   ArrowLeft,
@@ -47,6 +48,8 @@ import {
 } from "@/stores";
 import { resolveReaderAppearance } from "../config/reader-appearance";
 import { type PlaybackSnapshot, useBookNarration } from "../hooks/use-book-narration";
+import { useGlobalVoiceControl } from "../hooks/use-global-voice-control";
+import { useInteractionPauseManager } from "../hooks/use-interaction-pause";
 import { getActiveSkippableSection } from "../utils/content-filtering";
 import { AppearanceStudioDialog } from "./AppearanceStudioDialog";
 import { TranslateBookDialog } from "./TranslateBookDialog";
@@ -55,6 +58,7 @@ import { BookPlayerBar } from "./BookPlayerBar";
 import { BookReaderPage } from "./BookReaderPage";
 import { ChapterTocSidebar } from "./ChapterTocSidebar";
 import { ContentPreferencesDialog } from "./ContentPreferencesDialog";
+import { GlobalVoiceControlOverlay } from "./GlobalVoiceControlOverlay";
 import {
   buildSkippedSegmentSet,
   classifyBookSegments,
@@ -81,6 +85,7 @@ function HydratedBookPlayer({
   pageCount,
   segments,
 }: HydratedBookPlayerProps) {
+  const router = useRouter();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const readerContainerRef = useRef<HTMLDivElement | null>(null);
   const reactionAudioRef = useRef<HTMLAudioElement | null>(null);
@@ -107,6 +112,7 @@ function HydratedBookPlayer({
   const {
     readerAppearance,
     syncReaderAppearanceForUser,
+    setReaderAppearance,
     contentFilterPreferences,
     narratorChattiness,
     setNarratorChattiness,
@@ -149,7 +155,7 @@ function HydratedBookPlayer({
 
   const hiddenSegmentIndices =
     contentFilterPreferences.behavior === "hide_from_navigation" &&
-    !showSkippedSections
+      !showSkippedSections
       ? skippedSegmentIndices
       : undefined;
 
@@ -157,6 +163,16 @@ function HydratedBookPlayer({
     currentPage: 1,
     totalPages: 1,
   });
+  const [requestedPage, setRequestedPage] = useState<{
+    pageNumber: number;
+    lineNumber?: number;
+    autoPlay?: boolean;
+    seq: number;
+  } | null>(null);
+  const pendingPageResolversRef = useRef<
+    Map<number, (res: { ok: boolean; pageNumber: number; totalPages: number; error?: string }) => void>
+  >(new Map());
+  const handledPageTargetSeqRef = useRef<number | null>(null);
 
   const handlePageInfoChange = useCallback(
     (next: { currentPage: number; totalPages: number }) => {
@@ -251,6 +267,214 @@ function HydratedBookPlayer({
     audioRef,
   });
 
+  const [pendingVoiceQuestion, setPendingVoiceQuestion] = useState<{
+    id: number;
+    text: string;
+  } | null>(null);
+
+  const { beginInteraction, endInteraction, updateSnapshotTarget } = useInteractionPauseManager({
+    isPlaying,
+    pauseAtCurrentPosition,
+    resumeFromSnapshot,
+  });
+
+  const handleCompanionOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (nextOpen) {
+        beginInteraction("story-companion");
+      } else {
+        endInteraction("story-companion");
+      }
+      setCompanionOpen(nextOpen);
+    },
+    [beginInteraction, endInteraction]
+  );
+
+  const handleAppearanceOpenChange = useCallback(
+    (nextOpen: boolean) => {
+      if (nextOpen) {
+        beginInteraction("appearance-studio");
+      } else {
+        endInteraction("appearance-studio");
+      }
+      setAppearanceOpen(nextOpen);
+    },
+    [beginInteraction, endInteraction]
+  );
+
+  const handleNavigateToPageTarget = useCallback(
+    (target: {
+      seq: number;
+      pageNumber: number;
+      totalPages: number;
+      segmentIndex: number;
+      sentenceIndex?: number;
+      ratio?: number;
+      autoPlay?: boolean;
+    }) => {
+      if (handledPageTargetSeqRef.current === target.seq) return;
+      handledPageTargetSeqRef.current = target.seq;
+      updateSnapshotTarget(target.segmentIndex, 0);
+      goToSegment(
+        target.segmentIndex,
+        Boolean(target.autoPlay),
+        target.ratio ?? 0,
+        target.sentenceIndex
+      );
+      const resolver = pendingPageResolversRef.current.get(target.seq);
+      if (resolver) {
+        pendingPageResolversRef.current.delete(target.seq);
+        resolver({
+          ok: true,
+          pageNumber: target.pageNumber,
+          totalPages: target.totalPages,
+        });
+      }
+    },
+    [goToSegment, updateSnapshotTarget]
+  );
+
+  useEffect(() => {
+    if (companionOpen) {
+      beginInteraction("story-companion");
+    } else {
+      endInteraction("story-companion");
+    }
+  }, [companionOpen, beginInteraction, endInteraction]);
+
+  useEffect(() => {
+    if (appearanceOpen) {
+      beginInteraction("appearance-studio");
+    } else {
+      endInteraction("appearance-studio");
+    }
+  }, [appearanceOpen, beginInteraction, endInteraction]);
+
+  const voiceControl = useGlobalVoiceControl({
+    bookId,
+    bookTitle: title,
+    beginInteraction,
+    endInteraction,
+    actionContext: {
+      segments,
+      currentSegmentIndex,
+      currentPage: pageInfo.currentPage,
+      totalPages: pageInfo.totalPages,
+      isPlaying,
+      volume,
+      playbackSpeed,
+      narratorId,
+      narrators: availableNarrators,
+      readerAppearance,
+      togglePlay,
+      pauseAtCurrentPosition: () => {
+        void pauseAtCurrentPosition();
+      },
+      resumeFromSnapshot: async () => {
+        await togglePlay();
+      },
+      goToSegment,
+      goToReaderPage: (
+        pageNumber: number,
+        options?: { lineNumber?: number; autoPlay?: boolean }
+      ) =>
+        new Promise((resolve) => {
+          if (segments.length === 0) {
+            resolve({
+              ok: false,
+              pageNumber: 1,
+              totalPages: 1,
+              error: "Book pages are not loaded yet.",
+            });
+            return;
+          }
+          const clamped = Math.min(Math.max(1, pageNumber), Math.max(1, pageInfo.totalPages));
+          const seq = Date.now() + Math.random();
+          pendingPageResolversRef.current.set(seq, resolve);
+          setRequestedPage({
+            pageNumber: clamped,
+            lineNumber: options?.lineNumber,
+            autoPlay: options?.autoPlay,
+            seq,
+          });
+          window.setTimeout(() => {
+            const pending = pendingPageResolversRef.current.get(seq);
+            if (pending) {
+              pendingPageResolversRef.current.delete(seq);
+              pending({
+                ok: false,
+                pageNumber: pageInfo.currentPage,
+                totalPages: pageInfo.totalPages,
+                error: "Timed out waiting for target reader page to render.",
+              });
+            }
+          }, 1500);
+        }),
+      nextSegment,
+      previousSegment,
+      setVolume,
+      setPlaybackSpeed,
+      changeNarrator,
+      updateReaderAppearance: (patch) => setReaderAppearance(patch, userId),
+      openAppearanceStudio: () => handleAppearanceOpenChange(true),
+      openStoryCompanionWithQuestion: (q) => {
+        setPendingVoiceQuestion({ id: Date.now(), text: q });
+        handleCompanionOpenChange(true);
+      },
+      enterFullscreen: async () => {
+        if (typeof document === "undefined") {
+          return { ok: false, error: "Fullscreen is not available in this environment." };
+        }
+        if (document.fullscreenElement) {
+          return { ok: true };
+        }
+        const target = readerContainerRef.current ?? document.documentElement;
+        if (typeof target?.requestFullscreen !== "function") {
+          return { ok: false, error: "Browser fullscreen API is not supported." };
+        }
+        try {
+          await target.requestFullscreen();
+          const active = Boolean(document.fullscreenElement);
+          if (active) setIsFullscreenReading(true);
+          return active
+            ? { ok: true }
+            : {
+              ok: false,
+              error:
+                "Browser blocked automatic fullscreen without a direct click. Please click the Fullscreen icon in the top-right header.",
+            };
+        } catch (err) {
+          return {
+            ok: false,
+            error:
+              err instanceof Error
+                ? err.message
+                : "Browser blocked automatic fullscreen without a direct click.",
+          };
+        }
+      },
+      exitFullscreen: async () => {
+        if (typeof document === "undefined") return { ok: true };
+        try {
+          if (document.fullscreenElement) {
+            await document.exitFullscreen();
+          }
+          setIsFullscreenReading(false);
+          return { ok: true };
+        } catch (err) {
+          return {
+            ok: false,
+            error: err instanceof Error ? err.message : "Could not exit fullscreen.",
+          };
+        }
+      },
+      goToDashboard: () => {
+        void pauseAtCurrentPosition();
+        router.push(ROUTES.APP_HOME);
+      },
+    },
+  });
+
   useEffect(() => {
     notifyReaderInteraction();
   }, [pageInfo.currentPage, notifyReaderInteraction]);
@@ -319,17 +543,16 @@ function HydratedBookPlayer({
 
       if (isEditableTarget(e.target)) return;
 
-      if (
-        (e.key === "CapsLock" || e.code === "CapsLock") &&
-        !e.ctrlKey &&
-        !e.metaKey &&
-        !e.altKey
-      ) {
+      const isVoiceShortcut =
+        e.key === "CapsLock" ||
+        e.code === "CapsLock" ||
+        (e.altKey && (e.code === "Space" || e.key === "v" || e.key === "V"));
+
+      if (isVoiceShortcut && !e.ctrlKey && !e.metaKey) {
+        if ((e.key === "CapsLock" || e.code === "CapsLock") && e.altKey) return;
         e.preventDefault();
-        if (askNarratorOpen) {
-          handleCloseKeepPaused();
-        } else {
-          openAskNarrator();
+        if (!e.repeat) {
+          void voiceControl.startHoldToTalk();
         }
         return;
       }
@@ -360,14 +583,44 @@ function HydratedBookPlayer({
         void togglePlay();
       }
     };
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (
+        e.key === "CapsLock" ||
+        e.code === "CapsLock" ||
+        e.code === "Space" ||
+        e.key === "v" ||
+        e.key === "V"
+      ) {
+        if (voiceControl.phase === "LISTENING" || e.key === "CapsLock" || e.code === "CapsLock") {
+          voiceControl.stopHoldToTalk();
+        }
+      }
+    };
+    const handleWindowBlur = () => {
+      if (voiceControl.phase === "LISTENING") {
+        voiceControl.cancelVoiceControl();
+      }
+    };
+    const handleVisibilityChange = () => {
+      if (document.hidden && voiceControl.phase === "LISTENING") {
+        voiceControl.cancelVoiceControl();
+      }
+    };
     document.addEventListener("fullscreenchange", handleFullscreenChange);
-    window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, true);
+    window.addEventListener("keyup", handleKeyUp, true);
+    window.addEventListener("blur", handleWindowBlur);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       document.removeEventListener("fullscreenchange", handleFullscreenChange);
-      window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("keydown", handleKeyDown, true);
+      window.removeEventListener("keyup", handleKeyUp, true);
+      window.removeEventListener("blur", handleWindowBlur);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
     };
   }, [
     askNarratorOpen,
+    voiceControl,
     companionOpen,
     voiceMenuOpen,
     appearanceOpen,
@@ -543,7 +796,7 @@ function HydratedBookPlayer({
             <button
               type="button"
               aria-label="Open Story Companion"
-              onClick={() => setCompanionOpen(true)}
+              onClick={() => handleCompanionOpenChange(true)}
               className={cn(
                 "inline-flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-sm transition-colors",
                 headerPillClass
@@ -591,7 +844,7 @@ function HydratedBookPlayer({
       <main
         className={
           isFullscreenReading
-            ? "relative z-10 flex min-h-0 w-full flex-1 flex-col items-center justify-center p-2.5 sm:p-4"
+            ? "relative z-10 flex min-h-0 w-full flex-1 flex-col items-center justify-center p-1.5 sm:p-2"
             : "relative z-10 mx-auto flex min-h-0 w-full max-w-[1240px] flex-1 flex-col items-center justify-center px-2.5 pb-24 pt-1 sm:px-8 sm:pb-16"
         }
       >
@@ -746,7 +999,12 @@ function HydratedBookPlayer({
             </p>
           </div>
         ) : (
-          <div className="flex min-h-0 w-full flex-1 flex-col items-center justify-center py-1">
+          <div
+            className={cn(
+              "flex min-h-0 w-full flex-1 flex-col items-center justify-center",
+              !isFullscreenReading && "py-1"
+            )}
+          >
             <BookReaderPage
               title={title}
               author={author}
@@ -760,6 +1018,8 @@ function HydratedBookPlayer({
               typography={resolvedAppearance.typography}
               hiddenSegmentIndices={hiddenSegmentIndices}
               onPageInfoChange={handlePageInfoChange}
+              requestedPage={requestedPage}
+              onNavigateToPageTarget={handleNavigateToPageTarget}
               onSelectSegment={(idx, sentenceIdx, ratio) => {
                 notifyReaderInteraction();
                 goToSegment(idx, true, ratio ?? 0, sentenceIdx);
@@ -820,7 +1080,7 @@ function HydratedBookPlayer({
             type="button"
             aria-label="Appearance Studio"
             title="Reader & Living Narrator Settings"
-            onClick={() => setAppearanceOpen(true)}
+            onClick={() => handleAppearanceOpenChange(true)}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#2d2136]/85 text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#3c2d48]"
           >
             <Settings className="h-4 w-4" />
@@ -940,7 +1200,7 @@ function HydratedBookPlayer({
 
       <AppearanceStudioDialog
         open={appearanceOpen}
-        onOpenChange={setAppearanceOpen}
+        onOpenChange={handleAppearanceOpenChange}
       />
 
       <TranslateBookDialog
@@ -967,12 +1227,26 @@ function HydratedBookPlayer({
 
       <StoryCompanionDrawer
         open={companionOpen}
-        onOpenChange={setCompanionOpen}
+        onOpenChange={handleCompanionOpenChange}
         bookId={bookId}
         bookTitle={title}
         bookAuthor={author}
         segments={segments}
         currentSegmentIndex={currentSegmentIndex}
+        pendingVoiceQuestion={pendingVoiceQuestion}
+      />
+
+      <GlobalVoiceControlOverlay
+        phase={voiceControl.phase}
+        statusMessage={voiceControl.statusMessage}
+        transcript={voiceControl.transcript}
+        showOnboardingHint={voiceControl.showOnboardingHint}
+        canUndo={voiceControl.canUndo}
+        onStartListening={() => void voiceControl.startHoldToTalk()}
+        onStopAndSend={voiceControl.stopHoldToTalk}
+        onRetry={voiceControl.retryLastTranscript}
+        onCancel={voiceControl.cancelVoiceControl}
+        onUndo={voiceControl.undoLastSettingChange}
       />
 
       <AskYourNarratorPanel
@@ -1074,9 +1348,9 @@ function BookPlayerLoader({ bookId }: BookPlayerViewProps) {
         if (progress && !alreadyHasSegments) {
           const restoredIdx = progress.textSegmentId
             ? Math.max(
-                0,
-                mappedSegments.findIndex((s) => s.id === progress.textSegmentId)
-              )
+              0,
+              mappedSegments.findIndex((s) => s.id === progress.textSegmentId)
+            )
             : 0;
           saveReadingPosition({
             bookId: book.id,

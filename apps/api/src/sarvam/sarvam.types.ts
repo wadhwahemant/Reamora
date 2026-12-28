@@ -9,8 +9,26 @@ export interface SarvamChatMessage {
   content: string;
 }
 
+export interface SarvamToolCall {
+  id?: string;
+  type?: 'function';
+  function: {
+    name: string;
+    arguments: string;
+  };
+}
+
 export interface SarvamLlmCompletionInput {
   messages: SarvamChatMessage[];
+  tools?: Array<{
+    type: 'function';
+    function: {
+      name: string;
+      description: string;
+      parameters: Record<string, unknown>;
+    };
+  }>;
+  toolChoice?: 'auto' | 'none' | { type: 'function'; function: { name: string } };
   temperature?: number;
   maxTokens?: number;
   reasoningEffort?: 'none' | 'low' | 'medium' | 'high';
@@ -21,6 +39,7 @@ export interface SarvamLlmCompletionInput {
 
 export interface SarvamLlmCompletionResult {
   content: string;
+  toolCalls?: SarvamToolCall[];
   model: string;
   promptTokens: number | null;
   completionTokens: number | null;

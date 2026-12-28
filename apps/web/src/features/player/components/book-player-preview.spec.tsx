@@ -333,8 +333,8 @@ describe("BookPlayerView in Development Preview Mode", () => {
     expect(screen.queryByText("Clarify Aloud")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Open Interactive Voice Mode" })).not.toBeInTheDocument();
 
-    // CapsLock opens Ask Your Narrator
-    fireEvent.keyDown(window, { key: "CapsLock", code: "CapsLock" });
+    // Alt+A opens Ask Your Narrator
+    fireEvent.keyDown(window, { key: "a", code: "KeyA", altKey: true });
     expect(
       await screen.findByRole("dialog", { name: "Ask Your Narrator" })
     ).toBeInTheDocument();

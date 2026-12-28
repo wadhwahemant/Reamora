@@ -109,11 +109,26 @@ export function useStoryCompanion({
 
   const stopVoicePlayback = useCallback(() => {
     if (voiceAudioRef.current) {
+      voiceAudioRef.current.onended = null;
+      voiceAudioRef.current.onerror = null;
       voiceAudioRef.current.pause();
+      voiceAudioRef.current.currentTime = 0;
       voiceAudioRef.current = null;
     }
     setPlayingMessageId(null);
   }, []);
+
+  useEffect(() => {
+    return () => {
+      if (voiceAudioRef.current) {
+        voiceAudioRef.current.onended = null;
+        voiceAudioRef.current.onerror = null;
+        voiceAudioRef.current.pause();
+        voiceAudioRef.current.currentTime = 0;
+        voiceAudioRef.current = null;
+      }
+    };
+  }, [bookId]);
 
   const playAudioUrl = useCallback(
     async (messageId: string, audioUrl: string) => {
@@ -200,6 +215,7 @@ export function useStoryCompanion({
       const question = rawQuestion.trim();
       if (!question || isStreaming) return;
 
+      stopVoicePlayback();
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -248,7 +264,7 @@ export function useStoryCompanion({
           conversationId: convId,
           content: question,
           inputType: "TEXT",
-          responseMode: companionVoiceEnabled ? "VOICE" : "TEXT",
+          responseMode: "TEXT",
           contextScope: effectiveScope,
           helpAction: helpOptions?.helpAction,
           targetText: helpOptions?.targetText,
@@ -275,10 +291,6 @@ export function useStoryCompanion({
         const updatedThread = [...baseMessages, assistantMsg];
         setCompanionMessages(bookId, updatedThread);
         setStreamingContent("");
-
-        if (companionVoiceEnabled && assistantMsg.audioUrl) {
-          void playAudioUrl(assistantMsg.id, assistantMsg.audioUrl);
-        }
       } catch (err) {
         if (err instanceof DOMException && err.name === "AbortError") {
           return;
@@ -313,6 +325,7 @@ export function useStoryCompanion({
       companionVoiceProfile.dbId,
       setCompanionMessages,
       setCompanionConversationId,
+      stopVoicePlayback,
       playAudioUrl,
     ]
   );
@@ -411,6 +424,7 @@ export function useStoryCompanion({
       contextScope,
       setCompanionSpoilerProtection,
       setCompanionConversationId,
+      stopVoicePlayback,
     ]
   );
 
@@ -497,6 +511,7 @@ export function useStoryCompanion({
     sendQuestion,
     triggerReaderHelp,
     speakMessage,
+    stopVoicePlayback,
     retryLast,
     selectContextScope: (scope: CompanionContextScope) => void selectContextScope(scope),
     askWithFullBookUnlocked: () => void askWithFullBookUnlocked(),

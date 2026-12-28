@@ -15,6 +15,9 @@ import {
 import { ResponseMessage } from '../common/decorators/response-message.decorator.js';
 import { VoiceService } from './voice.service.js';
 import {
+  type InterpretCommandBodyInput,
+  interpretCommandBodySchema,
+  type InterpretCommandResponse,
   MAX_AUDIO_UPLOAD_BYTES,
   type SpeechTranscribeResponse,
   type TranscribeBodyInput,
@@ -61,5 +64,15 @@ export class SpeechController {
       mode: result.mode,
       request_id: result.requestId,
     };
+  }
+
+  @Post('interpret-command')
+  @HttpCode(HttpStatus.OK)
+  @ResponseMessage('Voice command interpreted successfully')
+  async interpretCommand(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body({ schema: interpretCommandBodySchema }) body: InterpretCommandBodyInput,
+  ): Promise<InterpretCommandResponse> {
+    return this.voiceService.interpretPlayerCommand(user.id, body);
   }
 }

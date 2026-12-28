@@ -21,6 +21,23 @@ import {
   findPreviousEligibleSegmentIndex,
 } from "../utils/content-filtering";
 import { prepareTextForNarration } from "../utils/narration-cleanup";
+import {
+  markAudioPlaying,
+  markPlayInvoked,
+  markResumeRequested,
+  markTargetAudioReady,
+} from "../lib/narration-latency";
+
+function urlsMatch(a?: string | null, b?: string | null): boolean {
+  if (!a || !b) return false;
+  if (a === b) return true;
+  if (typeof window === "undefined") return false;
+  try {
+    return new URL(a, window.location.href).href === new URL(b, window.location.href).href;
+  } catch {
+    return false;
+  }
+}
 
 interface UseBookNarrationOptions {
   bookId: string;
@@ -88,6 +105,7 @@ export function useBookNarration({
   skippedSegmentIndices,
 }: UseBookNarrationOptions) {
   const audioCacheRef = useRef<Map<string, string>>(new Map());
+  const loadedSegmentIdentityRef = useRef<{ segmentId: string; narratorDbId: string } | null>(null);
   const [availableNarrators, setAvailableNarrators] = useState<NarratorProfile[]>(NARRATORS_MOCK);
 
   useEffect(() => {
@@ -560,7 +578,7 @@ export function useBookNarration({
       const sameLoadedSource = Boolean(
         audioRef.current &&
           audioUrl &&
-          audioRef.current.src === audioUrl &&
+          urlsMatch(audioRef.current.src, audioUrl) &&
           Number.isFinite(audioRef.current.duration) &&
           audioRef.current.duration > 0
       );
@@ -685,8 +703,9 @@ export function useBookNarration({
       }
 
       const audio = audioRef.current;
+      markTargetAudioReady();
       const alreadyLoaded = Boolean(
-        audio.src === audioUrl &&
+        urlsMatch(audio.src, audioUrl) &&
           Number.isFinite(audio.duration) &&
           audio.duration > 0
       );
@@ -702,14 +721,18 @@ export function useBookNarration({
       } else {
         audio.pause();
         audio.src = audioUrl;
-        audio.load();
       }
+      loadedSegmentIdentityRef.current = {
+        segmentId: segment.id,
+        narratorDbId: targetNarrator.dbId,
+      };
       audio.playbackRate = playbackSpeed;
       audio.volume = isMuted ? 0 : volume;
 
       if (autoPlay) {
         try {
           setIsPlaying(true);
+          markPlayInvoked();
           await audio.play();
           if (controller.signal.aborted || requestId !== requestIdRef.current) return;
           // Give predictive lookahead a brief head start so upcoming emotion analysis runs
@@ -757,11 +780,21 @@ export function useBookNarration({
 
     const cacheKey = buildAudioCacheKey(activeSegment.id, currentNarrator, playbackSpeed);
     const cachedUrl = audioCacheRef.current.get(cacheKey);
+    const sameSegmentLoaded = Boolean(
+      audio &&
+        loadedSegmentIdentityRef.current?.segmentId === activeSegment.id &&
+        loadedSegmentIdentityRef.current?.narratorDbId === currentNarrator.dbId &&
+        Boolean(audio.src)
+    );
 
-    if (audio && cachedUrl && audio.src === cachedUrl) {
+    if (audio && ((cachedUrl && urlsMatch(audio.src, cachedUrl)) || sameSegmentLoaded)) {
       try {
+        markResumeRequested("toggle-play");
+        markTargetAudioReady();
         audio.playbackRate = playbackSpeed;
         audio.volume = isMuted ? 0 : volume;
+        setIsPlaying(true);
+        markPlayInvoked();
         await audio.play();
       } catch (err) {
         setIsPlaying(false);
@@ -839,22 +872,36 @@ export function useBookNarration({
   const resumeFromSnapshot = useCallback(
     async (snapshot: PlaybackSnapshot) => {
       if (segments.length === 0) return;
+      markResumeRequested("interaction-resume");
       const safeIndex = Math.min(Math.max(0, snapshot.segmentIndex), segments.length - 1);
       const targetSeg = segments[safeIndex];
       const targetNarrator = getNarratorProfileById(snapshot.narratorId || currentNarrator.id);
       const audio = audioRef.current;
       const cacheKey = buildAudioCacheKey(targetSeg.id, targetNarrator, playbackSpeed);
       const cachedUrl = audioCacheRef.current.get(cacheKey);
+      const sameSegmentLoaded = Boolean(
+        audio &&
+          loadedSegmentIdentityRef.current?.segmentId === targetSeg.id &&
+          loadedSegmentIdentityRef.current?.narratorDbId === targetNarrator.dbId &&
+          Boolean(audio.src)
+      );
 
       pendingRestoreOffsetRef.current = snapshot.offsetSeconds;
-      if (audio && cachedUrl && audio.src === cachedUrl && safeIndex === currentSegmentIndex) {
+      if (
+        audio &&
+        safeIndex === currentSegmentIndex &&
+        ((cachedUrl && urlsMatch(audio.src, cachedUrl)) || sameSegmentLoaded)
+      ) {
         try {
+          markTargetAudioReady();
           if (Number.isFinite(snapshot.offsetSeconds) && snapshot.offsetSeconds >= 0) {
             audio.currentTime = snapshot.offsetSeconds;
             setCurrentTime(snapshot.offsetSeconds);
           }
           audio.playbackRate = playbackSpeed;
           audio.volume = isMuted ? 0 : volume;
+          setIsPlaying(true);
+          markPlayInvoked();
           await audio.play();
           pendingRestoreOffsetRef.current = null;
           return;
@@ -918,7 +965,7 @@ export function useBookNarration({
       if (
         index === currentSegmentIndex &&
         audio &&
-        (audio.src === cachedUrl || (Boolean(audio.src) && Number.isFinite(audio.duration) && audio.duration > 0)) &&
+        (urlsMatch(audio.src, cachedUrl) || (Boolean(audio.src) && Number.isFinite(audio.duration) && audio.duration > 0)) &&
         Number.isFinite(audio.duration) &&
         audio.duration > 0
       ) {
@@ -950,10 +997,8 @@ export function useBookNarration({
       } else {
         requestIdRef.current += 1;
         abortRef.current?.abort();
-        if (audioRef.current) {
+        if (audioRef.current && !audioRef.current.paused) {
           audioRef.current.pause();
-          audioRef.current.removeAttribute("src");
-          audioRef.current.load();
         }
         setIsPlaying(false);
         setIsGenerating(false);
@@ -962,6 +1007,8 @@ export function useBookNarration({
         setDuration(0);
         setErrorMessage(null);
         persistPosition(index, 0, currentNarrator.id, playbackSpeed, true);
+        prefetchSegmentAt(index, currentNarrator);
+        prefetchSegmentAt(index + 1, currentNarrator);
       }
     },
     [
@@ -1339,7 +1386,12 @@ export function useBookNarration({
     seekTo,
     seekToBookProgress,
     retryCurrentSegment,
-    handlePlayStateChange: (playing: boolean) => setIsPlaying(playing),
+    handlePlayStateChange: (playing: boolean) => {
+      if (playing) {
+        markAudioPlaying();
+      }
+      setIsPlaying(playing);
+    },
     handleTimeUpdate: () => {
       if (audioRef.current) {
         const t = audioRef.current.currentTime;
