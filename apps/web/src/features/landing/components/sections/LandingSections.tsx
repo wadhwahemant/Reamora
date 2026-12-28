@@ -23,6 +23,7 @@ import { services } from "@/services";
 import type { CatalogueBookItem } from "@/services/rest/catalogue.rest";
 import { useAuthStore } from "@/stores";
 import { TUNNEL_BOOKS } from "../../data/tunnel-books";
+import { LandingAuthPortal } from "../LandingAuthPortal";
 import { LandingFooter } from "../LandingFooter";
 import { StoryWorldScene } from "../scenes/StoryWorldScene";
 
@@ -339,7 +340,7 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
                   <div>
                     <Link
                       href={readHref}
-                      className="relative block aspect-[2/3] overflow-hidden rounded-[6px] bg-[#191920] shadow-[3px_4px_0px_#dfd4bc]"
+                      className="relative block aspect-[2/3] overflow-hidden rounded-[6px] bg-[var(--landing-surface)] shadow-[3px_4px_0px_var(--landing-border)]"
                     >
                       <div
                         aria-hidden="true"
@@ -479,12 +480,12 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
         </div>
       </section>
 
-      {/* SECTION 08 — FINAL CALL TO ACTION */}
+      {/* SECTION 08 — EDITORIAL READER PORTAL */}
       <section
-        id="cta"
-        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg)] px-4 py-16 text-center text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 sm:py-24 lg:py-32"
+        id="enter-reamora"
+        className="reamora-landing-section border-t border-[var(--landing-border)] bg-[var(--landing-bg)] px-4 py-16 text-center text-[var(--landing-fg)] transition-colors duration-200 sm:px-8 sm:py-24 lg:py-28"
       >
-        <div className="mx-auto max-w-2xl space-y-5 sm:space-y-6">
+        <div className="mx-auto max-w-2xl space-y-4 sm:space-y-5">
           <p className="text-xs font-semibold uppercase tracking-[0.26em] text-[var(--landing-accent)]">
             Reamora
           </p>
@@ -492,26 +493,9 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
             THERE&apos;S ALWAYS ANOTHER STORY.
           </h2>
           <p className="mx-auto max-w-md text-base text-[var(--landing-fg-muted)]">
-            Open a book. Discover a world. Let Reamora take you further.
+            Open a book. Step into your reading room. Let Reamora take you further.
           </p>
-          <div className="flex flex-wrap items-center justify-center gap-3.5 pt-2">
-            <Link
-              href={startReadingHref}
-              className="inline-flex items-center gap-2 rounded-full bg-[var(--landing-fg)] px-8 py-3.5 text-xs font-semibold uppercase tracking-[0.14em] text-[var(--landing-bg)] transition-all hover:-translate-y-0.5 hover:opacity-90"
-              style={{ boxShadow: "var(--landing-card-shadow)" }}
-            >
-              <span>
-                {hasCheckedSession && isAuthenticated ? "Open Your Library" : "Start Reading"}
-              </span>
-              <ArrowRight className="h-4 w-4" />
-            </Link>
-            <Link
-              href={ROUTES.EXPLORE}
-              className="inline-flex items-center gap-2 rounded-full border border-[var(--landing-border)] bg-[var(--landing-surface)] px-7 py-3.5 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--landing-fg)] transition-colors hover:border-[var(--landing-accent)] hover:text-[var(--landing-accent)]"
-            >
-              <span>Explore the Library</span>
-            </Link>
-          </div>
+          <LandingAuthPortal />
         </div>
       </section>
 

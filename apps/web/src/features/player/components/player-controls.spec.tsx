@@ -328,4 +328,79 @@ describe("BookPlayerBar & Audio Controls", () => {
     });
     expect(mockAudio.src).toBe("https://storage.local/seg2-retried.mp3");
   });
+
+  it("restores cached emotion metadata, non-zero duration, and playing state when replaying paused emotional segments", async () => {
+    vi.spyOn(services.settings, "updatePreferences").mockResolvedValue({} as never);
+    const generateSpy = vi
+      .spyOn(services.library, "generateSegmentNarration")
+      .mockResolvedValueOnce({
+        audioUrl: "https://storage.local/seg1-anger-ev3.mp3",
+        emotion: { emotion: "anger", intensity: 0.85, delivery: "emphatic" },
+      } as never)
+      .mockResolvedValueOnce({
+        audioUrl: "https://storage.local/seg2-excited-ev3.mp3",
+        emotion: { emotion: "excitement", intensity: 0.75, delivery: "energetic" },
+      } as never);
+
+    const mockAudio = createMockAudioElement(12);
+    const { result } = renderHook(() =>
+      useBookNarration({
+        bookId: BOOK_ID,
+        segments: SEGMENTS,
+        audioRef: { current: mockAudio },
+      })
+    );
+
+    // 1. Play segment 0 (anger) and simulate metadata loaded
+    await act(async () => {
+      result.current.goToSegment(0, true);
+    });
+    await waitFor(() => {
+      expect(result.current.activeEmotion?.emotion).toBe("anger");
+    });
+    act(() => {
+      result.current.handleLoadedMetadata();
+    });
+    expect(result.current.duration).toBe(12);
+
+    // 2. Play segment 1 (excitement) and simulate metadata loaded
+    await act(async () => {
+      result.current.goToSegment(1, true);
+    });
+    await waitFor(() => {
+      expect(result.current.activeEmotion?.emotion).toBe("excitement");
+    });
+    act(() => {
+      result.current.handleLoadedMetadata();
+    });
+
+    // 3. Pause, then replay cached segment 0 -> must restore anger, duration 12, isPlaying true without regenerating
+    act(() => {
+      mockAudio.pause();
+      result.current.handlePlayStateChange(false);
+    });
+    await act(async () => {
+      result.current.goToSegment(0, true);
+    });
+
+    expect(generateSpy).toHaveBeenCalledTimes(2);
+    expect(result.current.activeEmotion?.emotion).toBe("anger");
+    expect(result.current.duration).toBe(12);
+    expect(result.current.isPlaying).toBe(true);
+    expect(mockAudio.src).toBe("https://storage.local/seg1-anger-ev3.mp3");
+
+    // 4. Re-clicking segment 0 while paused/loaded with same src must not call audio.load() again
+    const loadCallsBefore = (mockAudio.load as ReturnType<typeof vi.fn>).mock.calls.length;
+    act(() => {
+      mockAudio.pause();
+      result.current.handlePlayStateChange(false);
+    });
+    await act(async () => {
+      result.current.goToSegment(0, true);
+    });
+    expect((mockAudio.load as ReturnType<typeof vi.fn>).mock.calls.length).toBe(loadCallsBefore);
+    expect(result.current.duration).toBe(12);
+    expect(result.current.isPlaying).toBe(true);
+    expect(result.current.activeEmotion?.emotion).toBe("anger");
+  });
 });

@@ -134,13 +134,17 @@ export function LandingFooter() {
           </p>
 
           <div className="pt-1">
-            <Link
-              href={ROUTES.EXPLORE}
+            <a
+              href="#enter-reamora"
+              onClick={(e) => {
+                e.preventDefault();
+                scrollToLandingSection("enter-reamora", Boolean(prefersReducedMotion));
+              }}
               className="group inline-flex items-center gap-2 rounded-full border border-[var(--landing-border)] bg-[var(--landing-footer-surface)] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--landing-fg)] transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--landing-accent)]"
             >
-              <span>Explore Your Next Story</span>
+              <span>Enter Your Reading Room</span>
               <ArrowRight className="h-3.5 w-3.5 text-[var(--landing-accent)] transition-transform duration-200 group-hover:translate-x-0.5" />
-            </Link>
+            </a>
           </div>
         </div>
 

@@ -5,27 +5,37 @@ import { services } from "@/services";
 import { useLibraryStore, useSettingsStore } from "@/stores";
 import { StoryCompanionDrawer } from "./StoryCompanionDrawer";
 
-describe("StoryCompanionDrawer context scope & spoiler unlocking", () => {
-  const bookId = "22222222-2222-4222-8222-222222222222";
-  const conversationId = "55555555-5555-4555-8555-555555555555";
+describe("StoryCompanionDrawer layout, spoiler protection & scrolling", () => {
+  const bookId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+  const conversationId = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
+
   const segments: BookNarrationSegment[] = [
     {
-      id: "33333333-3333-4333-8333-333333333331",
+      id: "11111111-1111-4111-8111-111111111111",
       index: 0,
-      sectionIndex: 1,
+      sectionIndex: 0,
       sectionTitle: "Chapter 1",
-      pageNumber: 1,
       type: "paragraph",
       text: "Opening clarity paragraph.",
+      pageNumber: 1,
     },
     {
-      id: "33333333-3333-4333-8333-333333333332",
+      id: "22222222-2222-4222-8222-222222222222",
       index: 1,
-      sectionIndex: 2,
-      sectionTitle: "Chapter 2",
-      pageNumber: 2,
+      sectionIndex: 0,
+      sectionTitle: "Chapter 1",
       type: "paragraph",
-      text: "Future plot revelation.",
+      text: "Second paragraph.",
+      pageNumber: 1,
+    },
+    {
+      id: "33333333-3333-4333-8333-333333333333",
+      index: 2,
+      sectionIndex: 1,
+      sectionTitle: "Chapter 2",
+      type: "paragraph",
+      text: "Future twist paragraph.",
+      pageNumber: 2,
     },
   ];
 
@@ -38,7 +48,26 @@ describe("StoryCompanionDrawer context scope & spoiler unlocking", () => {
     vi.spyOn(services.companion, "listConversations").mockResolvedValue([]);
   });
 
-  it("lets the reader choose Read So Far or unlock Full Book context cleanly", async () => {
+  it("renders scrollable message list, unlocks spoilers, and allows dismissing the spoiler card", async () => {
+    const streamSpy = vi.spyOn(services.companion, "streamMessage").mockResolvedValue({
+      userMessage: {
+        id: "u-msg-1",
+        conversationId,
+        role: "USER",
+        content: "Summarize what I've read so far",
+        inputType: "TEXT",
+        createdAt: new Date().toISOString(),
+      },
+      assistantMessage: {
+        id: "a-msg-1",
+        conversationId,
+        role: "ASSISTANT",
+        content: "Here is your grounded summary.",
+        inputType: "TEXT",
+        audioUrl: null,
+        createdAt: new Date().toISOString(),
+      },
+    });
     const updateSpoilerSpy = vi
       .spyOn(services.companion, "updateSpoilerPermission")
       .mockResolvedValue({
@@ -52,28 +81,6 @@ describe("StoryCompanionDrawer context scope & spoiler unlocking", () => {
         updatedAt: new Date().toISOString(),
       });
 
-    const streamSpy = vi
-      .spyOn(services.companion, "streamMessage")
-      .mockResolvedValue({
-        userMessage: {
-          id: "u-msg-1",
-          conversationId,
-          role: "USER",
-          content: "Summarize what I've read so far",
-          inputType: "TEXT",
-          createdAt: new Date().toISOString(),
-        },
-        assistantMessage: {
-          id: "a-msg-1",
-          conversationId,
-          role: "ASSISTANT",
-          content: "Here is a clear summary of Chapter 1 so far.",
-          inputType: "TEXT",
-          audioUrl: null,
-          createdAt: new Date().toISOString(),
-        },
-      });
-
     render(
       <StoryCompanionDrawer
         open={true}
@@ -86,112 +93,29 @@ describe("StoryCompanionDrawer context scope & spoiler unlocking", () => {
       />
     );
 
-    expect(screen.getByRole("button", { name: "Smart" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "This Passage" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Read So Far" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Full Book" })).toBeInTheDocument();
+    const scrollRegion = screen.getByTestId("companion-messages-scroll");
+    expect(scrollRegion).toHaveClass("min-h-0", "flex-1", "overflow-y-auto");
 
-    fireEvent.click(screen.getByRole("button", { name: "Read So Far" }));
+    // Scope/help filter pills should not be rendered
+    expect(screen.queryByRole("button", { name: "Smart" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Define Word" })).not.toBeInTheDocument();
+
     fireEvent.click(screen.getByRole("button", { name: "Summarize what I've read so far" }));
 
     await waitFor(() => {
-      expect(streamSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          conversationId,
-          contextScope: "READ_SUMMARY",
-        })
-      );
+      expect(streamSpy).toHaveBeenCalled();
     });
+    expect(screen.getByText("Here is your grounded summary.")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: "Full Book" }));
+    fireEvent.click(screen.getByRole("switch", { name: "Toggle spoiler protection" }));
 
     await waitFor(() => {
       expect(updateSpoilerSpy).toHaveBeenCalledWith(conversationId, true);
     });
     expect(screen.getByText(/Spoiler Protection: OFF/i)).toBeInTheDocument();
-  });
 
-  it("triggers Define Word, Explain Paragraph, and Summarize Chapter Reader Help actions", async () => {
-    let helpSeq = 0;
-    const streamSpy = vi
-      .spyOn(services.companion, "streamMessage")
-      .mockImplementation(async (params) => {
-        helpSeq += 1;
-        return {
-          userMessage: {
-            id: `u-msg-help-${helpSeq}`,
-            conversationId,
-            role: "USER",
-            content: params.content,
-            inputType: "TEXT",
-            createdAt: new Date().toISOString(),
-          },
-          assistantMessage: {
-            id: `a-msg-help-${helpSeq}`,
-            conversationId,
-            role: "ASSISTANT",
-            content: `Reader Help response ${helpSeq} grounded in Chapter 1.`,
-            inputType: "TEXT",
-            audioUrl: null,
-            createdAt: new Date().toISOString(),
-          },
-        };
-      });
-
-    render(
-      <StoryCompanionDrawer
-        open={true}
-        onOpenChange={vi.fn()}
-        bookId={bookId}
-        bookTitle="Field Notes"
-        bookAuthor="Test Author"
-        segments={segments}
-        currentSegmentIndex={0}
-      />
-    );
-
-    // 1. Define Word
-    fireEvent.click(screen.getByRole("button", { name: "Define Word" }));
-    const wordInput = screen.getByLabelText("Word or phrase to define");
-    fireEvent.change(wordInput, { target: { value: "clarity" } });
-    fireEvent.click(screen.getByRole("button", { name: "Define" }));
-
-    await waitFor(() => {
-      expect(streamSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          conversationId,
-          contextScope: "CURRENT_PASSAGE",
-          helpAction: "DEFINE_WORD",
-          targetText: "clarity",
-        })
-      );
-    });
-
-    // 2. Explain Paragraph
-    fireEvent.click(screen.getByRole("button", { name: "Explain Paragraph" }));
-
-    await waitFor(() => {
-      expect(streamSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          conversationId,
-          contextScope: "CURRENT_PASSAGE",
-          helpAction: "EXPLAIN_PARAGRAPH",
-          targetText: "Opening clarity paragraph.",
-        })
-      );
-    });
-
-    // 3. Summarize Chapter
-    fireEvent.click(screen.getByRole("button", { name: "Summarize Chapter" }));
-
-    await waitFor(() => {
-      expect(streamSpy).toHaveBeenCalledWith(
-        expect.objectContaining({
-          conversationId,
-          contextScope: "READ_SUMMARY",
-          helpAction: "SUMMARIZE_CHAPTER",
-        })
-      );
-    });
+    // Dismiss the Spoiler Protection card via X button
+    fireEvent.click(screen.getByRole("button", { name: "Dismiss spoiler protection" }));
+    expect(screen.queryByText(/Spoiler Protection:/i)).not.toBeInTheDocument();
   });
 });

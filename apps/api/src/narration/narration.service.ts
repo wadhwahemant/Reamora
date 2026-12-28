@@ -136,9 +136,9 @@ export class NarrationService {
     const effectiveText = translationText ?? textSegment.text;
     const baseSpeed = input.speed ?? (userPrefs ? Number(userPrefs.narrationSpeed) : 1.0);
     const speedKey = baseSpeed.toFixed(2);
-    const deliverySignature = `${targetLanguage}:${speedKey}:${EMOTION_ANALYSIS_VERSION}`;
+    const deliverySignature = `${targetLanguage}:${speedKey}:${EMOTION_ANALYSIS_VERSION}:expressive-v3`;
 
-    const urlCacheKey = `narration:url:v2:${userId}:${textSegment.id}:${narrator.id}:${model}:${targetLanguage}:${speedKey}:${EMOTION_ANALYSIS_VERSION}`;
+    const urlCacheKey = `narration:url:v3:${userId}:${textSegment.id}:${narrator.id}:${model}:${targetLanguage}:${speedKey}:${EMOTION_ANALYSIS_VERSION}`;
     const fastCached = await this.cache?.getJson<NarrationSegmentResult>(urlCacheKey);
     if (fastCached) {
       return {
@@ -147,9 +147,17 @@ export class NarrationService {
       };
     }
 
-    const sigKey = `narration:sig:v2:${textSegment.id}:${narrator.id}:${model}`;
-    const cachedSig = await this.cache?.getJson<{ signature: string }>(sigKey);
-    const signatureCompatible = !cachedSig || cachedSig.signature === deliverySignature;
+    const sigKey = `narration:sig:v3:${textSegment.id}:${narrator.id}:${model}`;
+    const cachedSig = await this.cache?.getJson<{
+      signature: string;
+      emotion?: NarrationSegmentResult['emotion'];
+      deliveryParams?: {
+        pace: number;
+        pitch: number;
+        loudness: number;
+        temperature: number;
+      };
+    }>(sigKey);
 
     const cached = await this.prisma.audioSegment.findUnique({
       where: {
@@ -160,6 +168,17 @@ export class NarrationService {
         },
       },
     });
+
+    const isV3StorageKey = Boolean(cached?.audioStorageKey?.includes('-ev3.'));
+    const hasMatchingCachedSig = Boolean(
+      cachedSig &&
+        cachedSig.signature === deliverySignature &&
+        cachedSig.emotion?.source !== 'fallback' &&
+        cachedSig.deliveryParams !== undefined,
+    );
+    const signatureCompatible = cachedSig
+      ? hasMatchingCachedSig
+      : !this.cache || isV3StorageKey;
 
     if (
       cached &&
@@ -175,10 +194,19 @@ export class NarrationService {
         audioUrl: signed.downloadUrl,
         expiresAt: signed.expiresAt,
         cached: true,
+        ...(cachedSig?.emotion ? { emotion: cachedSig.emotion } : {}),
       });
       await Promise.all([
         this.cache?.setJson(urlCacheKey, hitResult, 720),
-        this.cache?.setJson(sigKey, { signature: deliverySignature }, 86_400),
+        this.cache?.setJson(
+          sigKey,
+          {
+            signature: deliverySignature,
+            ...(cachedSig?.emotion ? { emotion: cachedSig.emotion } : {}),
+            ...(cachedSig?.deliveryParams ? { deliveryParams: cachedSig.deliveryParams } : {}),
+          },
+          86_400,
+        ),
       ]);
       return hitResult;
     }
@@ -237,7 +265,7 @@ export class NarrationService {
       const uploaded = await this.storage.uploadAudioFile({
         userId: book.userId,
         bookId: book.id,
-        audioId: activeRow.id,
+        audioId: `${activeRow.id}-ev3`,
         body: tts.audioBuffer,
         contentType: tts.contentType,
         extension: 'mp3',
@@ -258,22 +286,33 @@ export class NarrationService {
         key: uploaded.storageKey,
       });
 
+      const emotionMeta = {
+        emotion: emotionResult.analysis.emotion,
+        intensity: emotionResult.analysis.intensity,
+        delivery: emotionResult.analysis.delivery,
+        isDialogue: emotionResult.analysis.is_dialogue,
+        speaker: emotionResult.analysis.speaker,
+        source: emotionResult.source,
+      };
       const createdResult = this.toResponse(completed, {
         audioUrl: signed.downloadUrl,
         expiresAt: signed.expiresAt,
         cached: false,
-        emotion: {
-          emotion: emotionResult.analysis.emotion,
-          intensity: emotionResult.analysis.intensity,
-          delivery: emotionResult.analysis.delivery,
-          isDialogue: emotionResult.analysis.is_dialogue,
-          speaker: emotionResult.analysis.speaker,
-          source: emotionResult.source,
-        },
+        emotion: emotionMeta,
       });
+      const deliveryParams = {
+        pace: delivery.pace,
+        pitch: delivery.pitch,
+        loudness: delivery.loudness,
+        temperature: delivery.temperature,
+      };
       await Promise.all([
         this.cache?.setJson(urlCacheKey, createdResult, 720),
-        this.cache?.setJson(sigKey, { signature: deliverySignature }, 86_400),
+        this.cache?.setJson(
+          sigKey,
+          { signature: deliverySignature, emotion: emotionMeta, deliveryParams },
+          86_400,
+        ),
       ]);
       return createdResult;
     } catch (error) {

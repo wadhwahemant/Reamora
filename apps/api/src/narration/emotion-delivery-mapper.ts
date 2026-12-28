@@ -34,73 +34,73 @@ const EMOTION_PROFILES: Record<NarrationEmotion, EmotionProfile> = {
     temperature: 0.55,
   },
   happy: {
-    paceDelta: 0.05,
-    pitchDelta: 0.05,
-    loudnessDelta: 0.05,
-    temperature: 0.72,
+    paceDelta: 0.07,
+    pitchDelta: 0.12,
+    loudnessDelta: 0.14,
+    temperature: 0.78,
   },
   excitement: {
-    paceDelta: 0.09,
-    pitchDelta: 0.07,
-    loudnessDelta: 0.1,
-    temperature: 0.82,
+    paceDelta: 0.12,
+    pitchDelta: 0.16,
+    loudnessDelta: 0.24,
+    temperature: 0.88,
   },
   sadness: {
-    paceDelta: -0.1,
-    pitchDelta: -0.06,
-    loudnessDelta: -0.1,
-    temperature: 0.45,
+    paceDelta: -0.14,
+    pitchDelta: -0.18,
+    loudnessDelta: -0.22,
+    temperature: 0.65,
   },
   anger: {
-    paceDelta: 0.03,
-    pitchDelta: -0.03,
-    loudnessDelta: 0.12,
-    temperature: 0.75,
+    paceDelta: 0.06,
+    pitchDelta: 0.12,
+    loudnessDelta: 0.3,
+    temperature: 0.86,
   },
   fear: {
-    paceDelta: -0.04,
-    pitchDelta: 0.04,
-    loudnessDelta: -0.06,
-    temperature: 0.62,
+    paceDelta: -0.08,
+    pitchDelta: 0.1,
+    loudnessDelta: -0.16,
+    temperature: 0.72,
   },
   suspense: {
-    paceDelta: -0.11,
-    pitchDelta: -0.05,
-    loudnessDelta: -0.05,
+    paceDelta: -0.15,
+    pitchDelta: -0.14,
+    loudnessDelta: -0.18,
     temperature: 0.42,
   },
   surprise: {
-    paceDelta: 0.06,
-    pitchDelta: 0.08,
-    loudnessDelta: 0.08,
-    temperature: 0.8,
+    paceDelta: 0.09,
+    pitchDelta: 0.18,
+    loudnessDelta: 0.2,
+    temperature: 0.86,
   },
   romance: {
-    paceDelta: -0.06,
-    pitchDelta: 0.02,
-    loudnessDelta: -0.07,
-    temperature: 0.68,
+    paceDelta: -0.1,
+    pitchDelta: -0.06,
+    loudnessDelta: -0.16,
+    temperature: 0.7,
   },
   humour: {
-    paceDelta: 0.04,
-    pitchDelta: 0.04,
-    loudnessDelta: 0.04,
-    temperature: 0.74,
+    paceDelta: 0.06,
+    pitchDelta: 0.1,
+    loudnessDelta: 0.1,
+    temperature: 0.8,
   },
   calmness: {
-    paceDelta: -0.06,
-    pitchDelta: -0.02,
-    loudnessDelta: -0.05,
-    temperature: 0.46,
+    paceDelta: -0.09,
+    pitchDelta: -0.06,
+    loudnessDelta: -0.12,
+    temperature: 0.5,
   },
 };
 
 const PACE_TAG_MULTIPLIERS: Record<NarrationPace, number> = {
-  very_slow: 0.86,
-  slow: 0.92,
+  very_slow: 0.82,
+  slow: 0.9,
   normal: 1.0,
-  brisk: 1.06,
-  fast: 1.12,
+  brisk: 1.08,
+  fast: 1.15,
 };
 
 function clamp(value: number, min: number, max: number): number {
@@ -170,31 +170,29 @@ export function mapEmotionToBulbulDelivery(
   const effectiveIntensity =
     analysis.emotion === 'neutral' ? 0.25 : clamp(analysis.intensity, 0.15, 1.0);
 
-  // Combine emotion pace delta with explicit pace tag, damped so it stays natural.
+  // Combine emotion pace delta with explicit pace tag so expressive pacing isn't halved.
   const paceTagMult = PACE_TAG_MULTIPLIERS[analysis.pace] ?? 1.0;
   const emotionPaceMult = 1.0 + profile.paceDelta * effectiveIntensity;
-  const blendedEmotionPace = (emotionPaceMult + paceTagMult) / 2;
+  const blendedEmotionPace = emotionPaceMult * (0.65 + 0.35 * paceTagMult);
 
-  // Dialogue gets a tiny boost in expressiveness/temperature while keeping narrator identity.
-  const dialogueTempBoost = analysis.is_dialogue ? 0.05 : 0;
+  // Dialogue gets a boost in expressiveness/temperature while keeping narrator identity.
+  const dialogueTempBoost = analysis.is_dialogue ? 0.06 : 0;
 
-  // Restrained/controlled/somber deliveries dampen temperature slightly for steadiness.
+  // Controlled deliveries stay steady; dramatic/energetic/tense deliveries increase expressiveness.
   const deliveryTempAdjust =
-    analysis.delivery === 'controlled' ||
-    analysis.delivery === 'restrained' ||
-    analysis.delivery === 'somber'
-      ? -0.06
+    analysis.delivery === 'controlled' || analysis.delivery === 'restrained'
+      ? -0.05
       : analysis.delivery === 'energetic' || analysis.delivery === 'dramatic'
         ? 0.06
         : 0;
 
   const finalPace = roundTo(clamp(userBaseSpeed * blendedEmotionPace, 0.5, 2.0), 2);
   const finalPitch = roundTo(
-    clamp(profile.pitchDelta * effectiveIntensity, -0.08, 0.08),
+    clamp(profile.pitchDelta * effectiveIntensity, -0.24, 0.22),
     2,
   );
   const finalLoudness = roundTo(
-    clamp(1.0 + profile.loudnessDelta * effectiveIntensity, 0.85, 1.18),
+    clamp(1.0 + profile.loudnessDelta * effectiveIntensity, 0.72, 1.38),
     2,
   );
   const finalTemperature = roundTo(

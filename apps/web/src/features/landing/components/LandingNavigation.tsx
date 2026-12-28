@@ -162,7 +162,7 @@ export function LandingNavigation() {
               href={ROUTES.APP_HOME}
               className="inline-flex items-center gap-1.5 rounded-full bg-[var(--landing-fg)] px-4 py-2 text-xs font-semibold tracking-wide text-[var(--landing-bg)] transition-opacity hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)]"
             >
-              <span>Open Library</span>
+              <span>Enter Library</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           ) : (
@@ -234,7 +234,7 @@ export function LandingNavigation() {
                 onClick={() => setMobileOpen(false)}
                 className="inline-flex items-center gap-1.5 rounded-full bg-[var(--landing-fg)] px-4 py-2 text-xs font-semibold text-[var(--landing-bg)]"
               >
-                <span>Open Library</span>
+                <span>Enter Library</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             ) : (

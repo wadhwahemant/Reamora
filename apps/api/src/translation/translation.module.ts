@@ -126,7 +126,7 @@ export class TranslationService {
   }
 
   private getDefaultModel(): string {
-    return this.configService.get<string>('SARVAM_TRANSLATE_MODEL') ?? 'mayura:v1';
+    return this.configService.get<string>('SARVAM_TRANSLATE_MODEL') ?? 'sarvam-translate:v1';
   }
 
   async translateBookSegment(

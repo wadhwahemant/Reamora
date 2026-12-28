@@ -1,51 +1,37 @@
 /*
- * Reamora Complete Light & Dark Theme Tokens
+ * Reamora Landing Light & Dark Theme Tokens — Dreamy Literary Purple
  * Scoped to `.reamora-landing-theme` and `.dark .reamora-landing-theme`
- *
- * LIGHT MODE — LITERARY IVORY:
- *   Main background:      #FAF7F0
- *   Secondary background: #F0E9DD
- *   Primary text:         #211F1A
- *   Secondary text:       #777269
- *   Accent (Antique Gold):#B18A50
- *
- * DARK MODE — MIDNIGHT LIBRARY:
- *   Main background:      #111116
- *   Secondary background: #191920
- *   Elevated surfaces:    #22222B
- *   Primary text:         #F5F0E6
- *   Secondary text:       #AAA6A0
- *   Accent (Antique Gold):#C5A36A
+ * Matches the main application palette in `src/styles/tokens.css`.
  */
 
 .reamora-landing-theme {
-  --landing-bg: #faf7f0;
-  --landing-bg-secondary: #f0e9dd;
-  --landing-surface: #fdfbf6;
+  --landing-bg: #f4ecf1;
+  --landing-bg-secondary: #f1e6ed;
+  --landing-surface: #fbf7f9;
   --landing-surface-elevated: #ffffff;
-  --landing-fg: #211f1a;
-  --landing-fg-muted: #777269;
-  --landing-accent: #b18a50;
-  --landing-accent-soft: rgba(177, 138, 80, 0.14);
-  --landing-border: rgba(33, 31, 26, 0.12);
-  --landing-nav-bg: rgba(250, 247, 240, 0.86);
+  --landing-fg: #1c1520;
+  --landing-fg-muted: #6c5e72;
+  --landing-accent: #684979;
+  --landing-accent-soft: rgba(104, 73, 121, 0.14);
+  --landing-border: #dfd1da;
+  --landing-nav-bg: rgba(244, 236, 241, 0.86);
   --landing-hero-glow: radial-gradient(
     circle at 50% 50%,
-    rgba(177, 138, 80, 0.1) 0%,
-    rgba(240, 233, 221, 0.65) 46%,
-    #faf7f0 84%
+    rgba(104, 73, 121, 0.12) 0%,
+    rgba(241, 230, 237, 0.65) 46%,
+    #f4ecf1 84%
   );
   --landing-vignette: radial-gradient(
     ellipse at center,
-    rgba(250, 247, 240, 0.92) 34%,
-    rgba(250, 247, 240, 0.56) 72%,
+    rgba(244, 236, 241, 0.92) 34%,
+    rgba(244, 236, 241, 0.56) 72%,
     transparent 100%
   );
-  --landing-card-shadow: 0 12px 32px rgba(33, 31, 26, 0.08);
-  --landing-book-shadow: 4px 4px 0px #dfd4bc, 0 20px 45px rgba(33, 31, 26, 0.22);
-  --landing-book-shadow-hover: 5px 6px 0px #e8dec8, 0 28px 60px rgba(33, 31, 26, 0.3);
-  --landing-footer-bg: #f5efe3;
-  --landing-footer-surface: #fcfaf4;
+  --landing-card-shadow: 0 12px 32px rgba(28, 21, 32, 0.08);
+  --landing-book-shadow: 4px 4px 0px #cbb7d4, 0 20px 45px rgba(28, 21, 32, 0.22);
+  --landing-book-shadow-hover: 5px 6px 0px #dfd1da, 0 28px 60px rgba(28, 21, 32, 0.3);
+  --landing-footer-bg: #efe5ec;
+  --landing-footer-surface: #fbf7f9;
 
   background-color: var(--landing-bg);
   color: var(--landing-fg);
@@ -53,33 +39,33 @@
 }
 
 .dark .reamora-landing-theme {
-  --landing-bg: #111116;
-  --landing-bg-secondary: #191920;
-  --landing-surface: #22222b;
-  --landing-surface-elevated: #282832;
-  --landing-fg: #f5f0e6;
-  --landing-fg-muted: #aaa6a0;
-  --landing-accent: #c5a36a;
-  --landing-accent-soft: rgba(197, 163, 106, 0.16);
-  --landing-border: rgba(245, 240, 230, 0.12);
-  --landing-nav-bg: rgba(17, 17, 22, 0.84);
+  --landing-bg: #16101c;
+  --landing-bg-secondary: #22192b;
+  --landing-surface: #22192b;
+  --landing-surface-elevated: #2c2037;
+  --landing-fg: #f6eef3;
+  --landing-fg-muted: #b4a5bd;
+  --landing-accent: #b895cb;
+  --landing-accent-soft: rgba(184, 149, 203, 0.16);
+  --landing-border: #382a43;
+  --landing-nav-bg: rgba(22, 16, 28, 0.84);
   --landing-hero-glow: radial-gradient(
     circle at 50% 50%,
-    rgba(197, 163, 106, 0.09) 0%,
-    rgba(25, 25, 32, 0.72) 44%,
-    #111116 84%
+    rgba(184, 149, 203, 0.12) 0%,
+    rgba(34, 25, 43, 0.72) 44%,
+    #16101c 84%
   );
   --landing-vignette: radial-gradient(
     ellipse at center,
-    rgba(17, 17, 22, 0.9) 35%,
-    rgba(17, 17, 22, 0.5) 72%,
+    rgba(22, 16, 28, 0.9) 35%,
+    rgba(22, 16, 28, 0.5) 72%,
     transparent 100%
   );
-  --landing-card-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
-  --landing-book-shadow: 4px 4px 0px #dfd4bc, 0 22px 50px rgba(0, 0, 0, 0.75);
-  --landing-book-shadow-hover: 5px 6px 0px #e8dec8, 0 28px 65px rgba(0, 0, 0, 0.88);
-  --landing-footer-bg: #0f1413;
-  --landing-footer-surface: #161d1b;
+  --landing-card-shadow: 0 20px 50px rgba(10, 6, 14, 0.55);
+  --landing-book-shadow: 4px 4px 0px #5f4272, 0 22px 50px rgba(0, 0, 0, 0.75);
+  --landing-book-shadow-hover: 5px 6px 0px #b895cb, 0 28px 65px rgba(0, 0, 0, 0.88);
+  --landing-footer-bg: #140d1b;
+  --landing-footer-surface: #22192b;
 }
 
 @media (prefers-reduced-motion: reduce) {

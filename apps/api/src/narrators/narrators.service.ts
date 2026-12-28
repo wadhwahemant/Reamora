@@ -100,6 +100,16 @@ export class NarratorsService implements OnApplicationBootstrap {
       count += 1;
     }
 
+    // Deactivate retired catalogue voices without deleting rows so existing
+    // user preferences and cached audio segment foreign keys stay intact.
+    const activeIds = DEFAULT_NARRATORS.map((def) => def.id);
+    if (typeof this.prisma.narrator.updateMany === 'function') {
+      await this.prisma.narrator.updateMany({
+        where: { id: { notIn: activeIds } },
+        data: { isActive: false },
+      });
+    }
+
     await this.cache?.delete('narrators:active');
     return count;
   }

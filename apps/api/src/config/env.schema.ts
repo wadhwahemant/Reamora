@@ -56,7 +56,7 @@ const envSchema = z.object({
   SARVAM_EMBEDDING_MODEL: z.string().trim().min(1).default('embeddinggemma-2'),
   SARVAM_STT_MODEL: z.string().trim().min(1).default('saaras:v4'),
   SARVAM_DICTATE_MODEL: z.string().trim().min(1).default('saaras:v3'),
-  SARVAM_TRANSLATE_MODEL: z.string().trim().min(1).default('mayura:v1'),
+  SARVAM_TRANSLATE_MODEL: z.string().trim().min(1).default('sarvam-translate:v1'),
   SARVAM_PRISM_MODEL: z.string().trim().min(1).default('sarvam-prism'),
   SARVAM_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(1000).max(120000).default(45000),
   SPEECH_MAX_AUDIO_BYTES: z.coerce.number().int().min(1024).max(26214400).default(26214400),

@@ -127,6 +127,7 @@ export function useBookNarration({
   const emotionCacheRef = useRef<
     Map<string, { emotion: string; intensity?: string; delivery?: string } | null>
   >(new Map());
+  const durationCacheRef = useRef<Map<string, number>>(new Map());
   const abortRef = useRef<AbortController | null>(null);
   const pendingNextSegmentIndexRef = useRef<number | null>(null);
   const reactionEpochRef = useRef<number>(0);
@@ -241,15 +242,15 @@ export function useBookNarration({
   }, [cancelPredictiveWork]);
 
   const triggerPredictiveLookahead = useCallback(
-    (segmentId: string, targetNarrator: NarratorProfile, speed: number) => {
-      if (!UUID_REGEX.test(bookId) || !UUID_REGEX.test(segmentId)) return;
-      if (typeof services.library.preparePredictiveNarration !== "function") return;
+    async (segmentId: string, targetNarrator: NarratorProfile, speed: number): Promise<boolean> => {
+      if (!UUID_REGEX.test(bookId) || !UUID_REGEX.test(segmentId)) return false;
+      if (typeof services.library.preparePredictiveNarration !== "function") return false;
       predictiveAbortRef.current?.abort();
       const controller = new AbortController();
       predictiveAbortRef.current = controller;
 
-      void services.library
-        .preparePredictiveNarration(
+      try {
+        const res = await services.library.preparePredictiveNarration(
           bookId,
           {
             currentSegmentId: segmentId,
@@ -261,8 +262,11 @@ export function useBookNarration({
             pregenerateCount: 1,
           },
           controller.signal
-        )
-        .catch(() => undefined);
+        );
+        return Boolean(res?.scheduled);
+      } catch {
+        return false;
+      }
     },
     [bookId]
   );
@@ -312,7 +316,9 @@ export function useBookNarration({
                 delivery: res.emotion.delivery,
               }
             : null;
-          emotionCacheRef.current.set(cacheKey, emotionMeta);
+          if (emotionMeta) {
+            emotionCacheRef.current.set(cacheKey, emotionMeta);
+          }
           return resolvedUrl;
         })
         .catch(() => undefined)
@@ -544,9 +550,21 @@ export function useBookNarration({
       const controller = new AbortController();
       abortRef.current = controller;
 
+      const cacheKey = buildAudioCacheKey(segment.id, targetNarrator, playbackSpeed);
+      let audioUrl = audioCacheRef.current.get(cacheKey);
+      const cachedEmotion = emotionCacheRef.current.get(cacheKey) ?? null;
+      const cachedDuration = durationCacheRef.current.get(cacheKey) ?? 0;
+
       // Stop currently playing book or reaction audio immediately so overlapping audio never bleeds through
       stopActiveReactionAudio(true);
-      if (audioRef.current && !audioRef.current.paused) {
+      const sameLoadedSource = Boolean(
+        audioRef.current &&
+          audioUrl &&
+          audioRef.current.src === audioUrl &&
+          Number.isFinite(audioRef.current.duration) &&
+          audioRef.current.duration > 0
+      );
+      if (!sameLoadedSource && audioRef.current && !audioRef.current.paused) {
         audioRef.current.pause();
       }
 
@@ -562,7 +580,11 @@ export function useBookNarration({
       setCurrentSegmentIndex(index);
       setErrorMessage(null);
       setCurrentTime(restoreOffset);
-      setDuration(0);
+      setDuration(
+        sameLoadedSource && audioRef.current
+          ? audioRef.current.duration
+          : cachedDuration
+      );
 
       persistPosition(index, restoreOffset, targetNarrator.id, playbackSpeed, true);
       if (autoPlay) {
@@ -571,8 +593,6 @@ export function useBookNarration({
         prewarmReactionForSegment(index, segment, targetNarrator, playbackSpeed);
       }
 
-      const cacheKey = buildAudioCacheKey(segment.id, targetNarrator, playbackSpeed);
-      let audioUrl = audioCacheRef.current.get(cacheKey);
       if (emotionCacheRef.current.has(cacheKey)) {
         setActiveEmotion(emotionCacheRef.current.get(cacheKey) ?? null);
       } else {
@@ -612,8 +632,10 @@ export function useBookNarration({
                     delivery: generated.emotion.delivery,
                   }
                 : null;
-              emotionCacheRef.current.set(cacheKey, emotionMeta);
-              setActiveEmotion(emotionMeta);
+              if (emotionMeta) {
+                emotionCacheRef.current.set(cacheKey, emotionMeta);
+                setActiveEmotion(emotionMeta);
+              }
             } else {
               const cleanedText = prepareTextForNarration(segment.text);
               const preview = await services.narrators.generatePreview(targetNarrator.dbId, {
@@ -663,19 +685,43 @@ export function useBookNarration({
       }
 
       const audio = audioRef.current;
-      audio.pause();
-      audio.src = audioUrl;
-      audio.load();
+      const alreadyLoaded = Boolean(
+        audio.src === audioUrl &&
+          Number.isFinite(audio.duration) &&
+          audio.duration > 0
+      );
+      if (alreadyLoaded) {
+        const safeOffset = Math.min(
+          Math.max(0, restoreOffset),
+          Math.max(0, audio.duration - 0.15)
+        );
+        audio.currentTime = safeOffset;
+        setCurrentTime(safeOffset);
+        setDuration(audio.duration);
+        pendingRestoreOffsetRef.current = null;
+      } else {
+        audio.pause();
+        audio.src = audioUrl;
+        audio.load();
+      }
       audio.playbackRate = playbackSpeed;
       audio.volume = isMuted ? 0 : volume;
 
       if (autoPlay) {
         try {
+          setIsPlaying(true);
           await audio.play();
           if (controller.signal.aborted || requestId !== requestIdRef.current) return;
-          triggerPredictiveLookahead(segment.id, targetNarrator, playbackSpeed);
-          prefetchSegmentAt(index + 1, targetNarrator);
-          prefetchSegmentAt(index + 2, targetNarrator);
+          // Give predictive lookahead a brief head start so upcoming emotion analysis runs
+          // ahead of segment prefetching without blocking if predictive prepare is slow/pending.
+          void Promise.race([
+            triggerPredictiveLookahead(segment.id, targetNarrator, playbackSpeed),
+            new Promise((resolve) => setTimeout(resolve, 150)),
+          ]).then(() => {
+            if (controller.signal.aborted || requestId !== requestIdRef.current) return;
+            prefetchSegmentAt(index + 1, targetNarrator);
+            prefetchSegmentAt(index + 2, targetNarrator);
+          });
         } catch (err) {
           if (controller.signal.aborted || requestId !== requestIdRef.current) return;
           setIsPlaying(false);
@@ -868,6 +914,7 @@ export function useBookNarration({
         playbackSpeed
       );
       const cachedUrl = audioCacheRef.current.get(cacheKey);
+      const cachedEmotion = emotionCacheRef.current.get(cacheKey) ?? null;
       if (
         index === currentSegmentIndex &&
         audio &&
@@ -877,6 +924,10 @@ export function useBookNarration({
       ) {
         requestIdRef.current += 1;
         abortRef.current?.abort();
+        if (cachedEmotion) {
+          setActiveEmotion(cachedEmotion);
+        }
+        setDuration(audio.duration);
         const targetOffset = Math.min(
           Math.max(0, safeFraction * audio.duration),
           Math.max(0, audio.duration - 0.15)
@@ -885,7 +936,8 @@ export function useBookNarration({
         setCurrentTime(targetOffset);
         pendingRestoreFractionRef.current = null;
         if (shouldPlay && audio.paused) {
-          void audio.play().catch(() => undefined);
+          setIsPlaying(true);
+          void audio.play().catch(() => setIsPlaying(false));
         }
         persistPosition(index, targetOffset, currentNarrator.id, playbackSpeed, true);
         return;
@@ -1300,8 +1352,16 @@ export function useBookNarration({
     handleLoadedMetadata: () => {
       const audio = audioRef.current;
       if (!audio) return;
-      if (Number.isFinite(audio.duration)) {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
         setDuration(audio.duration);
+        if (activeSegment) {
+          const cacheKey = buildAudioCacheKey(
+            activeSegment.id,
+            currentNarrator,
+            playbackSpeed
+          );
+          durationCacheRef.current.set(cacheKey, audio.duration);
+        }
         const fractionRestore = pendingRestoreFractionRef.current;
         if (fractionRestore !== null && fractionRestore > 0 && audio.duration > 0.5) {
           const safeOffset = Math.min(

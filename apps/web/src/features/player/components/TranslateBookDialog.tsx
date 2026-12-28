@@ -114,7 +114,7 @@ export function TranslateBookDialog({
 
     setIsTranslating(true);
     setHasBatchError(false);
-    setStageText("Translating book with Sarvam Mayura...");
+    setStageText("Translating book with Sarvam Translate...");
     try {
       let totalNew = 0;
       let latestRes = await services.translation.translateChapterBatch(

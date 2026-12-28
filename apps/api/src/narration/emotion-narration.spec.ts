@@ -91,7 +91,7 @@ describe('Emotion-Aware Narration Engine (14 scenarios)', () => {
     const delivery = mapEmotionToBulbulDelivery('"We won the scholarship! We are actually going!"', result.analysis, 1.0);
     expect(delivery.pace).toBeGreaterThan(1.0);
     expect(delivery.pitch).toBeGreaterThan(0);
-    expect(delivery.pitch).toBeLessThanOrEqual(0.08);
+    expect(delivery.pitch).toBeLessThanOrEqual(0.24);
     expect(delivery.loudness).toBeGreaterThan(1.0);
     expect(delivery.temperature).toBeGreaterThan(0.75);
   });
@@ -467,9 +467,9 @@ describe('Emotion-Aware Narration Engine (14 scenarios)', () => {
       }),
     );
     const callArgs = synthesizeSpeech.mock.calls[0][0];
-    expect(Math.abs(callArgs.pitch)).toBeLessThanOrEqual(0.08);
-    expect(callArgs.loudness).toBeGreaterThanOrEqual(0.85);
-    expect(callArgs.loudness).toBeLessThanOrEqual(1.18);
+    expect(Math.abs(callArgs.pitch)).toBeLessThanOrEqual(0.24);
+    expect(callArgs.loudness).toBeGreaterThanOrEqual(0.72);
+    expect(callArgs.loudness).toBeLessThanOrEqual(1.38);
   });
 
   it('13. Analysis caching: avoids calling Sarvam 105B again for cached segments or identical content', async () => {
@@ -648,5 +648,190 @@ describe('Emotion-Aware Narration Engine (14 scenarios)', () => {
     expect(batchFallbackResults[0].source).toBe('llm');
     expect(batchFallbackResults[0].analysis.emotion).toBe('surprise');
     expect(batchFallbackResults[1].source).toBe('fallback');
+  });
+
+  it('14. Expressive delivery mapper produces distinct acoustic contrast across emotions', () => {
+    const sadDelivery = mapEmotionToBulbulDelivery(
+      'He is never coming home.',
+      {
+        ...DEFAULT_EMOTION_ANALYSIS,
+        emotion: 'sadness',
+        intensity: 0.75,
+        delivery: 'gentle',
+        pace: 'slow',
+        pause_before: true,
+        pause_after: true,
+      },
+      1.0,
+    );
+    const angryDelivery = mapEmotionToBulbulDelivery(
+      'Get out of this house right now!',
+      {
+        ...DEFAULT_EMOTION_ANALYSIS,
+        emotion: 'anger',
+        intensity: 0.85,
+        delivery: 'emphatic',
+        pace: 'fast',
+        pause_before: false,
+        pause_after: true,
+      },
+      1.0,
+    );
+
+    expect(sadDelivery.preparedText.startsWith('... ')).toBe(true);
+    expect(sadDelivery.pitch).toBeLessThanOrEqual(-0.1);
+    expect(sadDelivery.loudness).toBeLessThanOrEqual(0.88);
+    expect(angryDelivery.loudness).toBeGreaterThanOrEqual(1.2);
+    expect(angryDelivery.loudness - sadDelivery.loudness).toBeGreaterThanOrEqual(0.35);
+    expect(angryDelivery.pace - sadDelivery.pace).toBeGreaterThan(0.15);
+  });
+
+  it('15. Rejects missing or old cache signatures on legacy DB rows while preserving valid v3 expressive audio', async () => {
+    const audioId = '44444444-4444-4444-8444-444444444499';
+    const segmentId = '33333333-3333-4333-8333-333333333399';
+    const now = new Date();
+    const cache = createMemoryCache();
+
+    const synthesizeSpeech = vi.fn().mockResolvedValue({
+      audioBuffer: Buffer.from('expressive-v3-mp3'),
+      contentType: 'audio/mpeg',
+      model: 'bulbul:v4-flash',
+      speaker: 'simran_en_customer',
+      languageCode: 'en-IN',
+      characterCount: 25,
+      latencyMs: 110,
+    });
+
+    let storedKey = `private/users/${userId}/audio/${bookId}/${audioId}.mp3`; // legacy key (no -ev3)
+
+    const mockPrisma = {
+      ensureConfigured: vi.fn(),
+      book: { findFirst: vi.fn().mockResolvedValue({ id: bookId, title: 'Test Book', userId, language: 'en-IN' }) },
+      textSegment: {
+        findFirst: vi.fn().mockResolvedValue({
+          id: segmentId,
+          bookId,
+          chapterId: null,
+          segmentIndex: 0,
+          text: '"Get out of here right now!" he shouted.',
+          characterCount: 40,
+        }),
+        findMany: vi.fn().mockResolvedValue([]),
+      },
+      translation: { findFirst: vi.fn().mockResolvedValue(null) },
+      userPreference: { findUnique: vi.fn().mockResolvedValue(null) },
+      narrator: {
+        findUnique: vi.fn().mockResolvedValue({
+          id: DEFAULT_NARRATOR_ID,
+          providerVoiceId: 'simran_en_customer',
+          language: 'en-IN',
+          isActive: true,
+        }),
+      },
+      audioSegment: {
+        findUnique: vi.fn().mockImplementation(async () => ({
+          id: audioId,
+          bookId,
+          chapterId: null,
+          textSegmentId: segmentId,
+          narratorId: DEFAULT_NARRATOR_ID,
+          provider: 'SARVAM',
+          model: 'bulbul:v4-flash',
+          audioStorageKey: storedKey,
+          characterCount: 40,
+          generationStatus: 'COMPLETED',
+          createdAt: now,
+        })),
+        upsert: vi.fn().mockResolvedValue({
+          id: audioId,
+          bookId,
+          chapterId: null,
+          textSegmentId: segmentId,
+          narratorId: DEFAULT_NARRATOR_ID,
+          provider: 'SARVAM',
+          model: 'bulbul:v4-flash',
+          characterCount: 40,
+          generationStatus: 'GENERATING',
+          createdAt: now,
+        }),
+        update: vi.fn().mockImplementation(async ({ data }: { data: { audioStorageKey: string } }) => {
+          storedKey = data.audioStorageKey;
+          return {
+            id: audioId,
+            bookId,
+            chapterId: null,
+            textSegmentId: segmentId,
+            narratorId: DEFAULT_NARRATOR_ID,
+            provider: 'SARVAM',
+            model: 'bulbul:v4-flash',
+            audioStorageKey: storedKey,
+            characterCount: 40,
+            generationStatus: 'COMPLETED',
+            createdAt: now,
+          };
+        }),
+      },
+    };
+
+    const mockStorage = {
+      assertUserOwnsStorageKey: vi.fn(),
+      uploadAudioFile: vi.fn().mockImplementation(async ({ audioId: upId }: { audioId: string }) => ({
+        storageKey: `private/users/${userId}/audio/${bookId}/${upId}.mp3`,
+      })),
+      createSignedDownloadUrl: vi.fn().mockImplementation(async ({ key }: { key: string }) => ({
+        downloadUrl: `https://signed.local/${key}`,
+        expiresAt: '2026-12-28T23:00:00.000Z',
+      })),
+    };
+
+    const llm = {
+      generateCompletion: vi.fn().mockResolvedValue({
+        content: JSON.stringify({
+          emotion: 'anger',
+          intensity: 0.85,
+          delivery: 'emphatic',
+          pace: 'fast',
+          pause_before: false,
+          pause_after: true,
+          is_dialogue: true,
+          speaker: 'He',
+          context_summary: 'Shouted confrontation.',
+          continuity_notes: '',
+        }),
+      }),
+    };
+    const emotionAnalysis = new EmotionAnalysisService(llm as never, cache as never);
+    const service = new NarrationService(
+      mockPrisma as never,
+      { synthesizeSpeech } as never,
+      { generateEmbedding: vi.fn() } as never,
+      mockStorage as never,
+      mockConfig,
+      cache as never,
+      llm as never,
+      emotionAnalysis,
+    );
+
+    // 1. Missing sigKey + legacy DB row -> must NOT reuse legacy audio; must regenerate with -ev3
+    const first = await service.generateSegmentNarration(userId, bookId, { textSegmentId: segmentId });
+    expect(first.cached).toBe(false);
+    expect(synthesizeSpeech).toHaveBeenCalledTimes(1);
+    expect(storedKey).toContain(`${audioId}-ev3.mp3`);
+
+    // 2. Valid v3 sigKey + urlCache -> hits cache without regenerating
+    const second = await service.generateSegmentNarration(userId, bookId, { textSegmentId: segmentId });
+    expect(second.cached).toBe(true);
+    expect(second.emotion?.emotion).toBe('anger');
+    expect(synthesizeSpeech).toHaveBeenCalledTimes(1);
+
+    // 3. Old/incompatible sigKey -> invalidates and regenerates
+    await cache.setJson(`narration:sig:v3:${segmentId}:${DEFAULT_NARRATOR_ID}:bulbul:v4-flash`, {
+      signature: 'en-IN:1.00:v2',
+    });
+    const urlKey = `narration:url:v3:${userId}:${segmentId}:${DEFAULT_NARRATOR_ID}:bulbul:v4-flash:en-IN:1.00:v2`;
+    await cache.setJson(urlKey, null as never, 1);
+    const third = await service.generateSegmentNarration(userId, bookId, { textSegmentId: segmentId });
+    expect(third.cached).toBe(false);
+    expect(synthesizeSpeech).toHaveBeenCalledTimes(2);
   });
 });

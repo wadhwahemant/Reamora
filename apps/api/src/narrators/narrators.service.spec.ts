@@ -10,8 +10,8 @@ describe('NarratorsService', () => {
     get: vi.fn((key: string) => (key === 'SARVAM_TTS_MODEL' ? 'bulbul:v4-flash' : undefined)),
   } as unknown as ConfigService;
 
-  it('defines an expanded verified Bulbul v4 narrator catalogue with Reamora preview statements', () => {
-    expect(DEFAULT_NARRATORS.length).toBeGreaterThanOrEqual(24);
+  it('defines a curated Bulbul v4 narrator catalogue (4 English, 4 Hindi, 1 per regional language)', () => {
+    expect(DEFAULT_NARRATORS).toHaveLength(17);
 
     const uniqueIds = new Set(DEFAULT_NARRATORS.map((n) => n.id));
     const uniqueVoices = new Set(DEFAULT_NARRATORS.map((n) => n.providerVoiceId));
@@ -23,10 +23,14 @@ describe('NarratorsService', () => {
       expect(narrator.providerVoiceId).toMatch(/^[a-z0-9_]+$/);
     }
 
-    const supportedLangs = new Set(DEFAULT_NARRATORS.map((n) => n.language));
+    const countsByLang = new Map<string, number>();
+    for (const narrator of DEFAULT_NARRATORS) {
+      countsByLang.set(narrator.language, (countsByLang.get(narrator.language) ?? 0) + 1);
+    }
+
+    expect(countsByLang.get('en-IN')).toBe(4);
+    expect(countsByLang.get('hi-IN')).toBe(4);
     for (const code of [
-      'en-IN',
-      'hi-IN',
       'bn-IN',
       'gu-IN',
       'kn-IN',
@@ -37,7 +41,7 @@ describe('NarratorsService', () => {
       'ta-IN',
       'te-IN',
     ]) {
-      expect(supportedLangs.has(code)).toBe(true);
+      expect(countsByLang.get(code)).toBe(1);
     }
   });
 

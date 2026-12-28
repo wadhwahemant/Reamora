@@ -12,6 +12,7 @@ import {
   Monitor,
   Palette,
   Play,
+  Shield,
   Sparkles,
   Trash2,
   User as UserIcon,
@@ -73,6 +74,7 @@ export function SettingsView() {
     companionPersonality,
     companionVoiceId,
     narratorChattiness,
+    spoilerMode,
     narrationSpeed,
     autoContinue,
     theme,
@@ -86,6 +88,7 @@ export function SettingsView() {
     setCompanionPersonality,
     setCompanionVoiceId,
     setNarratorChattiness,
+    setSpoilerMode,
     setNarrationSpeed,
     setAutoContinue,
     setTheme,
@@ -284,6 +287,42 @@ export function SettingsView() {
                   toast.success(`Companion voice set to ${found?.name ?? "selected voice"}.`);
                 }}
               />
+            </div>
+
+            <div className="flex items-center justify-between gap-3 py-3">
+              <div className="space-y-0.5">
+                <div className="flex items-center gap-2.5 text-[13px] font-medium text-foreground">
+                  <Shield className="h-4 w-4 text-muted-foreground" />
+                  <span>Spoiler Protection</span>
+                </div>
+                <p className="pl-6.5 text-[11.5px] text-muted-foreground">
+                  Prevent Story Companion from revealing chapters you haven&apos;t read yet.
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={spoilerMode !== "ALLOW_SPOILERS"}
+                aria-label="Toggle default spoiler protection"
+                onClick={() => {
+                  const nextMode =
+                    spoilerMode === "ALLOW_SPOILERS" ? "STRICT" : "ALLOW_SPOILERS";
+                  setSpoilerMode(nextMode);
+                  persistRemotePreference({ spoilerMode: nextMode });
+                  toast.success(
+                    nextMode === "ALLOW_SPOILERS"
+                      ? "Spoiler Protection turned off."
+                      : "Spoiler Protection turned on."
+                  );
+                }}
+                className={`shrink-0 rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                  spoilerMode !== "ALLOW_SPOILERS"
+                    ? "border-primary bg-primary text-primary-foreground"
+                    : "border-border bg-card text-foreground hover:bg-muted"
+                }`}
+              >
+                {spoilerMode !== "ALLOW_SPOILERS" ? "ON" : "OFF"}
+              </button>
             </div>
 
             <div className="space-y-2.5 pt-3" role="region" aria-label="Living Narrator AI Chattiness">

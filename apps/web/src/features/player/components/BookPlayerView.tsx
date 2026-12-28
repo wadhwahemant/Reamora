@@ -402,7 +402,7 @@ function HydratedBookPlayer({
     if (typeof target?.requestFullscreen === "function") {
       try {
         await target.requestFullscreen();
-        setIsFullscreenReading(Boolean(document.fullscreenElement) || true);
+        setIsFullscreenReading(Boolean(document.fullscreenElement));
       } catch (err) {
         setIsFullscreenReading(false);
         toast.error(
@@ -863,6 +863,7 @@ function HydratedBookPlayer({
         onPause={() => handlePlayStateChange(false)}
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleLoadedMetadata}
+        onDurationChange={handleLoadedMetadata}
         onEnded={() => void handleSegmentEnded()}
         onError={handleAudioError}
         className="hidden"

@@ -32,3 +32,6 @@ Thumbs.db
 # Local downloaded PDFs placed in the E-Collection folder
 collections/*.pdf
 collections/**/*.pdf
+
+# Generated local artifacts
+artifacts/

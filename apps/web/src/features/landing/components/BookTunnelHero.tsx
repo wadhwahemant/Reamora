@@ -131,7 +131,7 @@ function TunnelBookCard({
       >
         {/* Physical Hardcover Volume — artwork remains untouched across themes */}
         <div
-          className="relative aspect-[2/3] w-full overflow-hidden rounded-[6px] border border-[var(--landing-border)] bg-[#191920] transition-shadow duration-300"
+          className="relative aspect-[2/3] w-full overflow-hidden rounded-[6px] border border-[var(--landing-border)] bg-[var(--landing-surface)] transition-shadow duration-300"
           style={{
             boxShadow: hovered ? "var(--landing-book-shadow-hover)" : "var(--landing-book-shadow)",
           }}
@@ -256,10 +256,10 @@ export function BookTunnelHero({
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href={ROUTES.EXPLORE}
+              href={ROUTES.LOGIN}
               className="inline-flex items-center gap-2 rounded-full border border-[var(--landing-border)] bg-[var(--landing-surface)] px-6 py-3 text-xs font-semibold uppercase tracking-[0.12em] text-[var(--landing-fg)] hover:border-[var(--landing-accent)]"
             >
-              <span>Explore the Library</span>
+              <span>Sign In</span>
             </Link>
           </div>
 
@@ -375,10 +375,10 @@ export function BookTunnelHero({
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
               <Link
-                href={ROUTES.EXPLORE}
+                href={ROUTES.LOGIN}
                 className="inline-flex items-center gap-2 rounded-full border border-[var(--landing-border)] bg-[var(--landing-surface)] px-5 py-2.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[var(--landing-fg)] transition-colors hover:border-[var(--landing-accent)] hover:text-[var(--landing-accent)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--landing-accent)] sm:px-6 sm:py-3 sm:text-xs"
               >
-                <span>Explore Library</span>
+                <span>Sign In</span>
               </Link>
               <a
                 href="#about"
