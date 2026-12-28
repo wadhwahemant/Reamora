@@ -113,12 +113,12 @@ describe("Global persistent AudioPlayer mini-player", () => {
       playbackRate: number;
       volume: number;
       listeners: Map<string, Set<EventListener>>;
-      addEventListener: ReturnType<typeof vi.fn>;
-      removeEventListener: ReturnType<typeof vi.fn>;
-      play: ReturnType<typeof vi.fn>;
-      pause: ReturnType<typeof vi.fn>;
-      load: ReturnType<typeof vi.fn>;
-      removeAttribute: ReturnType<typeof vi.fn>;
+      addEventListener: ReturnType<typeof vi.fn<(type: string, fn: EventListener) => void>>;
+      removeEventListener: ReturnType<typeof vi.fn<(type: string, fn: EventListener) => void>>;
+      play: ReturnType<typeof vi.fn<() => Promise<void>>>;
+      pause: ReturnType<typeof vi.fn<() => void>>;
+      load: ReturnType<typeof vi.fn<() => void>>;
+      removeAttribute: ReturnType<typeof vi.fn<(attr: string) => void>>;
     }> = [];
 
     globalThis.Audio = vi.fn().mockImplementation(function () {

@@ -103,7 +103,7 @@ export class NarrationService {
     let targetLanguage = bookLanguage;
 
     if (requestedLang && requestedLangPrefix && requestedLangPrefix !== bookLangPrefix) {
-      const translatedRow = await this.prisma.translation.findFirst({
+      const translatedRow = await this.prisma.translation?.findFirst({
         where: {
           textSegmentId: textSegment.id,
           targetLanguage: requestedLang,

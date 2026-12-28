@@ -175,6 +175,9 @@ describe('Phase 4 — Predictive Story Intelligence', () => {
             isActive: true,
           })),
         },
+        translation: {
+          findFirst: vi.fn().mockResolvedValue(null),
+        },
         audioSegment: {
           findUnique: vi.fn().mockResolvedValue(null),
           upsert: vi.fn().mockImplementation(async ({ create }: { create: { textSegmentId: string; narratorId: string } }) => ({
@@ -337,8 +340,8 @@ describe('Phase 4 — Predictive Story Intelligence', () => {
       resolveTts?.();
       await predictiveService.waitForIdle(USER_ID, BOOK_ID);
 
-      // Simulate DB returning the completed audio row for SEG_2 + NARRATOR_A,
-      // then request a different language -> signature mismatch must regenerate, not reuse!
+      // Simulate DB returning the completed audio row for SEG_2 + NARRATOR_A and an existing
+      // Hindi translation, then request hi-IN -> signature mismatch must regenerate, not reuse!
       mockPrisma.audioSegment.findUnique.mockResolvedValueOnce({
         id: `audio-${SEG_2}-${NARRATOR_A}`,
         bookId: BOOK_ID,
@@ -352,6 +355,9 @@ describe('Phase 4 — Predictive Story Intelligence', () => {
         characterCount: 12,
         generationStatus: 'COMPLETED',
         createdAt: new Date(),
+      });
+      mockPrisma.translation.findFirst.mockResolvedValueOnce({
+        translatedText: 'दूसरा खंड।',
       });
 
       const hiAudio = await narrationService.generateSegmentNarration(USER_ID, BOOK_ID, {
