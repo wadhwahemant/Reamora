@@ -1241,6 +1241,8 @@ function HydratedBookPlayer({
         statusMessage={voiceControl.statusMessage}
         transcript={voiceControl.transcript}
         showOnboardingHint={voiceControl.showOnboardingHint}
+        permissionState={voiceControl.permissionState}
+        platform={voiceControl.platform}
         canUndo={voiceControl.canUndo}
         onStartListening={() => void voiceControl.startHoldToTalk()}
         onStopAndSend={voiceControl.stopHoldToTalk}

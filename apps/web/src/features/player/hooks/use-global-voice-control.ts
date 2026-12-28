@@ -20,7 +20,27 @@ export type VoiceControlPhase =
   | "COMPANION"
   | "SUCCESS"
   | "CLARIFICATION"
+  | "PERMISSION_DENIED"
   | "ERROR";
+
+export type MicPermissionState =
+  | "unknown"
+  | "prompt"
+  | "granted"
+  | "denied"
+  | "dismissed"
+  | "unavailable"
+  | "insecure";
+
+export type MobileBrowserPlatform = "android-chrome" | "ios-safari" | "other";
+
+export function detectMobileBrowserPlatform(): MobileBrowserPlatform {
+  if (typeof navigator === "undefined") return "other";
+  const ua = navigator.userAgent || "";
+  if (/iPhone|iPad|iPod/i.test(ua)) return "ios-safari";
+  if (/Android/i.test(ua)) return "android-chrome";
+  return "other";
+}
 
 interface UseGlobalVoiceControlOptions {
   bookId: string;
@@ -41,6 +61,8 @@ export function useGlobalVoiceControl({
   const [statusMessage, setStatusMessage] = useState("Hold CAPS LOCK to control your book.");
   const [transcript, setTranscript] = useState("");
   const [showOnboardingHint, setShowOnboardingHint] = useState(true);
+  const [permissionState, setPermissionState] = useState<MicPermissionState>("unknown");
+  const [platform] = useState<MobileBrowserPlatform>(() => detectMobileBrowserPlatform());
   const [canUndoLastChange, setCanUndoLastChange] = useState(false);
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -217,12 +239,22 @@ export function useGlobalVoiceControl({
     setShowOnboardingHint(false);
     beginInteraction("voice-control");
 
+    if (typeof window !== "undefined" && window.isSecureContext === false) {
+      isStartingRef.current = false;
+      setPermissionState("insecure");
+      setPhase("PERMISSION_DENIED");
+      setStatusMessage("Microphone access requires a secure HTTPS connection.");
+      endInteraction("voice-control", { keepPaused: false });
+      return;
+    }
+
     if (
       typeof navigator === "undefined" ||
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === "undefined"
     ) {
       isStartingRef.current = false;
+      setPermissionState("unavailable");
       setPhase("ERROR");
       setStatusMessage("Microphone recording is not supported in this browser.");
       endInteraction("voice-control", { keepPaused: false });
@@ -232,6 +264,7 @@ export function useGlobalVoiceControl({
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       isStartingRef.current = false;
+      setPermissionState("granted");
 
       if (!mountedRef.current || cancelledRef.current || releasedDuringStartRef.current) {
         for (const t of stream.getTracks()) t.stop();
@@ -314,17 +347,37 @@ export function useGlobalVoiceControl({
     } catch (err) {
       isStartingRef.current = false;
       stopTracks();
+      const errName = (err as { name?: string } | null)?.name;
       const denied =
-        err instanceof DOMException &&
-        (err.name === "NotAllowedError" || err.name === "PermissionDeniedError");
-      setPhase("ERROR");
-      setStatusMessage(
-        denied
-          ? "Microphone permission was denied. Allow mic access and try again."
-          : err instanceof Error
-            ? err.message
-            : "Could not access microphone."
-      );
+        errName === "NotAllowedError" || errName === "PermissionDeniedError";
+      if (denied) {
+        let nextPerm: MicPermissionState = "denied";
+        try {
+          const permStatus = await navigator.permissions?.query?.({
+            name: "microphone" as PermissionName,
+          });
+          if (permStatus?.state === "prompt") {
+            nextPerm = "dismissed";
+          } else if (permStatus?.state === "denied") {
+            nextPerm = "denied";
+          }
+        } catch {
+          // Safari and some browsers do not support permissions.query({ name: "microphone" })
+        }
+        if (mountedRef.current) {
+          setPermissionState(nextPerm);
+          setPhase("PERMISSION_DENIED");
+          setStatusMessage("Reamora needs microphone access to listen to your voice commands.");
+        }
+      } else {
+        if (mountedRef.current) {
+          setPermissionState("unavailable");
+          setPhase("ERROR");
+          setStatusMessage(
+            err instanceof Error ? err.message : "Could not access microphone."
+          );
+        }
+      }
       endInteraction("voice-control", { keepPaused: false });
     }
   }, [beginInteraction, endInteraction, stopTracks, processTranscript]);
@@ -361,6 +414,10 @@ export function useGlobalVoiceControl({
   }, [stopTracks, endInteraction]);
 
   const retryLastTranscript = useCallback(() => {
+    if (phaseRef.current === "PERMISSION_DENIED") {
+      void startHoldToTalk();
+      return;
+    }
     if (transcript.trim()) {
       beginInteraction("voice-control");
       setPhase("PROCESSING");
@@ -369,7 +426,7 @@ export function useGlobalVoiceControl({
       setPhase("IDLE");
       setStatusMessage("Hold CAPS LOCK to control your book.");
     }
-  }, [transcript, beginInteraction, processTranscript]);
+  }, [transcript, beginInteraction, processTranscript, startHoldToTalk]);
 
   const undoLastSettingChange = useCallback(() => {
     const res = undoSettingChange(ctxRef.current, "latest");
@@ -391,6 +448,8 @@ export function useGlobalVoiceControl({
     statusMessage,
     transcript,
     showOnboardingHint,
+    permissionState,
+    platform,
     canUndo: canUndoLastChange,
     startHoldToTalk,
     stopHoldToTalk,

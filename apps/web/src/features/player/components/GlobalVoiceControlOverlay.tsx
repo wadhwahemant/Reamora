@@ -10,7 +10,11 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import type { VoiceControlPhase } from "../hooks/use-global-voice-control";
+import type {
+  MicPermissionState,
+  MobileBrowserPlatform,
+  VoiceControlPhase,
+} from "../hooks/use-global-voice-control";
 
 interface GlobalVoiceControlOverlayProps {
   phase: VoiceControlPhase;
@@ -18,6 +22,8 @@ interface GlobalVoiceControlOverlayProps {
   transcript: string;
   showOnboardingHint: boolean;
   canUndo?: boolean;
+  permissionState?: MicPermissionState;
+  platform?: MobileBrowserPlatform;
   onStartListening: () => void;
   onStopAndSend: () => void;
   onRetry: () => void;
@@ -27,12 +33,30 @@ interface GlobalVoiceControlOverlayProps {
 
 const WAVE_HEIGHTS = [35, 70, 100, 55, 85];
 
+function getPermissionGuidance(
+  platform: MobileBrowserPlatform,
+  permissionState: MicPermissionState
+): string {
+  if (permissionState === "insecure") {
+    return "Microphone access requires a secure HTTPS connection. Open Reamora over HTTPS and try again.";
+  }
+  if (platform === "android-chrome") {
+    return "Tap the tune/lock icon in the address bar -> Permissions -> Allow Microphone, then tap Retry Permission.";
+  }
+  if (platform === "ios-safari") {
+    return "Tap aA in the Safari address bar -> Website Settings -> Microphone -> Allow, then tap Retry Permission.";
+  }
+  return "Allow microphone access in your browser site settings, then tap Retry Permission.";
+}
+
 export function GlobalVoiceControlOverlay({
   phase,
   statusMessage,
   transcript,
   showOnboardingHint,
   canUndo = false,
+  permissionState = "unknown",
+  platform = "other",
   onStartListening,
   onStopAndSend,
   onRetry,
@@ -95,7 +119,9 @@ export function GlobalVoiceControlOverlay({
               <CheckCircle2 className="h-4 w-4" />
             </span>
           )}
-          {(phase === "ERROR" || phase === "CLARIFICATION") && (
+          {(phase === "ERROR" ||
+            phase === "CLARIFICATION" ||
+            phase === "PERMISSION_DENIED") && (
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-rose-500/20 text-rose-300">
               <AlertCircle className="h-4 w-4" />
             </span>
@@ -113,15 +139,19 @@ export function GlobalVoiceControlOverlay({
                       ? "Story Companion"
                       : phase === "SUCCESS"
                         ? "Done"
-                        : phase === "CLARIFICATION"
-                          ? "Clarification Needed"
-                          : "Voice Control Error"}
+                        : phase === "PERMISSION_DENIED"
+                          ? "Microphone access is blocked"
+                          : phase === "CLARIFICATION"
+                            ? "Clarification Needed"
+                            : "Voice Control Error"}
             </p>
             {phase !== "PROCESSING" && (
               <p className="mt-0.5 break-words text-[11.5px] text-[#d0bddb]">
                 {phase === "LISTENING"
                   ? "Speak your command, then release or click Stop & Send."
-                  : statusMessage}
+                  : phase === "PERMISSION_DENIED"
+                    ? getPermissionGuidance(platform, permissionState)
+                    : statusMessage}
               </p>
             )}
           </div>
@@ -201,6 +231,26 @@ export function GlobalVoiceControlOverlay({
           >
             <RotateCcw className="h-3 w-3" />
             <span>Retry</span>
+          </button>
+        </div>
+      )}
+
+      {phase === "PERMISSION_DENIED" && (
+        <div className="mt-2.5 flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={onRetry}
+            className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-white/10 px-2.5 py-1 text-[11px] font-medium text-white hover:bg-white/20"
+          >
+            <RotateCcw className="h-3 w-3" />
+            <span>Retry Permission</span>
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-transparent px-2.5 py-1 text-[11px] font-medium text-[#d0bddb] hover:bg-white/10"
+          >
+            <span>Close</span>
           </button>
         </div>
       )}

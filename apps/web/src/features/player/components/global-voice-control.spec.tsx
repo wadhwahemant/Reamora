@@ -1,7 +1,8 @@
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NARRATORS_MOCK } from "@/features/narrators";
 import type { BookNarrationSegment } from "@/lib/book-parser";
+import { services } from "@/services";
 import { useSettingHistoryStore } from "@/stores/setting-history.store";
 import {
   DEFAULT_NARRATION_SPEED,
@@ -9,6 +10,7 @@ import {
   useSettingsStore,
 } from "@/stores/settings.store";
 import { DEFAULT_READER_APPEARANCE } from "../config/reader-appearance";
+import { useGlobalVoiceControl } from "../hooks/use-global-voice-control";
 import { useInteractionPauseManager } from "../hooks/use-interaction-pause";
 import {
   markAudioPlaying,
@@ -524,5 +526,277 @@ describe("Global Voice Control — Universal Setting History, Undo & Reset", () 
     expect(win.__REAMORA_LATENCY__?.latest.completionToPlayRequestMs).not.toBeNull();
     expect(win.__REAMORA_LATENCY__?.latest.completionToAudioStartMs).not.toBeNull();
     expect(win.__REAMORA_LATENCY__?.latest.targetAudioPrepMs).not.toBeNull();
+  });
+});
+
+describe("mobile microphone permission flow", () => {
+  const originalMediaDevices = navigator.mediaDevices;
+  const originalIsSecureContext = window.isSecureContext;
+  const originalMediaRecorder = window.MediaRecorder;
+
+  beforeEach(() => {
+    vi.restoreAllMocks();
+    Object.defineProperty(window, "isSecureContext", {
+      configurable: true,
+      value: true,
+    });
+  });
+
+  function setupMediaMocks(getUserMediaImpl: () => Promise<MediaStream>) {
+    const stopTrack = vi.fn();
+    const mockStream = {
+      getTracks: () => [{ stop: stopTrack }],
+    } as unknown as MediaStream;
+
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: vi.fn(getUserMediaImpl),
+      },
+    });
+
+    class MockMediaRecorder {
+      static isTypeSupported = () => true;
+      state: "inactive" | "recording" = "inactive";
+      ondataavailable: ((event: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      start() {
+        this.state = "recording";
+      }
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable?.({ data: new Blob(["audio"], { type: "audio/webm" }) });
+        this.onstop?.();
+      }
+    }
+
+    Object.defineProperty(window, "MediaRecorder", {
+      configurable: true,
+      value: MockMediaRecorder,
+    });
+
+    return { stopTrack, mockStream };
+  }
+
+  function restoreMediaMocks() {
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: originalMediaDevices,
+    });
+    Object.defineProperty(window, "isSecureContext", {
+      configurable: true,
+      value: originalIsSecureContext,
+    });
+    Object.defineProperty(window, "MediaRecorder", {
+      configurable: true,
+      value: originalMediaRecorder,
+    });
+  }
+
+  it("calls getUserMedia directly on first tap and transitions to PERMISSION_DENIED on NotAllowedError, then retries", async () => {
+    const stopTrack = vi.fn();
+    const mockStream = {
+      getTracks: () => [{ stop: stopTrack }],
+    } as unknown as MediaStream;
+
+    let attempt = 0;
+    setupMediaMocks(async () => {
+      attempt += 1;
+      if (attempt === 1) {
+        const err = new Error("Permission denied");
+        err.name = "NotAllowedError";
+        throw err;
+      }
+      return mockStream;
+    });
+
+    vi.spyOn(services.companion, "transcribeSpeech").mockResolvedValue({
+      transcript: "pause",
+      language_code: "en-IN",
+      model: "saaras:v4",
+      mode: "transcribe",
+    });
+    vi.spyOn(services.companion, "interpretVoiceCommand").mockResolvedValue({
+      classification: "PLAYER_ACTION",
+      actionName: "pause",
+      args: {},
+      feedbackText: "Paused narration.",
+      clarificationPrompt: null,
+      question: null,
+      model: "sarvam-105b",
+    });
+
+    const actionContext = {
+      segments: [],
+      currentSegmentIndex: 0,
+      currentPage: 1,
+      totalPages: 10,
+      isPlaying: false,
+      volume: 1,
+      playbackSpeed: 1,
+      narratorId: DEFAULT_NARRATOR_ID,
+      narrators: NARRATORS_MOCK,
+      readerAppearance: DEFAULT_READER_APPEARANCE,
+      togglePlay: vi.fn().mockResolvedValue(undefined),
+      pauseAtCurrentPosition: vi.fn(),
+      resumeFromSnapshot: vi.fn().mockResolvedValue(undefined),
+      goToSegment: vi.fn(),
+      goToReaderPage: vi.fn(async (p: number) => ({ ok: true, pageNumber: p, totalPages: 10 })),
+      nextSegment: vi.fn(),
+      previousSegment: vi.fn(),
+      setVolume: vi.fn(),
+      setPlaybackSpeed: vi.fn(),
+      changeNarrator: vi.fn(),
+      updateReaderAppearance: vi.fn(),
+      openAppearanceStudio: vi.fn(),
+      openStoryCompanionWithQuestion: vi.fn(),
+      enterFullscreen: vi.fn().mockResolvedValue({ ok: true }),
+      exitFullscreen: vi.fn().mockResolvedValue({ ok: true }),
+      goToDashboard: vi.fn(),
+    };
+
+    const { result } = renderHook(() =>
+      useGlobalVoiceControl({
+        bookId: "book-1",
+        bookTitle: "Alice",
+        actionContext,
+        beginInteraction: vi.fn(),
+        endInteraction: vi.fn(),
+      })
+    );
+
+    try {
+      await act(async () => {
+        await result.current.startHoldToTalk();
+      });
+
+      expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
+      expect(result.current.phase).toBe("PERMISSION_DENIED");
+
+      await act(async () => {
+        await result.current.retryLastTranscript();
+      });
+
+      expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(2);
+      await waitFor(() => {
+        expect(result.current.phase).toBe("LISTENING");
+      });
+
+      await act(async () => {
+        result.current.stopHoldToTalk();
+      });
+
+      await waitFor(() => {
+        expect(stopTrack).toHaveBeenCalled();
+      });
+    } finally {
+      restoreMediaMocks();
+    }
+  });
+
+  it("shows insecure context message when window.isSecureContext is false", async () => {
+    Object.defineProperty(window, "isSecureContext", {
+      configurable: true,
+      value: false,
+    });
+
+    const actionContext = {
+      segments: [],
+      currentSegmentIndex: 0,
+      currentPage: 1,
+      totalPages: 10,
+      isPlaying: false,
+      volume: 1,
+      playbackSpeed: 1,
+      narratorId: DEFAULT_NARRATOR_ID,
+      narrators: NARRATORS_MOCK,
+      readerAppearance: DEFAULT_READER_APPEARANCE,
+      togglePlay: vi.fn().mockResolvedValue(undefined),
+      pauseAtCurrentPosition: vi.fn(),
+      resumeFromSnapshot: vi.fn().mockResolvedValue(undefined),
+      goToSegment: vi.fn(),
+      goToReaderPage: vi.fn(async (p: number) => ({ ok: true, pageNumber: p, totalPages: 10 })),
+      nextSegment: vi.fn(),
+      previousSegment: vi.fn(),
+      setVolume: vi.fn(),
+      setPlaybackSpeed: vi.fn(),
+      changeNarrator: vi.fn(),
+      updateReaderAppearance: vi.fn(),
+      openAppearanceStudio: vi.fn(),
+      openStoryCompanionWithQuestion: vi.fn(),
+      enterFullscreen: vi.fn().mockResolvedValue({ ok: true }),
+      exitFullscreen: vi.fn().mockResolvedValue({ ok: true }),
+      goToDashboard: vi.fn(),
+    };
+
+    const { result } = renderHook(() =>
+      useGlobalVoiceControl({
+        bookId: "book-1",
+        bookTitle: "Alice",
+        actionContext,
+        beginInteraction: vi.fn(),
+        endInteraction: vi.fn(),
+      })
+    );
+
+    try {
+      await act(async () => {
+        await result.current.startHoldToTalk();
+      });
+
+      expect(result.current.phase).toBe("PERMISSION_DENIED");
+      expect(result.current.permissionState).toBe("insecure");
+    } finally {
+      Object.defineProperty(window, "isSecureContext", {
+        configurable: true,
+        value: true,
+      });
+    }
+  });
+
+  it("renders PERMISSION_DENIED overlay with Android Chrome and iOS Safari guidance and Retry Permission button", () => {
+    const onRetry = vi.fn();
+    const onCancel = vi.fn();
+
+    const { rerender } = render(
+      <GlobalVoiceControlOverlay
+        phase="PERMISSION_DENIED"
+        statusMessage="Microphone blocked"
+        transcript=""
+        showOnboardingHint={false}
+        permissionState="denied"
+        platform="android-chrome"
+        onStartListening={vi.fn()}
+        onStopAndSend={vi.fn()}
+        onRetry={onRetry}
+        onCancel={onCancel}
+      />
+    );
+
+    expect(screen.getByText("Microphone access is blocked")).toBeInTheDocument();
+    expect(screen.getByText(/Allow Microphone, then tap Retry Permission/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Retry Permission/i }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(screen.getByRole("button", { name: /Close/i }));
+    expect(onCancel).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <GlobalVoiceControlOverlay
+        phase="PERMISSION_DENIED"
+        statusMessage="Microphone blocked"
+        transcript=""
+        showOnboardingHint={false}
+        permissionState="denied"
+        platform="ios-safari"
+        onStartListening={vi.fn()}
+        onStopAndSend={vi.fn()}
+        onRetry={onRetry}
+        onCancel={onCancel}
+      />
+    );
+
+    expect(screen.getByText(/Safari address bar/i)).toBeInTheDocument();
   });
 });
