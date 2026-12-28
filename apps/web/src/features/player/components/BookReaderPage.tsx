@@ -317,6 +317,26 @@ export function computeActiveSentenceIndex(
   return sentences.length - 1;
 }
 
+export function computeSentenceStartRatio(
+  sentences: string[],
+  sentenceIndex: number
+): number {
+  if (sentences.length <= 1 || sentenceIndex <= 0) {
+    return 0;
+  }
+
+  const clampedIdx = Math.min(sentenceIndex, sentences.length - 1);
+  const weights = sentences.map((s) => Math.max(8, s.trim().length) + 4);
+  const totalWeight = weights.reduce((sum, w) => sum + w, 0);
+  if (totalWeight <= 0) return 0;
+
+  let beforeWeight = 0;
+  for (let i = 0; i < clampedIdx; i += 1) {
+    beforeWeight += weights[i];
+  }
+  return Math.min(0.96, Math.max(0, beforeWeight / totalWeight));
+}
+
 export function HighlightedSegmentText({
   text,
   fullText,
@@ -324,6 +344,7 @@ export function HighlightedSegmentText({
   isActive,
   currentTime,
   duration,
+  activeSentenceOverride = null,
 }: {
   text: string;
   fullText?: string;
@@ -331,44 +352,56 @@ export function HighlightedSegmentText({
   isActive: boolean;
   currentTime: number;
   duration: number;
+  activeSentenceOverride?: number | null;
 }) {
-  if (!isActive) {
-    return <>{text}</>;
-  }
-
   const sourceText = fullText ?? text;
   const fullSentences = splitIntoSentences(sourceText);
-  const activeSentenceIdx = computeActiveSentenceIndex(
-    fullSentences,
-    currentTime,
-    duration
-  );
 
-  let activeStart = 0;
-  for (let i = 0; i < activeSentenceIdx; i += 1) {
-    activeStart += fullSentences[i].length;
-  }
-  const activeEnd = activeStart + (fullSentences[activeSentenceIdx]?.length ?? 0);
+  const activeSentenceIdx = isActive
+    ? activeSentenceOverride !== null && activeSentenceOverride >= 0
+      ? Math.min(activeSentenceOverride, Math.max(0, fullSentences.length - 1))
+      : computeActiveSentenceIndex(fullSentences, currentTime, duration)
+    : -1;
+
+  const fullSentenceRanges = fullSentences.reduce<
+    Array<{ start: number; end: number }>
+  >((acc, sentence) => {
+    const start = acc.length === 0 ? 0 : acc[acc.length - 1].end;
+    acc.push({ start, end: start + sentence.length });
+    return acc;
+  }, []);
 
   const sliceStart =
     fullText && isContinuation ? Math.max(0, sourceText.lastIndexOf(text)) : 0;
   const sliceSentences = splitIntoSentences(text);
 
   const sentenceEntries = sliceSentences.reduce<
-    Array<{ sentence: string; start: number; end: number }>
+    Array<{ sentence: string; start: number; end: number; globalSentenceIndex: number }>
   >((acc, sentence) => {
     const start = acc.length === 0 ? sliceStart : acc[acc.length - 1].end;
-    acc.push({ sentence, start, end: start + sentence.length });
+    const end = start + sentence.length;
+    const matchedIdx = fullSentenceRanges.findIndex(
+      (r) => end > r.start && start < r.end
+    );
+    acc.push({
+      sentence,
+      start,
+      end,
+      globalSentenceIndex: matchedIdx >= 0 ? matchedIdx : acc.length,
+    });
     return acc;
   }, []);
 
+  const activeRange =
+    activeSentenceIdx >= 0 ? fullSentenceRanges[activeSentenceIdx] : undefined;
+
   return (
     <>
-      {sentenceEntries.map(({ sentence, start: sentStart, end: sentEnd }, idx) => {
-        const isCurrentSentence = sentEnd > activeStart && sentStart < activeEnd;
-        if (!isCurrentSentence) {
-          return <span key={idx}>{sentence}</span>;
-        }
+      {sentenceEntries.map(({ sentence, start: sentStart, end: sentEnd, globalSentenceIndex }, idx) => {
+        const isCurrentSentence =
+          Boolean(activeRange) &&
+          sentEnd > activeRange!.start &&
+          sentStart < activeRange!.end;
 
         const leadingSpaceMatch = sentence.match(/^(\s+)/);
         const trailingSpaceMatch = sentence.match(/(\s+)$/);
@@ -380,13 +413,23 @@ export function HighlightedSegmentText({
           <span key={idx}>
             {leading}
             <span
-              data-testid="active-narration-sentence"
-              className="rounded-sm px-0.5 box-decoration-clone transition-colors duration-200"
-              style={{
-                backgroundColor:
-                  "var(--reamora-reader-highlight-bg, rgba(203, 183, 212, 0.65))",
-                color: "var(--reamora-reader-highlight-fg, #211620)",
-              }}
+              data-sentence-index={globalSentenceIndex}
+              data-testid={isCurrentSentence ? "active-narration-sentence" : undefined}
+              className={cn(
+                "cursor-pointer rounded-sm px-0.5 box-decoration-clone transition-colors duration-150",
+                isCurrentSentence
+                  ? ""
+                  : "hover:bg-[var(--reamora-reader-highlight-bg,rgba(203,183,212,0.28))]"
+              )}
+              style={
+                isCurrentSentence
+                  ? {
+                      backgroundColor:
+                        "var(--reamora-reader-highlight-bg, rgba(203, 183, 212, 0.65))",
+                      color: "var(--reamora-reader-highlight-fg, #211620)",
+                    }
+                  : undefined
+              }
             >
               {core || sentence}
             </span>
@@ -406,11 +449,12 @@ interface BookReaderPageProps {
   pageCount: number | null;
   currentTime?: number;
   duration?: number;
+  selectedSentenceIndex?: number | null;
   fullScreen?: boolean;
   typography?: ResolvedReaderTypography;
   hiddenSegmentIndices?: Set<number>;
   onPageInfoChange?: (info: { currentPage: number; totalPages: number }) => void;
-  onSelectSegment: (index: number) => void;
+  onSelectSegment: (index: number, sentenceIndex?: number, sentenceRatio?: number) => void;
 }
 
 export function BookReaderPage({
@@ -420,6 +464,7 @@ export function BookReaderPage({
   currentSegmentIndex,
   currentTime = 0,
   duration = 0,
+  selectedSentenceIndex = null,
   fullScreen = false,
   typography,
   hiddenSegmentIndices,
@@ -744,6 +789,7 @@ export function BookReaderPage({
           isActive={isActive}
           currentTime={currentTime}
           duration={duration}
+          activeSentenceOverride={isActive ? selectedSentenceIndex : null}
         />
       </p>
     );
@@ -822,9 +868,25 @@ export function BookReaderPage({
                 <button
                   ref={isActive && !isContinuation ? activeRef : undefined}
                   type="button"
-                  onClick={() => onSelectSegment(globalIndex)}
+                  onClick={(e) => {
+                    if (manualPageIndex !== null) {
+                      setManualPageIndex(null);
+                    }
+                    const targetEl = e.target instanceof HTMLElement ? e.target : null;
+                    const sentenceEl = targetEl?.closest("[data-sentence-index]");
+                    if (sentenceEl) {
+                      const sentIdx = Number(sentenceEl.getAttribute("data-sentence-index"));
+                      if (Number.isInteger(sentIdx) && sentIdx >= 0) {
+                        const sentences = splitIntoSentences(segment.text);
+                        const ratio = computeSentenceStartRatio(sentences, sentIdx);
+                        onSelectSegment(globalIndex, sentIdx, ratio);
+                        return;
+                      }
+                    }
+                    onSelectSegment(globalIndex);
+                  }}
                   aria-current={isActive ? "true" : undefined}
-                  className="block w-full rounded-md text-left transition-colors hover:bg-black/[0.03] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b3f63]"
+                  className="block w-full rounded-md text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b3f63]"
                 >
                   {renderSegmentBody(item, isActive)}
                 </button>

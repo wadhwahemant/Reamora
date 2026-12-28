@@ -3,10 +3,12 @@
 import {
   AudioLines,
   Bot,
+  Check,
   ChevronRight,
   Globe,
   Info,
   Languages,
+  MessageSquareHeart,
   Monitor,
   Palette,
   Play,
@@ -35,7 +37,7 @@ import { cn } from "@/lib/utils";
 import { services } from "@/services";
 import type { BookTranslationVersionSummary } from "@/services/rest/translation.rest";
 import { useAuthStore, useLibraryStore, usePlayerStore, useSettingsStore } from "@/stores";
-import type { ThemeMode } from "@/types";
+import type { NarratorChattiness, ThemeMode } from "@/types";
 import { SettingsCard } from "./SettingsCard";
 import { VoiceSelector } from "./VoiceSelector";
 
@@ -70,6 +72,7 @@ export function SettingsView() {
     defaultNarratorId,
     companionPersonality,
     companionVoiceId,
+    narratorChattiness,
     narrationSpeed,
     autoContinue,
     theme,
@@ -82,6 +85,7 @@ export function SettingsView() {
     setDefaultNarratorId,
     setCompanionPersonality,
     setCompanionVoiceId,
+    setNarratorChattiness,
     setNarrationSpeed,
     setAutoContinue,
     setTheme,
@@ -280,6 +284,63 @@ export function SettingsView() {
                   toast.success(`Companion voice set to ${found?.name ?? "selected voice"}.`);
                 }}
               />
+            </div>
+
+            <div className="space-y-2.5 pt-3" role="region" aria-label="Living Narrator AI Chattiness">
+              <div className="flex items-center gap-2.5 text-[13px] font-medium text-foreground">
+                <MessageSquareHeart className="h-4 w-4 text-muted-foreground" />
+                <span>AI Chattiness (Living Narrator)</span>
+              </div>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    {
+                      value: "NONE",
+                      label: "None",
+                      desc: "No interruptions. Your narrator only speaks when you ask.",
+                    },
+                    {
+                      value: "MEDIUM",
+                      label: "Medium",
+                      desc: "Occasional reactions to interesting moments in the story.",
+                    },
+                    {
+                      value: "MORE",
+                      label: "More",
+                      desc: "An expressive companion that reacts more frequently.",
+                    },
+                  ] as const
+                ).map((option) => {
+                  const selected = narratorChattiness === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        const nextLevel: NarratorChattiness = option.value;
+                        setNarratorChattiness(nextLevel);
+                        persistRemotePreference({ narratorChattiness: nextLevel });
+                        toast.success(`Living Narrator chattiness set to ${option.label}.`);
+                      }}
+                      className={cn(
+                        "flex flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left transition-colors",
+                        selected
+                          ? "border-primary bg-secondary/55 shadow-sm"
+                          : "border-border bg-background/70 hover:bg-muted/70"
+                      )}
+                    >
+                      <span className="flex w-full items-center justify-between text-xs font-medium text-foreground">
+                        <span>{option.label}</span>
+                        {selected && <Check className="h-3.5 w-3.5 text-primary" />}
+                      </span>
+                      <span className="text-[10.5px] leading-snug text-muted-foreground">
+                        {option.desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </SettingsCard>
 

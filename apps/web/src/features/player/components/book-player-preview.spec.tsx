@@ -316,12 +316,16 @@ describe("BookPlayerView in Development Preview Mode", () => {
 
     await screen.findByTestId("book-player-backdrop");
 
-    // 3-part bottom bar present
+    // 3-button bottom bar: Translate (left), Expand arrow (center), Settings (right)
     expect(
-      screen.getByText("Press CAPS LOCK to ask your narrator anything")
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Open audio player" })).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Appearance Studio" })).toHaveLength(1);
+      screen.queryByText("Press CAPS LOCK to ask your narrator anything")
+    ).not.toBeInTheDocument();
+    const translateBtn = screen.getByRole("button", { name: "Translate Book" });
+    const expandBtn = screen.getByRole("button", { name: "Open audio player" });
+    const settingsBtns = screen.getAllByRole("button", { name: "Appearance Studio" });
+    expect(settingsBtns).toHaveLength(1);
+    expect(translateBtn.compareDocumentPosition(expandBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(expandBtn.compareDocumentPosition(settingsBtns[0]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
     // Cluttered buttons removed from bottom bar
     expect(screen.queryByRole("button", { name: /Listen/i })).not.toBeInTheDocument();

@@ -92,17 +92,85 @@ export function AppearanceStudioDialog({
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 font-serif text-2xl font-medium text-foreground">
               <Palette className="h-5 w-5 text-primary" />
-              <span>Appearance Studio</span>
+              <span>Reader &amp; Narrator Settings</span>
             </DialogTitle>
             <DialogDescription className="text-xs text-muted-foreground">
-              Customize your reading atmosphere and highlight color independently using curated
-              genre moods or the full 360° color wheel. Ivory book pages stay crisp and unchanged.
+              Adjust Living Narrator chattiness, reading atmosphere, typography, and highlight colors.
+              Ivory book pages stay crisp and unchanged.
             </DialogDescription>
           </DialogHeader>
         </div>
 
         <ScrollArea className="max-h-[calc(90vh-140px)] px-6 py-4">
           <div className="space-y-6">
+            {/* Section A: AI Chattiness (Living Narrator) — placed first so it's immediately visible */}
+            <section
+              aria-label="AI Chattiness"
+              className="space-y-3 rounded-xl border border-border/80 bg-secondary/20 p-4"
+            >
+              <div>
+                <h3 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
+                  <MessageSquareHeart className="h-3.5 w-3.5 text-primary" />
+                  <span>AI Chattiness</span>
+                </h3>
+                <p className="text-[11px] text-muted-foreground">
+                  Choose how often your narrator shares thoughts and reactions while you read.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                {(
+                  [
+                    {
+                      value: "NONE",
+                      label: "None",
+                      desc: "No interruptions. Your narrator only speaks when you ask.",
+                    },
+                    {
+                      value: "MEDIUM",
+                      label: "Medium",
+                      desc: "Occasional reactions to interesting moments in the story.",
+                    },
+                    {
+                      value: "MORE",
+                      label: "More",
+                      desc: "An expressive companion that reacts more frequently.",
+                    },
+                  ] as const
+                ).map((option) => {
+                  const selected = narratorChattiness === option.value;
+                  return (
+                    <button
+                      key={option.value}
+                      type="button"
+                      aria-pressed={selected}
+                      onClick={() => {
+                        const nextLevel: NarratorChattiness = option.value;
+                        setNarratorChattiness(nextLevel);
+                        void services.settings
+                          .updatePreferences({ narratorChattiness: nextLevel })
+                          .catch(() => undefined);
+                      }}
+                      className={cn(
+                        "flex flex-col items-start gap-1 rounded-lg border px-3 py-2.5 text-left transition-colors",
+                        selected
+                          ? "border-primary bg-secondary/65 shadow-sm"
+                          : "border-border bg-background/75 hover:bg-muted/70"
+                      )}
+                    >
+                      <span className="flex w-full items-center justify-between text-xs font-medium text-foreground">
+                        <span>{option.label}</span>
+                        {selected && <Check className="h-3.5 w-3.5 text-primary" />}
+                      </span>
+                      <span className="text-[10.5px] leading-snug text-muted-foreground">
+                        {option.desc}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
             {/* Live Two-Page Book Preview */}
             <section aria-label="Live reader preview" className="space-y-2">
               <div className="flex items-center justify-between text-xs">
@@ -604,71 +672,6 @@ export function AppearanceStudioDialog({
                   )
                 }
               />
-            </section>
-
-            {/* Section C: AI Chattiness (Living Narrator) */}
-            <section aria-label="AI Chattiness" className="space-y-3 border-t border-border pt-4">
-              <div>
-                <h3 className="flex items-center gap-1.5 text-sm font-medium text-foreground">
-                  <MessageSquareHeart className="h-3.5 w-3.5 text-primary" />
-                  <span>AI Chattiness</span>
-                </h3>
-                <p className="text-[11px] text-muted-foreground">
-                  Choose how often your narrator shares thoughts and reactions while you read.
-                </p>
-              </div>
-
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                {(
-                  [
-                    {
-                      value: "NONE",
-                      label: "None",
-                      desc: "Pure audiobook narration with no unsolicited reactions.",
-                    },
-                    {
-                      value: "MEDIUM",
-                      label: "Medium",
-                      desc: "Occasional brief reactions on major twists and emotional peaks.",
-                    },
-                    {
-                      value: "MORE",
-                      label: "More",
-                      desc: "More frequent conversational observations as the story unfolds.",
-                    },
-                  ] as const
-                ).map((option) => {
-                  const selected = narratorChattiness === option.value;
-                  return (
-                    <button
-                      key={option.value}
-                      type="button"
-                      aria-pressed={selected}
-                      onClick={() => {
-                        const nextLevel: NarratorChattiness = option.value;
-                        setNarratorChattiness(nextLevel);
-                        void services.settings
-                          .updatePreferences({ narratorChattiness: nextLevel })
-                          .catch(() => undefined);
-                      }}
-                      className={cn(
-                        "flex flex-col items-start gap-1 rounded-lg border px-3 py-2 text-left transition-colors",
-                        selected
-                          ? "border-primary bg-secondary/55"
-                          : "border-border bg-background/70 hover:bg-muted/70"
-                      )}
-                    >
-                      <span className="flex w-full items-center justify-between text-xs font-medium text-foreground">
-                        <span>{option.label}</span>
-                        {selected && <Check className="h-3.5 w-3.5 text-primary" />}
-                      </span>
-                      <span className="text-[10.5px] leading-snug text-muted-foreground">
-                        {option.desc}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
             </section>
           </div>
         </ScrollArea>

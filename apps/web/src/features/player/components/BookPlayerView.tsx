@@ -5,12 +5,10 @@ import {
   AlertCircle,
   ArrowLeft,
   ChevronUp,
-  Filter,
   Languages,
   Loader2,
   Maximize2,
   Menu,
-  MessageCircleQuestion,
   Minimize2,
   Pause,
   Play,
@@ -28,6 +26,10 @@ import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { ROUTES } from "@/constants";
 import { StoryCompanionDrawer } from "@/features/companion";
 import { VoiceConversationPanel } from "@/features/companion/components/VoiceConversationPanel";
+import {
+  getNarratorProfileById,
+} from "@/features/narrators";
+import type { NarratorChattiness } from "@/types";
 import type { BookNarrationSegment } from "@/lib/book-parser";
 import { isDevPreviewSession } from "@/lib/dev-preview-session";
 import { cn } from "@/lib/utils";
@@ -102,6 +104,8 @@ function HydratedBookPlayer({
     readerAppearance,
     syncReaderAppearanceForUser,
     contentFilterPreferences,
+    narratorChattiness,
+    setNarratorChattiness,
   } = useSettingsStore();
 
   useEffect(() => {
@@ -113,7 +117,6 @@ function HydratedBookPlayer({
   const [playerExpanded, setPlayerExpanded] = useState(false);
   const [contentPrefsOpen, setContentPrefsOpen] = useState(false);
   const [showSkippedSections, setShowSkippedSections] = useState(false);
-  const [overviewDismissed, setOverviewDismissed] = useState(false);
   const [isFullscreenReading, setIsFullscreenReading] = useState(false);
 
   const { sections: detectedSections, categoryBySegmentIndex } = useMemo(
@@ -146,9 +149,6 @@ function HydratedBookPlayer({
       ? skippedSegmentIndices
       : undefined;
 
-  const supplementarySectionCount = detectedSections.filter(
-    (s) => s.category !== "main"
-  ).length;
   const [pageInfo, setPageInfo] = useState<{ currentPage: number; totalPages: number }>({
     currentPage: 1,
     totalPages: 1,
@@ -195,6 +195,7 @@ function HydratedBookPlayer({
 
   const {
     currentSegmentIndex,
+    activeSentenceOverride,
     narratorId,
     playbackSpeed,
     volume,
@@ -631,12 +632,19 @@ function HydratedBookPlayer({
           <div
             role="status"
             aria-label="Living Narrator Reaction"
-            className="mb-3 w-full max-w-[760px] rounded-2xl border border-[#b895cb]/45 bg-[#2d2136]/92 px-4 py-3 text-[#f7efe6] shadow-xl backdrop-blur-md"
+            className="mb-3 w-full max-w-[760px] rounded-2xl border border-[#b895cb]/55 bg-[#2d2136]/95 px-4 py-3 text-[#f7efe6] shadow-xl backdrop-blur-md"
           >
             <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 text-xs font-medium text-[#e2cde8]">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#e2cde8]">
                 <Sparkles className="h-3.5 w-3.5 text-[#c79ce0]" />
-                <span>Narrator Reaction</span>
+                <span>
+                  Narrator Reaction ·{" "}
+                  {(availableNarrators.find((n) => n.id === narratorId) ??
+                    getNarratorProfileById(narratorId)).name}
+                </span>
+                <span className="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] text-[#f7efe6]">
+                  {isPlayingReaction ? "Speaking Commentary" : "Commentary Paused"}
+                </span>
                 {activeReaction.emotion && (
                   <span className="rounded-full border border-[#c79ce0]/35 bg-[#c79ce0]/15 px-2 py-0.5 text-[10px] capitalize text-[#eadbf3]">
                     {activeReaction.emotion}
@@ -711,42 +719,6 @@ function HydratedBookPlayer({
           </div>
         )}
 
-        {!isFullscreenReading &&
-          !overviewDismissed &&
-          supplementarySectionCount > 0 && (
-            <div className="mb-2 flex w-full max-w-[780px] flex-wrap items-center justify-between gap-2 rounded-xl border border-white/15 bg-[#2d2136]/80 px-3.5 py-2 text-xs text-[#f7efe6] backdrop-blur-md">
-              <div className="flex items-center gap-2">
-                <Filter className="h-3.5 w-3.5 text-[#e2cde8]" />
-                <span>
-                  Detected {detectedSections.length - supplementarySectionCount} main{" "}
-                  {detectedSections.length - supplementarySectionCount === 1
-                    ? "section"
-                    : "sections"}{" "}
-                  &amp; {supplementarySectionCount} supplementary{" "}
-                  {supplementarySectionCount === 1 ? "section" : "sections"}
-                  {skippedSegmentIndices.size > 0 ? " (auto-skip active)" : ""}.
-                </span>
-              </div>
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setContentPrefsOpen(true)}
-                  className="rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium hover:bg-white/20"
-                >
-                  Content Preferences
-                </button>
-                <button
-                  type="button"
-                  aria-label="Dismiss content overview"
-                  onClick={() => setOverviewDismissed(true)}
-                  className="rounded-full p-0.5 text-[#e2cde8] hover:bg-white/15"
-                >
-                  <X className="h-3.5 w-3.5" />
-                </button>
-              </div>
-            </div>
-          )}
-
         {segments.length === 0 ? (
           <div className="mx-auto max-w-[560px] rounded-2xl border border-[#d6c5ba] bg-[#f7efe6] p-8 text-center text-[#261c24] shadow-xl">
             <p className="font-serif text-xl font-medium">No readable text segments yet</p>
@@ -764,11 +736,14 @@ function HydratedBookPlayer({
               pageCount={pageCount}
               currentTime={currentTime}
               duration={duration}
+              selectedSentenceIndex={activeSentenceOverride}
               fullScreen={isFullscreenReading}
               typography={resolvedAppearance.typography}
               hiddenSegmentIndices={hiddenSegmentIndices}
               onPageInfoChange={handlePageInfoChange}
-              onSelectSegment={(idx) => goToSegment(idx, true)}
+              onSelectSegment={(idx, sentenceIdx, ratio) =>
+                goToSegment(idx, true, ratio ?? 0, sentenceIdx)
+              }
             />
           </div>
         )}
@@ -791,32 +766,8 @@ function HydratedBookPlayer({
 
       {/* Minimal Three-Part Bottom Controls */}
       {segments.length > 0 && !playerExpanded && !isFullscreenReading && (
-        <div className="fixed bottom-3 left-1/2 z-30 flex w-[calc(100%-1.5rem)] max-w-[680px] -translate-x-1/2 items-center justify-center gap-2.5 sm:w-auto sm:gap-3.5">
-          {/* LEFT — Ask Your Narrator */}
-          <button
-            type="button"
-            onClick={openAskNarrator}
-            aria-label="Ask Your Narrator"
-            title="Press CAPS LOCK to ask your narrator anything"
-            className="inline-flex h-9 min-w-0 items-center gap-2 rounded-full border border-[#c8b8d6]/30 bg-[#2d2136]/85 px-3.5 text-[11px] font-medium text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:border-[#c8b8d6]/55 hover:bg-[#3c2d48] sm:px-4 sm:text-xs"
-          >
-            <MessageCircleQuestion className="h-3.5 w-3.5 shrink-0 text-[#e2cde8]" />
-            <span className="truncate">Press CAPS LOCK to ask your narrator anything</span>
-          </button>
-
-          {/* CENTRE — Prominent Circular Expand Book Player */}
-          <button
-            type="button"
-            onClick={() => setPlayerExpanded(true)}
-            aria-label="Open audio player"
-            aria-expanded={false}
-            title="Expand audiobook player"
-            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#5b3f63] text-[#faf6f2] shadow-[0_10px_28px_rgba(14,7,20,0.45)] ring-2 ring-[#e2cde8]/45 transition-all duration-200 hover:scale-105 hover:bg-[#4b3352] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e2cde8]"
-          >
-            <ChevronUp className="h-5 w-5" />
-          </button>
-
-          {/* RIGHT — Translate & Settings */}
+        <div className="fixed bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center justify-center gap-3.5">
+          {/* LEFT — Translate Book */}
           <button
             type="button"
             aria-label="Translate Book"
@@ -832,10 +783,23 @@ function HydratedBookPlayer({
             <Languages className="h-4 w-4" />
           </button>
 
+          {/* CENTRE — Prominent Circular Expand Book Player */}
+          <button
+            type="button"
+            onClick={() => setPlayerExpanded(true)}
+            aria-label="Open audio player"
+            aria-expanded={false}
+            title="Expand audiobook player"
+            className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#5b3f63] text-[#faf6f2] shadow-[0_10px_28px_rgba(14,7,20,0.45)] ring-2 ring-[#e2cde8]/45 transition-all duration-200 hover:scale-105 hover:bg-[#4b3352] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#e2cde8]"
+          >
+            <ChevronUp className="h-5 w-5" />
+          </button>
+
+          {/* RIGHT — Settings */}
           <button
             type="button"
             aria-label="Appearance Studio"
-            title="Settings & Appearance"
+            title="Reader & Living Narrator Settings"
             onClick={() => setAppearanceOpen(true)}
             className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#2d2136]/85 text-[#f7efe6] shadow-md backdrop-blur-md transition-colors hover:bg-[#3c2d48]"
           >
@@ -904,6 +868,17 @@ function HydratedBookPlayer({
             bookLanguage={bookLanguage}
             narrators={availableNarrators}
             activeEmotion={activeEmotion}
+            narratorChattiness={narratorChattiness}
+            activeReaction={activeReaction}
+            isPlayingReaction={isPlayingReaction}
+            onChattinessChange={(nextLevel: NarratorChattiness) => {
+              setNarratorChattiness(nextLevel);
+              void services.settings
+                .updatePreferences({ narratorChattiness: nextLevel })
+                .catch(() => undefined);
+              toast.success(`Living Narrator set to ${nextLevel.toLowerCase()}.`);
+            }}
+            onSkipReaction={skipReaction}
             playbackSpeed={playbackSpeed}
             volume={volume}
             isMuted={isMuted}

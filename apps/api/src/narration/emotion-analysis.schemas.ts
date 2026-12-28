@@ -224,7 +224,59 @@ function stripCodeFences(raw: string): string {
   if (fenceMatch?.[1]) {
     return fenceMatch[1].trim();
   }
-  return trimmed;
+  return trimmed
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+}
+
+function recoverTruncatedObjectArray(cleaned: string): unknown[] {
+  const arrStart = cleaned.indexOf('[');
+  if (arrStart === -1) return [];
+
+  const recovered: unknown[] = [];
+  let inString = false;
+  let escape = false;
+  let depth = 0;
+  let objStart = -1;
+
+  for (let i = arrStart + 1; i < cleaned.length; i += 1) {
+    const ch = cleaned[i];
+    if (escape) {
+      escape = false;
+      continue;
+    }
+    if (ch === '\\' && inString) {
+      escape = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      continue;
+    }
+    if (inString) continue;
+
+    if (ch === '{') {
+      if (depth === 0) {
+        objStart = i;
+      }
+      depth += 1;
+    } else if (ch === '}') {
+      if (depth > 0) {
+        depth -= 1;
+        if (depth === 0 && objStart !== -1) {
+          const slice = cleaned.slice(objStart, i + 1);
+          try {
+            recovered.push(JSON.parse(slice));
+          } catch {
+            // Skip malformed partial item
+          }
+          objStart = -1;
+        }
+      }
+    }
+  }
+  return recovered;
 }
 
 function extractJsonSlice(text: string): string {
@@ -249,6 +301,47 @@ function extractJsonSlice(text: string): string {
   return cleaned;
 }
 
+function resolveAliasedValue<T extends string>(
+  rawValue: string,
+  aliases: Record<string, T>,
+  keywordRules: ReadonlyArray<[RegExp, T]>,
+  fallback: T,
+): T {
+  if (!rawValue) return fallback;
+  const direct = aliases[rawValue];
+  if (direct) return direct;
+  for (const [pattern, mapped] of keywordRules) {
+    if (pattern.test(rawValue)) return mapped;
+  }
+  return fallback;
+}
+
+const EMOTION_KEYWORD_RULES: ReadonlyArray<[RegExp, NarrationEmotion]> = [
+  [/panic|terror|dread|fright|alarm|afraid|fear/, 'fear'],
+  [/suspense|tense|tension|ominous|mystery|eerie|uneas|curio/, 'suspense'],
+  [/surpris|shock|astonish|amaze|startl|sudden/, 'surprise'],
+  [/sad|grief|sorrow|melanchol|mourn|despair|lonely|weep/, 'sadness'],
+  [/anger|angry|fury|rage|furious|irritat|frustrat|indign/, 'anger'],
+  [/excit|thrill|enthusias|eager|urgent/, 'excitement'],
+  [/happy|joy|delight|cheer|glad|elated/, 'happy'],
+  [/humour|humor|funny|comic|amuse|playful|witty|absurd/, 'humour'],
+  [/romanc|love|affection|tender|passion/, 'romance'],
+  [/calm|peace|seren|tranquil|gentle|weary|boredom/, 'calmness'],
+];
+
+const DELIVERY_KEYWORD_RULES: ReadonlyArray<[RegExp, NarrationDelivery]> = [
+  [/dramatic|theatric/, 'dramatic'],
+  [/emphatic|urgent|sharp|forceful|intense|breathless/, 'emphatic'],
+  [/tense|anxious|nervous|clipped/, 'tense'],
+  [/playful|lighthearted|witty|whimsical/, 'playful'],
+  [/somber|sombre|solemn|grave|mourn/, 'somber'],
+  [/warm|affectionate|kind/, 'warm'],
+  [/gentle|soft|quiet|whisper|tender/, 'gentle'],
+  [/controlled|measured|deliberate|steady/, 'controlled'],
+  [/restrained|subdued|weary/, 'restrained'],
+  [/energetic|lively|upbeat|brisk/, 'energetic'],
+];
+
 function normalizeCandidate(rawObj: unknown): Record<string, unknown> | null {
   if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) {
     return null;
@@ -258,6 +351,19 @@ function normalizeCandidate(rawObj: unknown): Record<string, unknown> | null {
   const rawEmotion = typeof obj.emotion === 'string' ? obj.emotion.trim().toLowerCase() : '';
   const rawDelivery = typeof obj.delivery === 'string' ? obj.delivery.trim().toLowerCase() : '';
   const rawPace = typeof obj.pace === 'string' ? obj.pace.trim().toLowerCase() : '';
+  const resolvedEmotion = resolveAliasedValue(
+    rawEmotion,
+    EMOTION_ALIASES,
+    EMOTION_KEYWORD_RULES,
+    'neutral',
+  );
+  const resolvedDelivery = resolveAliasedValue(
+    rawDelivery,
+    DELIVERY_ALIASES,
+    DELIVERY_KEYWORD_RULES,
+    'natural',
+  );
+  const resolvedPace = resolveAliasedValue(rawPace, PACE_ALIASES, [], 'normal');
 
   const rawIntensity =
     typeof obj.intensity === 'number'
@@ -319,10 +425,10 @@ function normalizeCandidate(rawObj: unknown): Record<string, unknown> | null {
     : 0.75;
 
   return {
-    emotion: EMOTION_ALIASES[rawEmotion] ?? 'neutral',
+    emotion: resolvedEmotion,
     intensity: clampedIntensity,
-    delivery: DELIVERY_ALIASES[rawDelivery] ?? 'natural',
-    pace: PACE_ALIASES[rawPace] ?? 'normal',
+    delivery: resolvedDelivery,
+    pace: resolvedPace,
     pause_before: parsePauseFlag(obj.pause_before),
     pause_after: parsePauseFlag(obj.pause_after),
     is_dialogue: Boolean(obj.is_dialogue),
@@ -334,7 +440,7 @@ function normalizeCandidate(rawObj: unknown): Record<string, unknown> | null {
     narrative_tone:
       typeof obj.narrative_tone === 'string' && obj.narrative_tone.trim().length > 0
         ? obj.narrative_tone.trim().slice(0, 80)
-        : EMOTION_ALIASES[rawEmotion] ?? 'neutral',
+        : resolvedEmotion,
     scene_type: sceneType,
     character_references: parseStringArray(obj.character_references, 10, 80),
     significant_events: parseStringArray(obj.significant_events, 5, 180),
@@ -397,44 +503,57 @@ export function parseBatchEmotionAnalysisResponse(
   const fallbackList = () =>
     Array.from({ length: expectedCount }, () => ({ ...DEFAULT_EMOTION_ANALYSIS }));
 
+  const cleaned = stripCodeFences(raw);
+  let items: unknown[] = [];
+
   try {
     const jsonText = extractJsonSlice(raw);
     const parsed = JSON.parse(jsonText) as unknown;
 
-    let items: unknown[] = [];
     if (Array.isArray(parsed)) {
       items = parsed;
-    } else if (
-      parsed &&
-      typeof parsed === 'object' &&
-      Array.isArray((parsed as Record<string, unknown>).segments)
-    ) {
-      items = (parsed as Record<string, unknown>).segments as unknown[];
-    } else if (parsed && typeof parsed === 'object' && expectedCount === 1) {
-      items = [parsed];
+    } else if (parsed && typeof parsed === 'object') {
+      const record = parsed as Record<string, unknown>;
+      const arrayCandidate =
+        record.segments ??
+        record.analyses ??
+        record.items ??
+        record.results ??
+        record.passages ??
+        record.data;
+      if (Array.isArray(arrayCandidate)) {
+        items = arrayCandidate;
+      } else if (expectedCount === 1) {
+        items = [parsed];
+      } else {
+        return { analyses: fallbackList(), validCount: 0 };
+      }
     } else {
       return { analyses: fallbackList(), validCount: 0 };
     }
-
-    let validCount = 0;
-    const analyses: EmotionAnalysis[] = [];
-    for (let i = 0; i < expectedCount; i += 1) {
-      const normalized = normalizeCandidate(items[i]);
-      if (!normalized) {
-        analyses.push({ ...DEFAULT_EMOTION_ANALYSIS });
-        continue;
-      }
-      const validated = emotionAnalysisSchema.safeParse(normalized);
-      if (validated.success) {
-        analyses.push(validated.data);
-        validCount += 1;
-      } else {
-        analyses.push({ ...DEFAULT_EMOTION_ANALYSIS });
-      }
-    }
-
-    return { analyses, validCount };
   } catch {
-    return { analyses: fallbackList(), validCount: 0 };
+    items = recoverTruncatedObjectArray(cleaned);
+    if (items.length === 0) {
+      return { analyses: fallbackList(), validCount: 0 };
+    }
   }
+
+  let validCount = 0;
+  const analyses: EmotionAnalysis[] = [];
+  for (let i = 0; i < expectedCount; i += 1) {
+    const normalized = normalizeCandidate(items[i]);
+    if (!normalized) {
+      analyses.push({ ...DEFAULT_EMOTION_ANALYSIS });
+      continue;
+    }
+    const validated = emotionAnalysisSchema.safeParse(normalized);
+    if (validated.success) {
+      analyses.push(validated.data);
+      validCount += 1;
+    } else {
+      analyses.push({ ...DEFAULT_EMOTION_ANALYSIS });
+    }
+  }
+
+  return { analyses, validCount };
 }

@@ -559,4 +559,94 @@ describe('Emotion-Aware Narration Engine (14 scenarios)', () => {
       }),
     );
   });
+
+  it('13. Batch parser recovers truncated fenced JSON, maps descriptive emotions/deliveries, and falls back to 1 bounded single-segment call if batch yields 0 valid items', async () => {
+    const truncatedSarvamOutput = [
+      '```json',
+      '{',
+      '  "segments": [',
+      '    {',
+      '      "emotion": "restless boredom",',
+      '      "intensity": 0.3,',
+      '      "delivery": "Measured, slightly weary",',
+      '      "pace": "Moderate",',
+      '      "pause_before": false,',
+      '      "pause_after": true,',
+      '      "is_dialogue": false,',
+      '      "dialogue_continuation": false,',
+      '      "speaker": null',
+      '    },',
+      '    {',
+      '      "emotion": "sudden panic",',
+      '      "intensity": 0.85,',
+      '      "delivery": "Sharp, urgent, breathless",',
+      '      "pace": "Fast",',
+      '      "pause_before": true,',
+      '      "pause_after": false,',
+      '      "is_dialogue": true,',
+      '      "speaker": "White Rabbit"',
+      '    },',
+      '    {',
+      '      "emotion": "surprise",',
+      '      "intensity": 0.7,',
+      '      "tension_progression": "Abrupt spike from',
+    ].join('\n');
+
+    const parsed = parseBatchEmotionAnalysisResponse(truncatedSarvamOutput, 3);
+    expect(parsed.validCount).toBe(2);
+    expect(parsed.analyses[0].emotion).toBe('calmness');
+    expect(parsed.analyses[0].delivery).toBe('controlled');
+    expect(parsed.analyses[1].emotion).toBe('fear');
+    expect(parsed.analyses[1].intensity).toBe(0.85);
+    expect(parsed.analyses[1].delivery).toBe('emphatic');
+    expect(parsed.analyses[1].pace).toBe('fast');
+    expect(parsed.analyses[1].speaker).toBe('White Rabbit');
+
+    // Also accept alternative wrapper keys such as { analyses: [...] }
+    const altWrapper = parseBatchEmotionAnalysisResponse(
+      JSON.stringify({
+        analyses: [{ emotion: 'surprise', intensity: 0.78, is_dialogue: false }],
+      }),
+      1,
+    );
+    expect(altWrapper.validCount).toBe(1);
+    expect(altWrapper.analyses[0].emotion).toBe('surprise');
+
+    // When batch returns 0 valid items, fall back to at most 1 bounded single-segment LLM call
+    const generateCompletion = vi
+      .fn()
+      .mockResolvedValueOnce({ content: '{not json at all' })
+      .mockResolvedValueOnce({
+        content: JSON.stringify({
+          emotion: 'surprise',
+          intensity: 0.82,
+          delivery: 'dramatic',
+          pace: 'normal',
+          pause_before: false,
+          pause_after: true,
+          is_dialogue: false,
+          dialogue_continuation: false,
+          speaker: null,
+          context_summary: 'Sudden rabbit entrance.',
+          continuity_notes: '',
+        }),
+      });
+
+    const service = new EmotionAnalysisService(
+      { generateCompletion } as never,
+      createMemoryCache() as never,
+    );
+    const batchFallbackResults = await service.analyzeSegmentBatch({
+      bookId,
+      segments: [
+        { id: 'fallback-s1', segmentIndex: 0, text: 'A white rabbit with pink eyes ran close by!' },
+        { id: 'fallback-s2', segmentIndex: 1, text: 'There was nothing so very remarkable in that.' },
+      ],
+    });
+
+    expect(generateCompletion).toHaveBeenCalledTimes(2);
+    expect(batchFallbackResults[0].source).toBe('llm');
+    expect(batchFallbackResults[0].analysis.emotion).toBe('surprise');
+    expect(batchFallbackResults[1].source).toBe('fallback');
+  });
 });

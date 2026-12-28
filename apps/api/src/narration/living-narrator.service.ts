@@ -33,8 +33,8 @@ export const CHATTINESS_POLICIES: Record<
   ChattinessPolicy
 > = {
   MEDIUM: {
-    minEmotionIntensity: 0.62,
-    minImportance: 0.72,
+    minEmotionIntensity: 0.55,
+    minImportance: 0.68,
     minSegmentGap: 5,
     eligibleEmotions: new Set<NarrationEmotion>([
       'surprise',
@@ -47,8 +47,8 @@ export const CHATTINESS_POLICIES: Record<
     ]),
   },
   MORE: {
-    minEmotionIntensity: 0.44,
-    minImportance: 0.5,
+    minEmotionIntensity: 0.4,
+    minImportance: 0.48,
     minSegmentGap: 2,
     eligibleEmotions: new Set<NarrationEmotion>([
       'surprise',
@@ -174,46 +174,7 @@ export class LivingNarratorService {
       };
     }
 
-    // 1. Prevent duplicate reactions for the same passage + user + narrator
-    const existing =
-      typeof this.prisma.narratorReaction?.findUnique === 'function'
-        ? await this.prisma.narratorReaction.findUnique({
-            where: {
-              userId_textSegmentId_narratorId: {
-                userId,
-                textSegmentId: targetSegment.id,
-                narratorId: narrator.id,
-              },
-            },
-          })
-        : null;
-
-    if (existing && existing.generationStatus === 'COMPLETED' && existing.audioStorageKey) {
-      const signed = await this.getSignedReactionUrl(userId, existing.id, existing.audioStorageKey);
-      return {
-        eligible: true,
-        chattiness,
-        reason: 'CACHED_REACTION',
-        cached: true,
-        reaction: this.toResponse(existing, signed.downloadUrl, signed.expiresAt),
-        metrics: { llmInvoked: false, ttsInvoked: false, latencyMs: Date.now() - startedAt, tokensUsed: 0 },
-      };
-    }
-
-    const skipCacheKey = `living-narrator:skip:v1:${userId}:${targetSegment.id}:${chattiness}`;
-    const cachedSkip = await this.cache?.getJson<{ reason: string }>(skipCacheKey);
-    if (cachedSkip) {
-      return {
-        eligible: false,
-        chattiness,
-        reason: cachedSkip.reason,
-        cached: true,
-        reaction: null,
-        metrics: { llmInvoked: false, ttsInvoked: false, latencyMs: Date.now() - startedAt, tokensUsed: 0 },
-      };
-    }
-
-    // 2. Cooldown check — avoid frequent interruptions across consecutive segments
+    // 1. Cooldown check — avoid frequent interruptions across consecutive segments
     const previousReaction =
       typeof this.prisma.narratorReaction?.findFirst === 'function'
         ? await this.prisma.narratorReaction.findFirst({
@@ -237,6 +198,56 @@ export class LivingNarratorService {
         chattiness,
         reason: 'COOLDOWN_ACTIVE',
         cached: false,
+        reaction: null,
+        metrics: { llmInvoked: false, ttsInvoked: false, latencyMs: Date.now() - startedAt, tokensUsed: 0 },
+      };
+    }
+
+    // 2. Prevent duplicate reactions for the same passage + user + narrator,
+    // while still honoring current chattiness thresholds
+    const existing =
+      typeof this.prisma.narratorReaction?.findUnique === 'function'
+        ? await this.prisma.narratorReaction.findUnique({
+            where: {
+              userId_textSegmentId_narratorId: {
+                userId,
+                textSegmentId: targetSegment.id,
+                narratorId: narrator.id,
+              },
+            },
+          })
+        : null;
+
+    if (existing && existing.generationStatus === 'COMPLETED' && existing.audioStorageKey) {
+      if (Number(existing.importance) < policy.minImportance) {
+        return {
+          eligible: false,
+          chattiness,
+          reason: 'LOW_SIGNIFICANCE',
+          cached: true,
+          reaction: null,
+          metrics: { llmInvoked: false, ttsInvoked: false, latencyMs: Date.now() - startedAt, tokensUsed: 0 },
+        };
+      }
+      const signed = await this.getSignedReactionUrl(userId, existing.id, existing.audioStorageKey);
+      return {
+        eligible: true,
+        chattiness,
+        reason: 'CACHED_REACTION',
+        cached: true,
+        reaction: this.toResponse(existing, signed.downloadUrl, signed.expiresAt),
+        metrics: { llmInvoked: false, ttsInvoked: false, latencyMs: Date.now() - startedAt, tokensUsed: 0 },
+      };
+    }
+
+    const skipCacheKey = `living-narrator:skip:v1:${userId}:${targetSegment.id}:${chattiness}`;
+    const cachedSkip = await this.cache?.getJson<{ reason: string }>(skipCacheKey);
+    if (cachedSkip) {
+      return {
+        eligible: false,
+        chattiness,
+        reason: cachedSkip.reason,
+        cached: true,
         reaction: null,
         metrics: { llmInvoked: false, ttsInvoked: false, latencyMs: Date.now() - startedAt, tokensUsed: 0 },
       };
@@ -347,7 +358,7 @@ export class LivingNarratorService {
         ? await this.prisma.narratorReaction.findMany({
             where: { userId, bookId: book.id, generationStatus: 'COMPLETED' },
             orderBy: { segmentIndex: 'desc' },
-            take: 3,
+            take: 5,
             select: { reactionText: true, reactionType: true },
           })
         : [];
@@ -543,7 +554,7 @@ export class LivingNarratorService {
     this.prisma.ensureConfigured();
 
     const book = await this.prisma.book.findFirst({
-      where: { id: bookId, userId, isDeleted: false },
+      where: buildReadableBookWhere(userId, bookId),
       select: { id: true },
     });
     if (!book) {

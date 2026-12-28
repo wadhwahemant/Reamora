@@ -216,7 +216,7 @@ export class EmotionAnalysisService {
         userId: request.userId,
         bookId: request.bookId,
         temperature: 0.2,
-        maxTokens: Math.min(1800, 260 * request.segments.length),
+        maxTokens: Math.min(3600, Math.max(900, 600 * request.segments.length)),
         reasoningEffort: 'none',
         messages: [
           { role: 'system', content: this.buildBatchSystemPrompt() },
@@ -235,7 +235,30 @@ export class EmotionAnalysisService {
       const latencyMs = Date.now() - startedAt;
       if (validCount === 0) {
         this.logger.warn(
-          `Batch emotion analysis returned 0 valid items for book ${request.bookId}; using neutral fallback.`,
+          `Batch emotion analysis returned 0 valid items for book ${request.bookId}; falling back to single-segment analysis for first uncached item.`,
+        );
+        const firstUncachedIdx = uncachedIndices[0];
+        if (firstUncachedIdx !== undefined) {
+          const singleFallback = await this.analyzeSegment({
+            bookId: request.bookId,
+            bookTitle: request.bookTitle,
+            target: request.segments[firstUncachedIdx],
+            previousSegments: [
+              ...(request.previousSegments ?? []),
+              ...request.segments.slice(0, firstUncachedIdx),
+            ],
+            nextSegments: request.segments.slice(firstUncachedIdx + 1, firstUncachedIdx + 2),
+            userId: request.userId,
+          });
+          results[firstUncachedIdx] = singleFallback;
+        }
+        return results.map(
+          (r) =>
+            r ?? {
+              analysis: { ...DEFAULT_EMOTION_ANALYSIS },
+              source: 'fallback',
+              latencyMs,
+            },
         );
       }
 
@@ -397,7 +420,8 @@ export class EmotionAnalysisService {
       `Allowed pace values: ${NARRATION_PACES.join(', ')}.`,
       `Allowed scene_type values: ${SCENE_TYPES.join(', ')}.`,
       `Allowed tension_progression values: ${TENSION_PROGRESSIONS.join(', ')}.`,
-      'Return ONLY a valid JSON object: {"segments": [ ... ]} where the array has the exact same length and order as the input passages.',
+      'Return ONLY a valid JSON object: {"segments": [ ... ]} (no markdown fences) where the array has the exact same length and order as the input passages.',
+      'Use concise enum values from the allowed lists above and keep string fields brief (<= 15 words each).',
       'Each item must have keys: {"emotion": string, "intensity": number (0.0-1.0), "delivery": string, "pace": string, "pause_before": boolean, "pause_after": boolean, "is_dialogue": boolean, "dialogue_continuation": boolean, "speaker": string|null, "narrative_tone": string, "scene_type": string, "character_references": string[], "significant_events": string[], "tension_progression": string, "emotional_transition": string, "confidence": number (0.0-1.0), "context_summary": string, "continuity_notes": string}',
     ].join('\n');
   }

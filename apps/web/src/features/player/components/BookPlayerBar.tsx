@@ -5,6 +5,7 @@ import {
   ChevronDown,
   Gauge,
   Loader2,
+  MessageSquareHeart,
   Pause,
   Play,
   SkipBack,
@@ -13,6 +14,7 @@ import {
   Volume1,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
 import {
   DropdownMenu,
@@ -24,6 +26,29 @@ import { Slider } from "@/components/ui/slider";
 import { PLAYBACK_SPEED_OPTIONS } from "@/constants";
 import { NARRATORS_MOCK } from "@/features/narrators";
 import { formatDuration } from "@/lib/formatters";
+import type { NarratorChattiness } from "@/types";
+
+const CHATTINESS_MENU_OPTIONS: ReadonlyArray<{
+  value: NarratorChattiness;
+  label: string;
+  desc: string;
+}> = [
+  {
+    value: "NONE",
+    label: "None",
+    desc: "No interruptions. Your narrator only speaks when you ask.",
+  },
+  {
+    value: "MEDIUM",
+    label: "Medium",
+    desc: "Occasional reactions to interesting moments in the story.",
+  },
+  {
+    value: "MORE",
+    label: "More",
+    desc: "An expressive companion that reacts more frequently.",
+  },
+];
 
 interface BookPlayerBarProps {
   title: string;
@@ -36,6 +61,11 @@ interface BookPlayerBarProps {
   bookLanguage?: string;
   narrators?: Array<{ id: string; name: string; languageCode?: string }>;
   activeEmotion?: { emotion: string; intensity?: string; delivery?: string } | null;
+  narratorChattiness?: NarratorChattiness;
+  activeReaction?: { reactionText: string; emotion: string } | null;
+  isPlayingReaction?: boolean;
+  onChattinessChange?: (chattiness: NarratorChattiness) => void;
+  onSkipReaction?: () => void;
   playbackSpeed: number;
   volume: number;
   isMuted: boolean;
@@ -66,6 +96,11 @@ export function BookPlayerBar({
   bookLanguage,
   narrators,
   activeEmotion,
+  narratorChattiness = "MEDIUM",
+  activeReaction,
+  isPlayingReaction = false,
+  onChattinessChange,
+  onSkipReaction,
   playbackSpeed,
   volume,
   isMuted,
@@ -119,6 +154,30 @@ export function BookPlayerBar({
     >
       <div className="flex flex-col gap-2 sm:gap-2.5">
         {/* ROW 1 — Entire-Book Reading Progress (independent from audio segment seek) */}
+        {activeReaction && (
+          <div className="flex items-center justify-between gap-2 rounded-xl border border-[#b895cb]/40 bg-[#5b3f63]/12 px-3 py-1.5 text-[11.5px] dark:border-[#c79ce0]/35 dark:bg-[#3d294a]/75">
+            <div className="flex min-w-0 items-center gap-2">
+              <MessageSquareHeart className="h-3.5 w-3.5 shrink-0 text-[#5b3f63] dark:text-[#e2cde8]" />
+              <span className="shrink-0 font-semibold text-[#5b3f63] dark:text-[#e2cde8]">
+                {isPlayingReaction ? "Narrator Commentary" : "Narrator Reaction"}
+              </span>
+              <span className="truncate italic text-[#3b2b36] dark:text-[#f7efe6]">
+                &ldquo;{activeReaction.reactionText}&rdquo;
+              </span>
+            </div>
+            {onSkipReaction && (
+              <button
+                type="button"
+                onClick={onSkipReaction}
+                className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[#c8b2a5] bg-[#f7efe8] px-2 py-0.5 text-[10.5px] font-medium text-[#2b1f27] hover:bg-[#eadcd2] dark:border-[#604970] dark:bg-[#2a1d35] dark:text-[#f7efe6]"
+              >
+                <X className="h-3 w-3" />
+                <span>Resume Book</span>
+              </button>
+            )}
+          </div>
+        )}
+
         <div className="flex flex-wrap items-center gap-2 sm:flex-nowrap sm:gap-3">
           <span className="shrink-0 text-[11.5px] font-medium tabular-nums text-[#3b2b36] dark:text-[#e2cde8]">
             {pageLabel}
@@ -305,7 +364,7 @@ export function BookPlayerBar({
             </button>
           </div>
 
-          {/* RIGHT SECTION — Emotion Badge + Narrator */}
+          {/* RIGHT SECTION — Emotion Badge + Chattiness + Narrator */}
           <div className="order-3 flex items-center justify-center gap-2 sm:justify-end">
             {activeEmotion?.emotion && (
               <span
@@ -318,6 +377,44 @@ export function BookPlayerBar({
               >
                 {activeEmotion.emotion}
               </span>
+            )}
+            {onChattinessChange && (
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label="Living Narrator Chattiness"
+                  title={`AI Chattiness: ${narratorChattiness}`}
+                  className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#d6c5ba] bg-[#f7efe8] px-2.5 text-[11.5px] font-medium text-[#2b1f27] transition-colors hover:bg-[#eadcd2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#5b3f63] dark:border-[#533e61] dark:bg-[#32223d] dark:text-[#f7efe6] dark:hover:bg-[#412d4f]"
+                >
+                  <MessageSquareHeart className="h-3.5 w-3.5 text-[#5b3f63] dark:text-[#e2cde8]" />
+                  <span className="capitalize">{narratorChattiness.toLowerCase()}</span>
+                  <ChevronDown className="h-3 w-3 text-[#594654] dark:text-[#cbb9d4]" />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent
+                  align="end"
+                  className="w-64 border-[#d6c5ba] bg-[#f7efe8] p-1 text-[#2b1f27] dark:border-[#533e61] dark:bg-[#2a1d35] dark:text-[#f7efe6]"
+                >
+                  {CHATTINESS_MENU_OPTIONS.map((opt) => {
+                    const active = narratorChattiness === opt.value;
+                    return (
+                      <DropdownMenuItem
+                        key={opt.value}
+                        onClick={() => onChattinessChange(opt.value)}
+                        className="flex cursor-pointer flex-col items-start gap-0.5 rounded-md px-2.5 py-2"
+                      >
+                        <span className="flex w-full items-center justify-between text-xs font-semibold">
+                          <span>{opt.label}</span>
+                          {active && (
+                            <Check className="h-3.5 w-3.5 text-[#5b3f63] dark:text-[#d8b4fe]" />
+                          )}
+                        </span>
+                        <span className="text-[10.5px] leading-snug text-[#594654] dark:text-[#cbb9d4]">
+                          {opt.desc}
+                        </span>
+                      </DropdownMenuItem>
+                    );
+                  })}
+                </DropdownMenuContent>
+              </DropdownMenu>
             )}
             <div className="relative inline-flex items-center">
               <User className="pointer-events-none absolute left-2.5 h-3.5 w-3.5 text-[#594654] dark:text-[#cbb9d4]" />

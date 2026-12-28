@@ -49,11 +49,11 @@ const CONTEXT_SCOPES: Array<{
   label: string;
   hint: string;
 }> = [
-  { value: "AUTO", label: "Smart", hint: "Follows your question" },
-  { value: "CURRENT_PASSAGE", label: "This Passage", hint: "Focuses on active paragraph" },
-  { value: "READ_SUMMARY", label: "Read So Far", hint: "Summarizes till read progress" },
-  { value: "FULL_BOOK", label: "Full Book", hint: "Includes future chapters" },
-];
+    { value: "AUTO", label: "Smart", hint: "Follows your question" },
+    { value: "CURRENT_PASSAGE", label: "This Passage", hint: "Focuses on active paragraph" },
+    { value: "READ_SUMMARY", label: "Read So Far", hint: "Summarizes till read progress" },
+    { value: "FULL_BOOK", label: "Full Book", hint: "Includes future chapters" },
+  ];
 
 export function StoryCompanionDrawer({
   open,
@@ -100,12 +100,12 @@ export function StoryCompanionDrawer({
   const totalBookSegments = Math.max(segments.length, spoilerMeta?.totalSegments ?? 0);
   const eligibleSegments = spoilerProtectionEnabled
     ? Math.min(
-        totalBookSegments,
-        Math.max(
-          1,
-          spoilerMeta?.eligibleSegmentCount ?? furthestSegmentIndex + 1
-        )
+      totalBookSegments,
+      Math.max(
+        1,
+        spoilerMeta?.eligibleSegmentCount ?? furthestSegmentIndex + 1
       )
+    )
     : totalBookSegments;
   const hasUnreadProcessedContent =
     spoilerProtectionEnabled &&

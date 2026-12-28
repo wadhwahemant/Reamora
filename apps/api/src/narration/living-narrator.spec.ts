@@ -366,4 +366,70 @@ describe('LivingNarratorService (Phase 2)', () => {
     expect(res2.eligible).toBe(false);
     expect(res2.reason).toBe('GENERATION_FAILED');
   });
+
+  it('8. Allows public catalogue books in listBookReactions and enforces chattiness threshold on cached rows', async () => {
+    const catalogueHarness = createHarness({
+      chattiness: 'MEDIUM',
+      existingReaction: {
+        id: 'reaction-more-only',
+        bookId: BOOK_ID,
+        textSegmentId: SEG_ID,
+        segmentIndex: 10,
+        narratorId: NARRATOR.id,
+        chattinessLevel: 'MORE',
+        reactionType: 'humorous_moment',
+        importance: 0.55, // valid for MORE (0.48), below MEDIUM (0.68)
+        reactionText: 'A light observation.',
+        emotion: 'humour',
+        recommendedTiming: 'after_segment',
+        audioStorageKey: `private/users/${USER_ID}/audio/${BOOK_ID}/reaction-more-only.mp3`,
+        generationStatus: 'COMPLETED',
+        createdAt: new Date('2026-12-26T12:00:00Z'),
+      },
+    });
+
+    const filteredRes = await catalogueHarness.service.evaluateAndGenerateReaction(
+      USER_ID,
+      BOOK_ID,
+      { textSegmentId: SEG_ID },
+    );
+    expect(filteredRes.eligible).toBe(false);
+    expect(filteredRes.reason).toBe('LOW_SIGNIFICANCE');
+    expect(catalogueHarness.llm.generateCompletion).not.toHaveBeenCalled();
+
+    // listBookReactions queries using buildReadableBookWhere (OR personal / published catalogue)
+    catalogueHarness.prisma.narratorReaction.findMany = vi.fn().mockResolvedValue([
+      {
+        id: 'reaction-cat-1',
+        bookId: BOOK_ID,
+        textSegmentId: SEG_ID,
+        segmentIndex: 10,
+        narratorId: NARRATOR.id,
+        chattinessLevel: 'MEDIUM',
+        reactionType: 'unexpected_revelation',
+        importance: 0.85,
+        reactionText: 'Quite the reveal.',
+        emotion: 'surprise',
+        recommendedTiming: 'after_segment',
+        audioStorageKey: `private/users/${USER_ID}/audio/${BOOK_ID}/reaction-cat-1.mp3`,
+        createdAt: new Date('2026-12-26T12:00:00Z'),
+      },
+    ]);
+
+    const list = await catalogueHarness.service.listBookReactions(USER_ID, BOOK_ID);
+    expect(list).toHaveLength(1);
+    expect(catalogueHarness.prisma.book.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            expect.objectContaining({ userId: USER_ID }),
+            expect.objectContaining({
+              source: 'CATALOGUE',
+              catalogueStatus: 'PUBLISHED',
+            }),
+          ]),
+        }),
+      }),
+    );
+  });
 });

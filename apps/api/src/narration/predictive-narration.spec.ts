@@ -167,6 +167,9 @@ describe('Phase 4 — Predictive Story Intelligence', () => {
             narrationSpeed: 1.0,
           }),
         },
+        translation: {
+          findFirst: vi.fn().mockResolvedValue(null),
+        },
         narrator: {
           findUnique: vi.fn().mockImplementation(async ({ where }: { where: { id: string } }) => ({
             id: where.id,
@@ -403,6 +406,36 @@ describe('Phase 4 — Predictive Story Intelligence', () => {
         narratorId: NARRATOR_B,
       });
       expect(onDemand.audioUrl).toBe('https://storage.local/signed.mp3');
+    });
+
+    it('allows published public catalogue books in prepareUpcoming and getMetricsForBook via buildReadableBookWhere', async () => {
+      const { predictiveService, mockPrisma } = buildHarness();
+
+      const res = await predictiveService.prepareUpcoming(USER_ID, BOOK_ID, {
+        currentSegmentId: SEG_1,
+        narratorId: NARRATOR_A,
+        lookaheadWindow: 1,
+        pregenerateAudio: false,
+      });
+      expect(res.scheduled).toBe(true);
+      await predictiveService.waitForIdle(USER_ID, BOOK_ID);
+
+      await predictiveService.getMetricsForBook(USER_ID, BOOK_ID);
+      expect(mockPrisma.book.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            id: BOOK_ID,
+            isDeleted: false,
+            OR: expect.arrayContaining([
+              expect.objectContaining({ userId: USER_ID }),
+              expect.objectContaining({
+                source: 'CATALOGUE',
+                catalogueStatus: 'PUBLISHED',
+              }),
+            ]),
+          }),
+        }),
+      );
     });
   });
 

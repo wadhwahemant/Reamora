@@ -123,7 +123,7 @@ describe("Global persistent AudioPlayer mini-player", () => {
 
     globalThis.Audio = vi.fn().mockImplementation(function () {
       const listeners = new Map<string, Set<EventListener>>();
-      const instance = {
+      const instance: (typeof createdInstances)[number] & { preload: string } = {
         src: "",
         paused: true,
         currentTime: 0,
@@ -139,12 +139,12 @@ describe("Global persistent AudioPlayer mini-player", () => {
         removeEventListener: vi.fn((type: string, fn: EventListener) => {
           listeners.get(type)?.delete(fn);
         }),
-        play: vi.fn().mockImplementation(async function (this: typeof instance) {
-          this.paused = false;
+        play: vi.fn(async () => {
+          instance.paused = false;
           for (const fn of listeners.get("playing") ?? []) fn(new Event("playing"));
         }),
-        pause: vi.fn().mockImplementation(function (this: typeof instance) {
-          this.paused = true;
+        pause: vi.fn(() => {
+          instance.paused = true;
           for (const fn of listeners.get("pause") ?? []) fn(new Event("pause"));
         }),
         load: vi.fn(),

@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { buildReadableBookWhere } from '../books/book-access.util.js';
 import { DEFAULT_NARRATOR_ID } from '../narrators/narrators.seed.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { EmotionAnalysisService, type SegmentContextItem } from './emotion-analysis.service.js';
@@ -87,7 +88,7 @@ export class PredictiveNarrationService {
   ): Promise<PredictiveMetricsSnapshot> {
     this.prisma.ensureConfigured();
     const book = await this.prisma.book.findFirst({
-      where: { id: bookId, userId, isDeleted: false },
+      where: buildReadableBookWhere(userId, bookId),
       select: { id: true },
     });
     if (!book) {
@@ -166,7 +167,7 @@ export class PredictiveNarrationService {
 
     const [book, currentSegment, userPrefs] = await Promise.all([
       this.prisma.book.findFirst({
-        where: { id: bookId, userId, isDeleted: false },
+        where: buildReadableBookWhere(userId, bookId),
         select: { id: true, title: true, language: true },
       }),
       this.prisma.textSegment.findFirst({
