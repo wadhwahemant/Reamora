@@ -400,10 +400,12 @@ export function BookTunnelHero({
           initial={false}
           animate={{ opacity: revealed ? 1 : 0, y: revealed ? 0 : 10 }}
           transition={{ duration: 0.65, delay: revealed ? 0.25 : 0, ease: "easeOut" }}
-          className="pointer-events-none absolute bottom-6 left-1/2 z-20 flex -translate-x-1/2 flex-col items-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.24em] text-[var(--landing-fg-muted)]"
+          className="pointer-events-none absolute bottom-5 left-1/2 z-30 -translate-x-1/2 sm:bottom-6"
         >
-          <span>Scroll to travel</span>
-          <ArrowDown className="h-3.5 w-3.5 animate-bounce text-[var(--landing-accent)]" />
+          <div className="inline-flex flex-col items-center gap-1 whitespace-nowrap rounded-2xl border border-white/15 bg-[#16101c]/90 px-4 py-2 text-[10px] font-medium uppercase tracking-[0.24em] text-[#f6eef3] shadow-[0_12px_30px_rgba(16,8,24,0.38)] backdrop-blur-md">
+            <span>Scroll to travel</span>
+            <ArrowDown className="h-3.5 w-3.5 animate-bounce text-[#cbb7d4]" />
+          </div>
         </motion.div>
       </div>
     </section>
