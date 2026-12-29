@@ -229,9 +229,6 @@ export class BulbulService {
       this.logger.warn(
         `Bulbul TTS failed (model=${model}, lang=${languageCode}, speaker=${input.speaker}, len=${text.length}, pace=${pace}, pitch=${pitch ?? 'unset'}, loudness=${loudness ?? 'unset'}, temp=${temperature ?? 'unset'}): ${safeErrorMessage}`,
       );
-      const safeErrorMessage = (error instanceof Error ? error.message : String(error))
-        .replace(/api[-_]?subscription[-_]?key[^\s]*/gi, '[redacted]')
-        .slice(0, 500);
       await this.sarvamHttp.recordAiLog({
         userId: input.userId,
         bookId: input.bookId,
