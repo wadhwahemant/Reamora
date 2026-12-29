@@ -67,7 +67,7 @@ export function UserMenu({
           className
         )}
       >
-        <Avatar className="h-8 w-8 bg-[#171414] text-[#faf6f2]">
+        <Avatar className="h-8 w-8 bg-card/90 text-foreground shadow-xs">
           {avatarUrl ? (
             <AvatarImage
               src={avatarUrl}
@@ -75,7 +75,7 @@ export function UserMenu({
               referrerPolicy="no-referrer"
             />
           ) : null}
-          <AvatarFallback className="bg-[#171414] text-xs font-medium text-[#faf6f2]">
+          <AvatarFallback className="bg-card text-xs font-semibold text-foreground">
             {initial}
           </AvatarFallback>
         </Avatar>
