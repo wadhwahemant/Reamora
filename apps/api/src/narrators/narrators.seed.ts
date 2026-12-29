@@ -174,12 +174,12 @@ export const DEFAULT_NARRATORS: readonly SeedNarratorDefinition[] = [
   },
   {
     id: '11110000-0000-4000-8000-000000000037',
-    name: 'Harpreet Kaur',
+    name: 'Hardeep Singh',
     description: 'Expressive Punjabi narrator for novels, poetry, and cultural classics.',
     provider: 'SARVAM',
     providerVoiceId: 'harpreet_pa_narration',
     language: 'pa-IN',
-    genderLabel: 'Female',
+    genderLabel: 'Male',
     previewText: 'ਰੀਮੋਰਾ ਵਿੱਚ ਤੁਹਾਡਾ ਸਵਾਗਤ ਹੈ। ਆਪਣੀਆਂ ਮਨਪਸੰਦ ਕਹਾਣੀਆਂ ਅਤੇ ਕਿਤਾਬਾਂ ਨੂੰ ਜੀਵੰਤ ਆਵਾਜ਼ ਵਿੱਚ ਸੁਣੋ।',
   },
   {

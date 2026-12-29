@@ -43,6 +43,13 @@ describe('NarratorsService', () => {
     ]) {
       expect(countsByLang.get(code)).toBe(1);
     }
+
+    const punjabiNarrator = DEFAULT_NARRATORS.find((n) => n.language === 'pa-IN');
+    expect(punjabiNarrator).toMatchObject({
+      name: 'Hardeep Singh',
+      providerVoiceId: 'harpreet_pa_narration',
+      genderLabel: 'Male',
+    });
   });
 
   it('synthesizes canonical Reamora preview statement via Bulbul and reuses cached storage/cache key', async () => {
