@@ -131,6 +131,59 @@ const EDUCATIONAL_PROTECTION_RE =
 const CHAPTER_HEADING_RE = /^(chapter|part|unit|module|lesson|section)\s+(\d+|[ivxlcdm]+)\b/i;
 const NARRATIVE_OPENING_RE = /^(letter|letters|prologue|epilogue|act|scene|book|canto)\s*(\d+|[ivxlcdm]+)?\b/i;
 
+function isInlineTableOfContentsText(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed) return false;
+
+  const lines = trimmed
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  const tocLikeLineCount = lines.filter((l) =>
+    /^(chapter|letter|part|book|preface|introduction|prologue|epilogue|section)\b/i.test(l)
+  ).length;
+  const avgLineLen =
+    lines.length > 0 ? lines.reduce((sum, l) => sum + l.length, 0) / lines.length : 0;
+
+  if ((trimmed.match(/\.{3,}\s*\d+/g)?.length ?? 0) >= 2) {
+    return true;
+  }
+  if (tocLikeLineCount >= 3 && avgLineLen <= 55) {
+    return true;
+  }
+  if (/^(table of contents|contents)\b/i.test(trimmed) && lines.length >= 2 && avgLineLen <= 65) {
+    return true;
+  }
+
+  // Inline single-paragraph TOCs such as "I Introduction II The Machine III The Time Traveller Returns IV ..."
+  const seqRomanTokens = ["I", "II", "III", "IV", "V", "VI"];
+  let lastPos = -1;
+  let seqCount = 0;
+  for (const roman of seqRomanTokens) {
+    const re = new RegExp(`(?:^|\\s)${roman}(?:\\.|\\s)`, "g");
+    re.lastIndex = Math.max(0, lastPos);
+    const match = re.exec(trimmed);
+    if (!match) break;
+    lastPos = match.index + match[0].length;
+    seqCount += 1;
+  }
+  if (seqCount >= 4) {
+    // Reject prose containing multiple full sentences
+    const sentenceEndCount = (trimmed.match(/[.!?]["”’)]?\s+[A-Z]/g) ?? []).length;
+    if (sentenceEndCount <= 1 && trimmed.length < 1800) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+function isImagePlaceholderText(text: string): boolean {
+  const trimmed = text.trim();
+  if (!trimmed || trimmed.length > 220) return false;
+  return /^\[(?:illustration|image|plate|figure|frontispiece)\b[^\]]*\]$/i.test(trimmed);
+}
+
 function hasEducationalContent(title: string, bodyText: string): boolean {
   const combined = `${title}\n${bodyText}`;
   if (EDUCATIONAL_PROTECTION_RE.test(combined)) return true;
@@ -193,17 +246,10 @@ function classifySingleSection(
     return { category: "copyright_publisher", confidence: "high" };
   }
 
-  // Table of Contents (heading, dot-leader, or front-matter chapter/letter index list)
-  const tocLikeLineCount = lines.filter((l) =>
-    /^(chapter|letter|part|book|preface|introduction|prologue|epilogue|section)\b/i.test(l)
-  ).length;
-  const avgLineLen =
-    lines.length > 0 ? lines.reduce((sum, l) => sum + l.length, 0) / lines.length : 0;
-
+  // Table of Contents (heading, dot-leader, inline Roman-numeral, or chapter index list)
   if (
     /\b(table of contents|contents)\b/i.test(normalizedTitle) ||
-    (isFront && (bodyText.match(/\.{3,}\s*\d+/g)?.length ?? 0) >= 2) ||
-    (isFront && tocLikeLineCount >= 3 && avgLineLen <= 55)
+    (isFront && isInlineTableOfContentsText(bodyText))
   ) {
     return { category: "table_of_contents", confidence: "high" };
   }
@@ -451,6 +497,18 @@ export function classifyBookSegments(segments: BookNarrationSegment[]): {
 
     for (const idx of group.segmentIndices) {
       categoryBySegmentIndex[idx] = category;
+    }
+  }
+
+  // Segment-level detection for mixed sections (e.g. a front-matter TOC or image placeholder
+  // bundled inside a section titled "Epilogue" or "Chapter 1" alongside real narrative)
+  for (let i = 0; i < segments.length; i += 1) {
+    if (categoryBySegmentIndex[i] !== "main") continue;
+    const segRatio = i / Math.max(1, segments.length - 1);
+    if (segRatio <= 0.35 && isInlineTableOfContentsText(segments[i].text)) {
+      categoryBySegmentIndex[i] = "table_of_contents";
+    } else if (isImagePlaceholderText(segments[i].text)) {
+      categoryBySegmentIndex[i] = "title_page";
     }
   }
 

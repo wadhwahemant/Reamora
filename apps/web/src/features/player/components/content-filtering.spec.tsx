@@ -549,4 +549,100 @@ describe("Intelligent Content Filtering & Section Skipping", () => {
     );
     expect(result.current.currentSegmentIndex).toBe(2);
   });
+
+  it("exposes Skip to story for inline TOC inside a mixed Epilogue section while keeping Epilogue narrative readable", () => {
+    const timeMachineSegments: BookNarrationSegment[] = [
+      {
+        id: "tm-toc",
+        index: 0,
+        sectionIndex: 1,
+        sectionTitle: "Epilogue",
+        pageNumber: 3,
+        type: "paragraph",
+        text: "I Introduction II The Machine III The Time Traveller Returns IV Time Travelling V In the Golden Age VI The Sunset of Mankind VII A Sudden Shock VIII Explanation IX The Morlocks X When Night Came XI The Palace of Green Porcelain XII In the Darkness XIII The Trap of the White Sphinx XIV The Further Vision XV The Time Traveller’s Return XVI After the Story Epilogue",
+      },
+      {
+        id: "tm-ch1-heading",
+        index: 1,
+        sectionIndex: 1,
+        sectionTitle: "Epilogue",
+        pageNumber: 3,
+        type: "heading",
+        text: "I. Introduction",
+      },
+      {
+        id: "tm-story-1",
+        index: 2,
+        sectionIndex: 1,
+        sectionTitle: "Epilogue",
+        pageNumber: 4,
+        type: "paragraph",
+        text: "The Time Traveller (for so it will be convenient to speak of him) was expounding a recondite matter to us. His grey eyes shone and twinkled.",
+      },
+      {
+        id: "tm-epilogue-end",
+        index: 3,
+        sectionIndex: 2,
+        sectionTitle: "Epilogue",
+        pageNumber: 90,
+        type: "paragraph",
+        text: "One cannot choose but wonder. Will he ever return? It may be that he swept back into the past.",
+      },
+    ];
+
+    const { categoryBySegmentIndex } = classifyBookSegments(timeMachineSegments);
+    expect(categoryBySegmentIndex[0]).toBe("table_of_contents");
+    expect(categoryBySegmentIndex[1]).toBe("main");
+    expect(categoryBySegmentIndex[2]).toBe("main");
+    expect(categoryBySegmentIndex[3]).toBe("main");
+
+    // Skip button must appear on the TOC segment and jump to the next main segment
+    expect(getActiveSkippableSection(timeMachineSegments, 0)).toEqual({
+      category: "table_of_contents",
+      label: "Skip to story",
+      nextMainIndex: 1,
+    });
+
+    // Actual narrative and real Epilogue narrative must NOT trigger Skip
+    expect(getActiveSkippableSection(timeMachineSegments, 2)).toBeNull();
+    expect(getActiveSkippableSection(timeMachineSegments, 3)).toBeNull();
+  });
+
+  it("classifies standalone illustration placeholders and author biographies as skippable without skipping story", () => {
+    const segs: BookNarrationSegment[] = [
+      {
+        id: "bio-1",
+        index: 0,
+        sectionIndex: 1,
+        sectionTitle: "About the Author",
+        pageNumber: 1,
+        type: "paragraph",
+        text: "H. G. Wells is the author of many classic science fiction novels.",
+      },
+      {
+        id: "img-1",
+        index: 1,
+        sectionIndex: 2,
+        sectionTitle: "Chapter 1",
+        pageNumber: 2,
+        type: "paragraph",
+        text: "[Illustration: The Time Machine in the laboratory]",
+      },
+      {
+        id: "main-1",
+        index: 2,
+        sectionIndex: 2,
+        sectionTitle: "Chapter 1",
+        pageNumber: 2,
+        type: "paragraph",
+        text: "The fire burnt brightly, and the soft radiance caught the bubbles in our glasses.",
+      },
+    ];
+
+    const { categoryBySegmentIndex } = classifyBookSegments(segs);
+    expect(categoryBySegmentIndex).toEqual(["author_bio", "title_page", "main"]);
+    expect(getActiveSkippableSection(segs, 0)?.nextMainIndex).toBe(2);
+    expect(getActiveSkippableSection(segs, 1)?.nextMainIndex).toBe(2);
+    expect(getActiveSkippableSection(segs, 2)).toBeNull();
+  });
 });
