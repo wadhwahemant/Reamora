@@ -400,9 +400,15 @@ export function HighlightedSegmentText({
   >((acc, sentence) => {
     const start = acc.length === 0 ? sliceStart : acc[acc.length - 1].end;
     const end = start + sentence.length;
-    const matchedIdx = fullSentenceRanges.findIndex(
-      (r) => end > r.start && start < r.end
+    const midpoint = start + Math.floor(sentence.length / 2);
+    let matchedIdx = fullSentenceRanges.findIndex(
+      (r) => midpoint >= r.start && midpoint < r.end
     );
+    if (matchedIdx < 0) {
+      matchedIdx = fullSentenceRanges.findIndex(
+        (r) => end > r.start && start < r.end
+      );
+    }
     acc.push({
       sentence,
       start,
@@ -412,16 +418,11 @@ export function HighlightedSegmentText({
     return acc;
   }, []);
 
-  const activeRange =
-    activeSentenceIdx >= 0 ? fullSentenceRanges[activeSentenceIdx] : undefined;
-
   return (
     <>
-      {sentenceEntries.map(({ sentence, start: sentStart, end: sentEnd, globalSentenceIndex }, idx) => {
+      {sentenceEntries.map(({ sentence, globalSentenceIndex }, idx) => {
         const isCurrentSentence =
-          Boolean(activeRange) &&
-          sentEnd > activeRange!.start &&
-          sentStart < activeRange!.end;
+          activeSentenceIdx >= 0 && globalSentenceIndex === activeSentenceIdx;
 
         const leadingSpaceMatch = sentence.match(/^(\s+)/);
         const trailingSpaceMatch = sentence.match(/(\s+)$/);
@@ -466,6 +467,7 @@ interface BookReaderPageProps {
   author: string;
   segments: BookNarrationSegment[];
   currentSegmentIndex: number;
+  isPlaying?: boolean;
   pageCount: number | null;
   currentTime?: number;
   duration?: number;
@@ -498,6 +500,7 @@ export function BookReaderPage({
   author,
   segments,
   currentSegmentIndex,
+  isPlaying = false,
   currentTime = 0,
   duration = 0,
   selectedSentenceIndex = null,
@@ -647,28 +650,57 @@ export function BookReaderPage({
     for (let i = 0; i < activeSentenceIdx; i += 1) {
       charOffset += fullSentences[i].length;
     }
+    const activeSentLen = fullSentences[activeSentenceIdx]?.length ?? 1;
+    const sentMidOffset = charOffset + Math.floor(activeSentLen / 2);
 
     const exactPage = matchingPages.find((p) =>
       p.items.some((item) => {
         if (item.globalIndex !== currentSegmentIndex) return false;
         const start = item.sliceStartOffset;
         const end = start + item.sliceText.length;
-        return charOffset >= start && charOffset < end;
+        return sentMidOffset >= start && sentMidOffset <= end;
       })
     );
 
-    return exactPage ? exactPage.pageIndex : matchingPages[0].pageIndex;
+    if (exactPage) return exactPage.pageIndex;
+
+    const nextPage = matchingPages.find((p) =>
+      p.items.some(
+        (item) =>
+          item.globalIndex === currentSegmentIndex &&
+          item.sliceStartOffset + item.sliceText.length > charOffset
+      )
+    );
+    return nextPage ? nextPage.pageIndex : matchingPages[matchingPages.length - 1].pageIndex;
   }, [pages, segments, currentSegmentIndex, selectedSentenceIndex, currentTime, duration]);
 
   const [manualPageIndex, setManualPageIndex] = useState<number | null>(null);
   const [lastSyncedSegment, setLastSyncedSegment] = useState(currentSegmentIndex);
   const [lastNavRevision, setLastNavRevision] = useState(navigationRevision);
+  const [lastActivePageFromSeg, setLastActivePageFromSeg] = useState(activePageIndexFromSegment);
+  const [lastIsPlaying, setLastIsPlaying] = useState(isPlaying);
   const [lastRequestedSeq, setLastRequestedSeq] = useState<number | null>(null);
 
   if (lastSyncedSegment !== currentSegmentIndex || lastNavRevision !== navigationRevision) {
     setLastSyncedSegment(currentSegmentIndex);
     setLastNavRevision(navigationRevision);
     if (manualPageIndex !== null) {
+      setManualPageIndex(null);
+    }
+  }
+
+  // While narration is actively playing, follow activePageIndexFromSegment automatically
+  // whenever playback starts or crosses into a new page (including inside multi-page segments).
+  if (lastIsPlaying !== isPlaying) {
+    setLastIsPlaying(isPlaying);
+    if (isPlaying && manualPageIndex !== null && !requestedPage) {
+      setManualPageIndex(null);
+    }
+  }
+
+  if (lastActivePageFromSeg !== activePageIndexFromSegment) {
+    setLastActivePageFromSeg(activePageIndexFromSegment);
+    if (isPlaying && manualPageIndex !== null) {
       setManualPageIndex(null);
     }
   }
@@ -798,9 +830,13 @@ export function BookReaderPage({
           >
             <HighlightedSegmentText
               text={sliceText}
+              fullText={segment.text}
+              sliceStartOffset={item.sliceStartOffset}
+              isContinuation={item.isContinuation}
               isActive={isActive}
               currentTime={currentTime}
               duration={duration}
+              activeSentenceOverride={isActive ? selectedSentenceIndex : null}
             />
           </h2>
         </div>

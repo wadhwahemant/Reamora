@@ -1,6 +1,8 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import type { BookNarrationSegment } from "@/lib/book-parser";
 import {
+  BookReaderPage,
   computeActiveSentenceIndex,
   HighlightedSegmentText,
   splitIntoSentences,
@@ -149,5 +151,81 @@ describe("Sentence-level narration highlighting", () => {
       </div>
     );
     expect(screen.queryByTestId("active-narration-sentence")).not.toBeInTheDocument();
+  });
+
+  it("automatically turns pages as narration advances across spreads and keeps manual browse when paused", () => {
+    const longSegments: BookNarrationSegment[] = Array.from({ length: 12 }, (_, i) => ({
+      id: `seg-${i}`,
+      index: i,
+      sectionIndex: i < 6 ? 1 : 2,
+      sectionTitle: i < 6 ? "Chapter I" : "Chapter II",
+      pageNumber: i + 1,
+      type: "paragraph" as const,
+      text: `Segment ${i + 1} has enough narrative text to occupy multiple lines across the book spread. It continues with another clear sentence so pagination spreads across several pages cleanly. `,
+    }));
+
+    const onPageInfoChange = vi.fn();
+    const onSelectSegment = vi.fn();
+
+    const { rerender } = render(
+      <BookReaderPage
+        title="Test Book"
+        author="Author"
+        segments={longSegments}
+        currentSegmentIndex={0}
+        isPlaying={false}
+        pageCount={null}
+        currentTime={0}
+        duration={10}
+        onPageInfoChange={onPageInfoChange}
+        onSelectSegment={onSelectSegment}
+      />
+    );
+
+    const lastCall = () =>
+      onPageInfoChange.mock.calls[onPageInfoChange.mock.calls.length - 1]?.[0];
+    expect(lastCall()?.currentPage).toBe(1);
+
+    // Manually flip spread while paused -> stays on manual page
+    const nextBtn = screen.getAllByRole("button", { name: /Next page/i })[0];
+    fireEvent.click(nextBtn);
+    const afterManualFlip = lastCall()?.currentPage ?? 1;
+    expect(afterManualFlip).toBeGreaterThan(1);
+
+    // Start playing on segment 0 -> clears manualPageIndex and snaps back to segment 0's page
+    rerender(
+      <BookReaderPage
+        title="Test Book"
+        author="Author"
+        segments={longSegments}
+        currentSegmentIndex={0}
+        isPlaying={true}
+        pageCount={null}
+        currentTime={1}
+        duration={10}
+        onPageInfoChange={onPageInfoChange}
+        onSelectSegment={onSelectSegment}
+      />
+    );
+    expect(lastCall()?.currentPage).toBe(1);
+
+    // Advance narration to segment 11 (Chapter II, later page) -> turns page automatically
+    rerender(
+      <BookReaderPage
+        title="Test Book"
+        author="Author"
+        segments={longSegments}
+        currentSegmentIndex={11}
+        isPlaying={true}
+        pageCount={null}
+        currentTime={1}
+        duration={10}
+        onPageInfoChange={onPageInfoChange}
+        onSelectSegment={onSelectSegment}
+      />
+    );
+    expect(lastCall()?.currentPage).toBeGreaterThan(1);
+    const activeSpans = screen.getAllByTestId("active-narration-sentence");
+    expect(activeSpans.length).toBeGreaterThanOrEqual(1);
   });
 });

@@ -53,7 +53,6 @@ import { useInteractionPauseManager } from "../hooks/use-interaction-pause";
 import {
   buildSkippedSegmentSet,
   classifyBookSegments,
-  findStoryStartIndex,
   getActiveSkippableSection,
 } from "../utils/content-filtering";
 import { AppearanceStudioDialog } from "./AppearanceStudioDialog";
@@ -485,25 +484,6 @@ function HydratedBookPlayer({
     () => getActiveSkippableSection(segments, currentSegmentIndex),
     [segments, currentSegmentIndex]
   );
-
-  const autoSkippedStoryRef = useRef<string | null>(null);
-
-  useEffect(() => {
-    if (contentFilterPreferences.skipFrontMatterMode !== "auto") return;
-    if (segments.length === 0 || currentSegmentIndex !== 0) return;
-    if (autoSkippedStoryRef.current === bookId) return;
-    const storyStart = findStoryStartIndex(segments);
-    autoSkippedStoryRef.current = bookId;
-    if (storyStart > 0) {
-      goToSegment(storyStart, false);
-    }
-  }, [
-    bookId,
-    segments,
-    currentSegmentIndex,
-    contentFilterPreferences.skipFrontMatterMode,
-    goToSegment,
-  ]);
 
   const handleSkipToStory = useCallback(() => {
     if (!activeSkippableSection) return;
@@ -1059,6 +1039,7 @@ function HydratedBookPlayer({
               author={author}
               segments={displayedSegments}
               currentSegmentIndex={currentSegmentIndex}
+              isPlaying={isPlaying}
               pageCount={pageCount}
               currentTime={currentTime}
               duration={duration}
@@ -1085,7 +1066,10 @@ function HydratedBookPlayer({
           <button
             type="button"
             data-testid="skip-intro-button"
-            onClick={handleSkipToStory}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleSkipToStory();
+            }}
             className="inline-flex items-center gap-2 rounded-full border border-[#cfaee0]/50 bg-[#2a1a38]/92 px-4 py-2 text-xs font-medium text-[#f5ebf7] shadow-lg backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#cfaee0]/80 hover:bg-[#3a254d]"
           >
             <span>{activeSkippableSection.label}</span>

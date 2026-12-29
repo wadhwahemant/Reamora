@@ -106,6 +106,7 @@ export function useBookNarration({
   skippedSegmentIndices,
 }: UseBookNarrationOptions) {
   const audioCacheRef = useRef<Map<string, string>>(new Map());
+  const preloadedAudioMapRef = useRef<Map<string, HTMLAudioElement>>(new Map());
   const loadedSegmentIdentityRef = useRef<{ segmentId: string; narratorDbId: string } | null>(null);
   const [availableNarrators, setAvailableNarrators] = useState<NarratorProfile[]>(NARRATORS_MOCK);
 
@@ -328,10 +329,20 @@ export function useBookNarration({
           const resolvedUrl = res.audioUrl ?? undefined;
           if (resolvedUrl) {
             audioCacheRef.current.set(cacheKey, resolvedUrl);
-            if (typeof Audio !== "undefined") {
+            if (typeof Audio !== "undefined" && !preloadedAudioMapRef.current.has(cacheKey)) {
               const preloader = new Audio();
               preloader.preload = "auto";
-              preloader.src = res.audioUrl ?? "";
+              preloader.src = resolvedUrl;
+              if (typeof preloader.load === "function") {
+                preloader.load();
+              }
+              preloadedAudioMapRef.current.set(cacheKey, preloader);
+              if (preloadedAudioMapRef.current.size > 6) {
+                const oldestKey = preloadedAudioMapRef.current.keys().next().value;
+                if (oldestKey) {
+                  preloadedAudioMapRef.current.delete(oldestKey);
+                }
+              }
             }
           }
           const emotionMeta = res.emotion?.emotion
@@ -613,8 +624,8 @@ export function useBookNarration({
 
       persistPosition(index, restoreOffset, targetNarrator.id, playbackSpeed, true);
       if (autoPlay) {
-        // Begin evaluating current segment immediately in parallel with TTS fetch/playback so
-        // any eligible reaction is ready before the segment ends (zero inter-segment dead air).
+        // Begin evaluating current segment in parallel with TTS fetch/playback so
+        // any eligible reaction is ready before the segment ends.
         prewarmReactionForSegment(index, segment, targetNarrator, playbackSpeed);
       }
 
@@ -751,16 +762,9 @@ export function useBookNarration({
           markPlayInvoked();
           await audio.play();
           if (controller.signal.aborted || requestId !== requestIdRef.current) return;
-          // Give predictive lookahead a brief head start so upcoming emotion analysis runs
-          // ahead of segment prefetching without blocking if predictive prepare is slow/pending.
-          void Promise.race([
-            triggerPredictiveLookahead(segment.id, targetNarrator, playbackSpeed),
-            new Promise((resolve) => setTimeout(resolve, 150)),
-          ]).then(() => {
-            if (controller.signal.aborted || requestId !== requestIdRef.current) return;
-            prefetchSegmentAt(index + 1, targetNarrator);
-            prefetchSegmentAt(index + 2, targetNarrator);
-          });
+          void triggerPredictiveLookahead(segment.id, targetNarrator, playbackSpeed);
+          prefetchSegmentAt(index + 1, targetNarrator);
+          prefetchSegmentAt(index + 2, targetNarrator);
         } catch (err) {
           if (controller.signal.aborted || requestId !== requestIdRef.current) return;
           setIsPlaying(false);
@@ -1408,6 +1412,8 @@ export function useBookNarration({
     }
 
     if (nextIdx !== null) {
+      markInteractionCompleted("segment-transition");
+      markResumeRequested("segment-transition");
       void playSegmentAt(nextIdx, currentNarrator, true, 0);
     } else {
       setIsPlaying(false);
@@ -1510,6 +1516,15 @@ export function useBookNarration({
       if (audioRef.current) {
         const t = audioRef.current.currentTime;
         setCurrentTime(t);
+        if (
+          pendingRestoreFractionRef.current === null &&
+          selectedSentenceState !== null &&
+          selectedSentenceState.segmentIndex === currentSegmentIndex &&
+          !audioRef.current.paused &&
+          t > 0.05
+        ) {
+          setSelectedSentenceState(null);
+        }
         if (Math.floor(t) > 0 && Math.floor(t) % 5 === 0) {
           persistPosition(currentSegmentIndex, t, currentNarrator.id, playbackSpeed, false);
         }

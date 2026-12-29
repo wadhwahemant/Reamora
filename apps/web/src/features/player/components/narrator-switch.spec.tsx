@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { NARRATORS_MOCK } from "@/features/narrators";
 import { services } from "@/services";
+import { useSettingsStore } from "@/stores/settings.store";
 import { useBookNarration } from "../hooks/use-book-narration";
 
 function createMockAudioElement() {
@@ -26,6 +27,9 @@ function createMockAudioElement() {
     volume: 1,
     play: playMock,
     pause: pauseMock,
+    emitEnded: () => {
+      listeners.get("ended")?.forEach((fn) => fn());
+    },
     addEventListener: vi.fn((ev: string, cb: () => void) => {
       if (!listeners.has(ev)) listeners.set(ev, new Set());
       listeners.get(ev)!.add(cb);
@@ -67,6 +71,7 @@ describe("Narrator switching optimization", () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    useSettingsStore.setState({ narratorChattiness: "NONE" });
     vi.spyOn(services.narrators, "listNarrators").mockResolvedValue([]);
     vi.spyOn(services.library, "cancelPredictiveNarration").mockResolvedValue({
       cancelled: 1,
@@ -226,5 +231,61 @@ describe("Narrator switching optimization", () => {
     });
     expect(el.src).toBe("https://cdn.local/latest-C.mp3");
     expect(playMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("pre-warms the immediate next segment in parallel and transitions on ended without duplicate TTS", async () => {
+    const genSpy = vi
+      .spyOn(services.library, "generateSegmentNarration")
+      .mockImplementation(async (_bId, payload) => ({
+        audioUrl: `https://cdn.local/${payload.textSegmentId}.mp3`,
+        emotion: null,
+      }) as never);
+
+    const { el, playMock } = createMockAudioElement();
+    const audioRef = { current: el };
+
+    const { result } = renderHook(() =>
+      useBookNarration({ bookId, segments, audioRef })
+    );
+
+    genSpy.mockClear();
+
+    // Play segment 0 -> should immediately prefetch segment 1 in parallel
+    await act(async () => {
+      result.current.goToSegment(0, true, 0);
+    });
+
+    expect(el.src).toBe(`https://cdn.local/${segments[0].id}.mp3`);
+    expect(genSpy).toHaveBeenCalledWith(
+      bookId,
+      expect.objectContaining({ textSegmentId: segments[1].id }),
+      expect.anything()
+    );
+
+    genSpy.mockClear();
+    playMock.mockClear();
+
+    // Simulate segment 0 ending -> segment 1 starts immediately from cache with zero new TTS calls for segment 1
+    await act(async () => {
+      await result.current.handleSegmentEnded();
+    });
+
+    expect(result.current.currentSegmentIndex).toBe(1);
+    expect(el.src).toBe(`https://cdn.local/${segments[1].id}.mp3`);
+    expect(playMock).toHaveBeenCalledTimes(1);
+    expect(genSpy).not.toHaveBeenCalledWith(
+      bookId,
+      expect.objectContaining({ textSegmentId: segments[1].id }),
+      expect.anything()
+    );
+
+    const win = window as Window & {
+      __REAMORA_LATENCY__?: {
+        latest: { source: string; targetAudioPrepMs: number | null; completionToPlayRequestMs: number | null };
+      };
+    };
+    expect(win.__REAMORA_LATENCY__?.latest.source).toBe("segment-transition");
+    expect(win.__REAMORA_LATENCY__?.latest.targetAudioPrepMs).not.toBeNull();
+    expect(win.__REAMORA_LATENCY__?.latest.completionToPlayRequestMs).not.toBeNull();
   });
 });
