@@ -349,8 +349,8 @@ export function BookTunnelHero({
             className="rounded-3xl px-4 py-6 sm:px-10 sm:py-10"
             style={{ backgroundImage: "var(--landing-vignette)" }}
           >
-            <p className="inline-flex flex-wrap items-center justify-center gap-1.5 text-[10px] font-medium uppercase tracking-[0.2em] text-[var(--landing-accent)] sm:gap-2 sm:text-xs sm:tracking-[0.26em]">
-              <BookOpen className="h-3.5 w-3.5 shrink-0" />
+            <p className="inline-flex flex-wrap items-center justify-center gap-1.5 rounded-full border border-[var(--landing-border)] bg-[var(--landing-surface)]/92 px-3.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-[var(--landing-fg)] shadow-xs backdrop-blur-md sm:gap-2 sm:px-4 sm:text-xs sm:tracking-[0.22em]">
+              <BookOpen className="h-3.5 w-3.5 shrink-0 text-[var(--landing-accent)]" />
               <span>REAMORA — A NEW WAY TO EXPERIENCE BOOKS.</span>
             </p>
 
