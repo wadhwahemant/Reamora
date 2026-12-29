@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthGuard } from "@/components/shared/auth-session-provider";
 import { ReamoraMagicScreen } from "@/components/shared/ReamoraMagicScreen";
@@ -10,6 +10,7 @@ import { LoginView } from "../auth/components/LoginView";
 import { OAuthCallbackView } from "../auth/components/OAuthCallbackView";
 import { SignupView } from "../auth/components/SignupView";
 import { CinematicLandingView, LandingMagicEntrance } from "../landing";
+import { LandingSections } from "../landing/components/sections/LandingSections";
 import { AboutView } from "./components/AboutView";
 import { FeaturesView } from "./components/FeaturesView";
 import { LandingView } from "./components/LandingView";
@@ -480,5 +481,52 @@ describe("Public & Auth routes", () => {
     expect(screen.getByRole("link", { name: "Explore" })).toHaveAttribute("href", "/#explore");
     expect(screen.getByRole("link", { name: "Features" })).toHaveAttribute("href", "/#features");
     expect(screen.getByRole("link", { name: "About" })).toHaveAttribute("href", "/#about");
+  });
+
+  it("renders Developer and Contact section social links for Hemant Wadhwa and Tathagat Aryan cleanly", () => {
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      }
+    );
+
+    try {
+      const { container } = render(<LandingSections catalogueByTitle={{}} />);
+
+      const expectedLinks = [
+        ["Hemant Wadhwa on GitHub", "https://github.com/wadhwahemant"],
+        [
+          "Hemant Wadhwa on LinkedIn",
+          "https://www.linkedin.com/in/hemant-wadhwa-5633b3429/",
+        ],
+        ["Hemant Wadhwa on X", "https://x.com/hemant__wadhwa"],
+        ["Tathagat Aryan on GitHub", "https://github.com/Aryan689t"],
+        [
+          "Tathagat Aryan on LinkedIn",
+          "https://www.linkedin.com/in/tathagat-aryan-4993a1286/",
+        ],
+        ["Tathagat Aryan on X", "https://x.com/Aryan689t"],
+      ] as const;
+
+      const devSection = container.querySelector("#developers") as HTMLElement;
+      const contactSection = container.querySelector("#contact") as HTMLElement;
+      expect(devSection).not.toBeNull();
+      expect(contactSection).not.toBeNull();
+
+      for (const section of [devSection, contactSection]) {
+        const scoped = within(section);
+        for (const [label, href] of expectedLinks) {
+          const link = scoped.getByRole("link", { name: label });
+          expect(link).toHaveAttribute("href", href);
+          expect(link).toHaveAttribute("target", "_blank");
+          expect(link).toHaveAttribute("rel", "noopener noreferrer");
+        }
+      }
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

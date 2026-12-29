@@ -23,6 +23,7 @@ import { services } from "@/services";
 import type { CatalogueBookItem } from "@/services/rest/catalogue.rest";
 import { useAuthStore } from "@/stores";
 import { TUNNEL_BOOKS } from "../../data/tunnel-books";
+import { DEVELOPERS, DeveloperSocialLinks } from "../DeveloperSocialLinks";
 import { LandingFooter } from "../LandingFooter";
 import { StoryWorldScene } from "../scenes/StoryWorldScene";
 
@@ -101,19 +102,6 @@ const HOW_IT_WORKS_STEPS = [
     label: "REMEMBER",
     description:
       "Build a deeper understanding of the books you experience, revisit chapters anytime, and retain every story.",
-  },
-] as const;
-
-const DEVELOPERS = [
-  {
-    name: "Hemant Wadhwa",
-    initials: "HW",
-    role: "Developer",
-  },
-  {
-    name: "Tathagat Aryan",
-    initials: "TA",
-    role: "Developer",
   },
 ] as const;
 
@@ -464,13 +452,16 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
                   >
                     {dev.initials}
                   </div>
-                  <div className="min-w-0">
+                  <div className="min-w-0 flex-1">
                     <h3 className="truncate font-serif text-xl font-medium text-[var(--landing-fg)]">
                       {dev.name}
                     </h3>
                     <p className="text-xs font-medium uppercase tracking-[0.14em] text-[var(--landing-fg-muted)]">
                       {dev.role}
                     </p>
+                    <div className="mt-2.5">
+                      <DeveloperSocialLinks developer={dev} />
+                    </div>
                   </div>
                 </div>
               ))}

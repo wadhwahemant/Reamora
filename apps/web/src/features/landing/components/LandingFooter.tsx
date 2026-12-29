@@ -4,6 +4,7 @@ import { ArrowRight, ExternalLink } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import Link from "next/link";
 import { ROUTES } from "@/constants";
+import { DEVELOPERS, DeveloperSocialLinks } from "./DeveloperSocialLinks";
 import { scrollToLandingSection } from "./LandingNavigation";
 
 interface FooterLinkItem {
@@ -204,22 +205,30 @@ export function LandingFooter() {
       </div>
 
       {/* Bottom Colophon: Copyright, Developers & Configured GitHub Link */}
-      <div className="mt-14 flex flex-col items-start justify-between gap-4 border-t border-[var(--landing-border)] pt-7 text-xs text-[var(--landing-fg-muted)] sm:flex-row sm:items-center">
-        <div className="space-y-1">
+      <div className="mt-14 flex flex-col items-start justify-between gap-5 border-t border-[var(--landing-border)] pt-7 text-xs text-[var(--landing-fg-muted)] sm:flex-row sm:items-center">
+        <div className="space-y-2.5">
           <p>&copy; 2026 Reamora. All rights reserved.</p>
-          <p>
-            Developed by{" "}
-            <a
-              href="#developers"
-              onClick={(e) => {
-                e.preventDefault();
-                scrollToLandingSection("developers", Boolean(prefersReducedMotion));
-              }}
-              className="text-[var(--landing-fg)] underline-offset-4 hover:underline"
-            >
-              Hemant Wadhwa &amp; Tathagat Aryan
-            </a>
-          </p>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            {DEVELOPERS.map((dev) => (
+              <div key={dev.name} className="inline-flex items-center gap-2">
+                <a
+                  href="#developers"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    scrollToLandingSection("developers", Boolean(prefersReducedMotion));
+                  }}
+                  className="font-medium text-[var(--landing-fg)] underline-offset-4 hover:underline"
+                >
+                  {dev.name}
+                </a>
+                <DeveloperSocialLinks
+                  developer={dev}
+                  size="sm"
+                  surfaceClassName="bg-[var(--landing-footer-surface)]"
+                />
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-6">
