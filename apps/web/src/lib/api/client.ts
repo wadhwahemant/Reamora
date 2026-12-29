@@ -217,14 +217,26 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     requestBody = JSON.stringify(options.body);
   }
 
-  const response = await fetch(url, {
-    method,
-    headers,
-    body: requestBody,
-    signal: options.signal,
-    credentials: "include",
-    cache: "no-store",
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method,
+      headers,
+      body: requestBody,
+      signal: options.signal,
+      credentials: "include",
+      cache: "no-store",
+    });
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") {
+      throw err;
+    }
+    throw new ApiError(
+      `Cannot reach the Reamora API server (${getApiBaseUrl()}). Please make sure the backend is running and try again.`,
+      0,
+      "NETWORK_UNREACHABLE"
+    );
+  }
 
   captureCsrfFromResponse(response);
 

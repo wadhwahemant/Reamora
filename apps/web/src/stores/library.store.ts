@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { buildFallbackBookCoverDataUrl } from "@/lib/book-cover";
 import type { BookNarrationSegment } from "@/lib/book-parser";
+import type { PublicCatalogueResponse } from "@/services/rest/catalogue.rest";
 import type {
   AccessTier,
   Book,
@@ -107,6 +108,8 @@ interface LibraryStoreState {
   setHasHydrated: (hydrated: boolean) => void;
   setIsSyncing: (syncing: boolean) => void;
   books: AppBook[];
+  catalogue: PublicCatalogueResponse | null;
+  setCatalogue: (catalogue: PublicCatalogueResponse | null) => void;
   parsedBooks: Record<string, StoredParsedBook>;
   readingPositions: Record<string, StoredReadingPosition>;
   companionThreads: Record<string, StoredCompanionThread>;
@@ -185,6 +188,8 @@ export const useLibraryStore = create<LibraryStoreState>((set) => ({
   setHasHydrated: (hasHydrated) => set({ hasHydrated }),
   setIsSyncing: (isSyncing) => set({ isSyncing }),
   books: [],
+  catalogue: null,
+  setCatalogue: (catalogue) => set({ catalogue }),
   parsedBooks: {},
   readingPositions: {},
   companionThreads: {},
@@ -258,6 +263,7 @@ export const useLibraryStore = create<LibraryStoreState>((set) => ({
   resetLibrary: () =>
     set({
       books: [],
+      catalogue: null,
       parsedBooks: {},
       readingPositions: {},
       companionThreads: {},

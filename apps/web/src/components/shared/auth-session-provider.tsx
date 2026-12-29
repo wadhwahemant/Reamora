@@ -67,11 +67,16 @@ export async function hydrateAuthenticatedSession(): Promise<boolean> {
   useSettingsStore.getState().syncReaderAppearanceForUser(user.id);
   void useStreakStore.getState().fetchSummary();
 
-  const [prefsResult, booksResult, progressResult] = await Promise.allSettled([
+  const [prefsResult, booksResult, progressResult, catalogueResult] = await Promise.allSettled([
     services.settings.getPreferences(),
     services.library.listBooks(),
     services.progress.listRecentProgress(),
+    services.catalogue.listPublicCatalogue(),
   ]);
+
+  if (catalogueResult.status === "fulfilled" && catalogueResult.value) {
+    useLibraryStore.getState().setCatalogue(catalogueResult.value);
+  }
 
   useSettingsStore.getState().hydrateFromServer({
     prefs: prefsResult.status === "fulfilled" ? prefsResult.value : null,

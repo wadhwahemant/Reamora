@@ -87,6 +87,7 @@ describe("ExploreView Reamora Catalogue", () => {
     });
     useLibraryStore.setState({
       books: [],
+      catalogue: null,
       favouriteBookIds: [],
       uploadDialogOpen: false,
     });
@@ -138,6 +139,152 @@ describe("ExploreView Reamora Catalogue", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     await waitFor(() => {
       expect(screen.getByText("10 published books")).toBeInTheDocument();
+    });
+  });
+
+  it("shows empty message only when API returns 0 books and ignores stale responses", async () => {
+    let resolveStale!: (v: PublicCatalogueResponse) => void;
+    let resolveLatest!: (v: PublicCatalogueResponse) => void;
+
+    vi.spyOn(services.catalogue, "listPublicCatalogue")
+      .mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            resolveStale = r;
+          })
+      )
+      .mockImplementationOnce(
+        () =>
+          new Promise((r) => {
+            resolveLatest = r;
+          })
+      );
+
+    useLibraryStore.setState({
+      books: [
+        {
+          id: "lib-1",
+          title: "Library Book",
+          author: "Author",
+          genre: "Fiction",
+          coverUrl: "/images/welcome-artwork.jpg",
+          progressPercentage: 0,
+          chapterLabel: "Chapter 1",
+          durationSeconds: 300,
+        },
+      ],
+    });
+
+    const { rerender } = render(<ExploreView />);
+    expect(screen.getAllByText("Loading...").length).toBeGreaterThanOrEqual(1);
+
+    await waitFor(() => {
+      expect(typeof resolveStale).toBe("function");
+    });
+
+    // Trigger a newer request (e.g. session refresh / sign-in transition)
+    useAuthStore.setState({ isAuthenticated: false, hasCheckedSession: true });
+    rerender(<ExploreView />);
+    useAuthStore.setState({ isAuthenticated: true, hasCheckedSession: true });
+    rerender(<ExploreView />);
+
+    await waitFor(() => {
+      expect(typeof resolveLatest).toBe("function");
+    });
+
+    // Latest resolves with 10 books
+    resolveLatest(catalogueResponse);
+    await waitFor(() => {
+      expect(screen.getByText("10 published books")).toBeInTheDocument();
+    });
+
+    // Stale resolves later with empty -> must NOT overwrite the 10 books!
+    resolveStale({
+      featured: [],
+      popular: [],
+      recent: [],
+      books: [],
+      genres: [],
+      total: 0,
+    });
+    await waitFor(() => {
+      expect(screen.getByText("10 published books")).toBeInTheDocument();
+    });
+  });
+
+  it("renders No books published yet when backend returns empty catalogue", async () => {
+    vi.spyOn(services.catalogue, "listPublicCatalogue").mockResolvedValue({
+      featured: [],
+      popular: [],
+      recent: [],
+      books: [],
+      genres: [],
+      total: 0,
+    });
+
+    render(<ExploreView />);
+    await waitFor(() => {
+      expect(screen.getByText("No books published yet")).toBeInTheDocument();
+    });
+  });
+
+  it("renders Read Now and Save buttons consistently in Popular Picks and My Uploads and opens SaveToCollectionDialog", async () => {
+    vi.spyOn(services.catalogue, "listPublicCatalogue").mockResolvedValue({
+      featured: [],
+      popular: [],
+      recent: [],
+      books: [],
+      genres: [],
+      total: 0,
+    });
+    useLibraryStore.setState({
+      books: [
+        {
+          id: "pick-book-1",
+          title: "Popular Pick Title",
+          author: "Author One",
+          genre: "Fiction",
+          chapterLabel: "Chapter 1",
+          durationLabel: "~1h",
+          coverUrl: "/cover1.jpg",
+          coverColor: "#4c1d95",
+          totalPages: 10,
+          chapters: 1,
+        },
+        {
+          id: "upload-book-1",
+          title: "Uploaded Book Title",
+          author: "Author Two",
+          genre: "Uploaded",
+          chapterLabel: "Chapter 1",
+          durationLabel: "~30m",
+          coverUrl: "/cover2.jpg",
+          coverColor: "#4c1d95",
+          totalPages: 5,
+          chapters: 1,
+        },
+      ] as never,
+    });
+
+    render(<ExploreView />);
+
+    const readNowLinks = await screen.findAllByRole("link", { name: /Read Now/i });
+    const hrefs = readNowLinks.map((el) => el.getAttribute("href"));
+    expect(hrefs).toContain("/player/pick-book-1");
+    expect(hrefs).toContain("/player/upload-book-1");
+
+    const savePickBtn = screen.getByRole("button", {
+      name: /(Add|Remove) Popular Pick Title (to|from) My Library/i,
+    });
+    expect(
+      screen.getAllByRole("button", {
+        name: /(Add|Remove) Uploaded Book Title (to|from) My Library/i,
+      })
+    ).toHaveLength(2);
+
+    fireEvent.click(savePickBtn);
+    await waitFor(() => {
+      expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
   });
 });
