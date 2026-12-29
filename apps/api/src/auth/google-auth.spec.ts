@@ -164,7 +164,7 @@ describe('AuthService, GoogleAuthStrategy, SessionService & AuthGuard', () => {
       email: data.email,
       displayName: data.displayName,
       avatarUrl: data.avatarUrl ?? null,
-      role: 'USER',
+      role: (data.role as 'USER' | 'ADMIN' | undefined) ?? 'USER',
       emailVerified: true,
       authProvider: data.authProvider ?? 'google',
       lastLoginAt: new Date(),
@@ -176,7 +176,11 @@ describe('AuthService, GoogleAuthStrategy, SessionService & AuthGuard', () => {
         email: (overrides?.existingByGoogleId?.email ?? overrides?.existingByEmail?.email ?? 'reader@reamora.app') as string,
         displayName: (data.displayName ?? overrides?.existingByGoogleId?.displayName ?? 'Reader') as string,
         avatarUrl: (data.avatarUrl ?? null) as string | null,
-        role: 'USER',
+        role:
+          (data.role as 'USER' | 'ADMIN' | undefined) ??
+          (overrides?.existingByGoogleId?.role as 'USER' | 'ADMIN' | undefined) ??
+          (overrides?.existingByEmail?.role as 'USER' | 'ADMIN' | undefined) ??
+          'USER',
         emailVerified: true,
         authProvider: (data.authProvider ?? 'google') as string,
         lastLoginAt: new Date(),
@@ -193,12 +197,14 @@ describe('AuthService, GoogleAuthStrategy, SessionService & AuthGuard', () => {
       return null;
     });
 
+    const userFindUnique = vi.fn().mockResolvedValue(null);
+
     const prisma = {
       isDatabaseConfigured: vi.fn().mockReturnValue(overrides?.dbConfigured ?? true),
       ensureConfigured: vi.fn(),
       user: {
         findFirst: userFindFirst,
-        findUnique: vi.fn().mockResolvedValue(null),
+        findUnique: userFindUnique,
         create: userCreate,
         update: userUpdate,
         upsert: vi.fn(),
@@ -234,6 +240,7 @@ describe('AuthService, GoogleAuthStrategy, SessionService & AuthGuard', () => {
       sessionService,
       prisma,
       userCreate,
+      userFindUnique,
       userUpdate,
       cacheStore,
       env,
@@ -704,5 +711,66 @@ describe('AuthService, GoogleAuthStrategy, SessionService & AuthGuard', () => {
         }),
       ),
     ).rejects.toBeInstanceOf(ForbiddenException);
+  });
+
+  it('promotes allowlisted admin emails on password login and reconciles matching email UUID rows', async () => {
+    const existingRow = {
+      id: '5d7a1c64-7a7c-4013-b4a6-2638483c1532',
+      email: 'wadhwahemant77@gmail.com',
+      displayName: 'Hemant Wadhwa',
+      avatarUrl: null,
+      role: 'USER' as const,
+      emailVerified: false,
+      authProvider: 'email',
+      lastLoginAt: null,
+    };
+
+    const { authService, userFindUnique, userUpdate } = createAuthHarness({
+      existingByEmail: existingRow,
+    });
+
+    vi.spyOn(
+      authService as unknown as {
+        createEphemeralAuthClient: () => {
+          auth: { signInWithPassword: ReturnType<typeof vi.fn> };
+        };
+      },
+      'createEphemeralAuthClient',
+    ).mockReturnValue({
+      auth: {
+        signInWithPassword: vi.fn().mockResolvedValue({
+          data: {
+            user: {
+              id: '3021ef17-b0e3-4474-b730-22be840f8e5f',
+              email: 'wadhwahemant77@gmail.com',
+              email_confirmed_at: '2026-12-29T00:00:00Z',
+              user_metadata: { full_name: 'Hemant Wadhwa' },
+            },
+          },
+          error: null,
+        }),
+      },
+    });
+
+    const result = await authService.login({
+      email: 'wadhwahemant77@gmail.com',
+      password: 'Password123!',
+    });
+
+    expect(userFindUnique).toHaveBeenCalledWith({
+      where: { id: '3021ef17-b0e3-4474-b730-22be840f8e5f' },
+      select: { id: true, role: true, emailVerified: true },
+    });
+    expect(userUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: '5d7a1c64-7a7c-4013-b4a6-2638483c1532' },
+        data: expect.objectContaining({
+          role: 'ADMIN',
+          emailVerified: true,
+        }),
+      }),
+    );
+    expect(result.authSession.user.id).toBe('5d7a1c64-7a7c-4013-b4a6-2638483c1532');
+    expect(result.authSession.user.role).toBe('ADMIN');
   });
 });

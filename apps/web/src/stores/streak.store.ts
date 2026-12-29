@@ -70,7 +70,7 @@ export const useStreakStore = create<StreakStoreState>((set, get) => ({
     } catch (err) {
       set({
         isLoading: false,
-        error: err instanceof Error ? err.message : "Could not load reading streak.",
+        error: err instanceof Error ? err.message : "Could not load reading time and streak.",
       });
     }
   },

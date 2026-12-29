@@ -33,11 +33,20 @@ export const VOICE_CONVERSATION_PLANS: readonly VoiceSubscriptionPlan[] = [
   },
 ] as const;
 
+/**
+ * Core developer team accounts allowed for interactive developer Voice Mode.
+ */
 export const AUTHORISED_DEV_VOICE_EMAILS: readonly string[] = [
   'wadhwahemant77@gmail.com',
+  'tathagataryan2006@gmail.com',
+] as const;
+
+/**
+ * Local/QA test accounts seeded only outside production (`NODE_ENV !== 'production'`).
+ */
+export const DEV_ONLY_TEST_VOICE_EMAILS: readonly string[] = [
   'extra1111mail@gmail.com',
   'extra1111mmail@gmail.com',
-  'tathagataryan2006@gmail.com',
 ] as const;
 
 export interface VoiceConversationAccessStatus {

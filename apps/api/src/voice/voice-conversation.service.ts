@@ -20,6 +20,7 @@ import type { SarvamChatMessage } from '../sarvam/sarvam.types.js';
 import { SpeechRateLimiterService } from './speech-rate-limiter.service.js';
 import {
   AUTHORISED_DEV_VOICE_EMAILS,
+  DEV_ONLY_TEST_VOICE_EMAILS,
   parseEphemeralRecentTurns,
   type StartVoiceSessionInput,
   type StartVoiceSessionResponse,
@@ -58,6 +59,12 @@ export class VoiceConversationService implements OnApplicationBootstrap {
     @Optional() private readonly configService?: ConfigService,
   ) {}
 
+  private isProductionEnv(): boolean {
+    const nodeEnv =
+      this.configService?.get<string>('NODE_ENV') ?? process.env.NODE_ENV ?? 'development';
+    return nodeEnv.trim().toLowerCase() === 'production';
+  }
+
   async onApplicationBootstrap(): Promise<void> {
     if (
       !this.prisma.isDatabaseConfigured() ||
@@ -67,7 +74,9 @@ export class VoiceConversationService implements OnApplicationBootstrap {
     }
 
     try {
-      await this.seedDeveloperAccessAllowlist();
+      await this.seedDeveloperAccessAllowlist({
+        includeTestAccounts: !this.isProductionEnv(),
+      });
     } catch (error) {
       this.logger.warn(
         `Voice conversation access bootstrap seed skipped: ${
@@ -77,8 +86,16 @@ export class VoiceConversationService implements OnApplicationBootstrap {
     }
   }
 
-  async seedDeveloperAccessAllowlist(): Promise<void> {
-    for (const rawEmail of AUTHORISED_DEV_VOICE_EMAILS) {
+  async seedDeveloperAccessAllowlist(options?: {
+    includeTestAccounts?: boolean;
+  }): Promise<void> {
+    const includeTestAccounts =
+      options?.includeTestAccounts ?? !this.isProductionEnv();
+    const allowlist = includeTestAccounts
+      ? [...AUTHORISED_DEV_VOICE_EMAILS, ...DEV_ONLY_TEST_VOICE_EMAILS]
+      : [...AUTHORISED_DEV_VOICE_EMAILS];
+
+    for (const rawEmail of allowlist) {
       const email = rawEmail.trim().toLowerCase();
       const matchingUser =
         typeof this.prisma.user?.findFirst === 'function'

@@ -4,6 +4,7 @@ import {
   ConflictException,
   ForbiddenException,
   Injectable,
+  Logger,
   NotFoundException,
   Optional,
   ServiceUnavailableException,
@@ -106,6 +107,7 @@ export function isDemoAccountEmail(email: string | null | undefined): boolean {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
   private adminClient: SupabaseClient | null = null;
 
   constructor(
@@ -168,6 +170,32 @@ export class AuthService {
         autoRefreshToken: false,
       },
     });
+  }
+
+  private async signInWithSupabasePassword(email: string, password: string) {
+    const authClient = this.createEphemeralAuthClient();
+    const primary = await authClient.auth.signInWithPassword({ email, password });
+
+    if (
+      primary.error &&
+      this.isSupabaseConfigured() &&
+      (primary.error.status === 401 ||
+        primary.error.message.toLowerCase().includes('invalid api key'))
+    ) {
+      this.logger.warn(
+        'SUPABASE_ANON_KEY was rejected by Supabase Auth; retrying password check with SUPABASE_SERVICE_ROLE_KEY.',
+      );
+      const { url, serviceRoleKey } = this.getSupabaseConfig();
+      const fallbackClient = createClient(url, serviceRoleKey, {
+        auth: {
+          persistSession: false,
+          autoRefreshToken: false,
+        },
+      });
+      return fallbackClient.auth.signInWithPassword({ email, password });
+    }
+
+    return primary;
   }
 
   isGoogleConfigured(): boolean {
@@ -381,6 +409,7 @@ export class AuthService {
     }
 
     const now = new Date();
+    const isAdminEmail = this.isAllowlistedAdminEmail(currentUser.email);
     const updatedUserRow = await this.prisma.user.update({
       where: { id: currentUser.id },
       data: {
@@ -388,6 +417,7 @@ export class AuthService {
         authProvider: mergeAuthProviders(currentUser.authProvider, 'google'),
         emailVerified: true,
         lastLoginAt: now,
+        ...(isAdminEmail && currentUser.role !== 'ADMIN' ? { role: 'ADMIN' } : {}),
         ...(currentUser.avatarUrl ? {} : { avatarUrl: params.profile.pictureUrl }),
       },
       select: {
@@ -561,6 +591,7 @@ export class AuthService {
     }
 
     if (matchedByGoogle) {
+      const isAdminEmail = this.isAllowlistedAdminEmail(matchedByGoogle.email);
       const updated = await this.prisma.user.update({
         where: { id: matchedByGoogle.id },
         data: {
@@ -568,6 +599,7 @@ export class AuthService {
           emailVerified: true,
           lastLoginAt: now,
           authProvider: mergeAuthProviders(matchedByGoogle.authProvider, 'google'),
+          ...(isAdminEmail && matchedByGoogle.role !== 'ADMIN' ? { role: 'ADMIN' } : {}),
           ...(profile.pictureUrl ? { avatarUrl: profile.pictureUrl } : {}),
           ...(matchedByGoogle.displayName ? {} : { displayName: profile.fullName }),
         },
@@ -939,11 +971,10 @@ export class AuthService {
     this.rateLimiter.checkAndRecord('link', challenge.email);
 
     // Verify ownership of the existing password account
-    const authClient = this.createEphemeralAuthClient();
-    const { data: verifiedCreds, error: credError } = await authClient.auth.signInWithPassword({
-      email: challenge.email,
-      password: params.password,
-    });
+    const { data: verifiedCreds, error: credError } = await this.signInWithSupabasePassword(
+      challenge.email,
+      params.password,
+    );
 
     if (credError || !verifiedCreds.user) {
       throw new UnauthorizedException({
@@ -988,6 +1019,7 @@ export class AuthService {
     }
 
     const updatedAuthProvider = mergeAuthProviders(challenge.authProvider ?? 'email', 'google');
+    const isAdminEmail = this.isAllowlistedAdminEmail(challenge.email);
     const updatedUser = this.prisma.isDatabaseConfigured()
       ? await this.prisma.user.update({
           where: { id: challenge.userId },
@@ -996,6 +1028,7 @@ export class AuthService {
             emailVerified: true,
             lastLoginAt: now,
             authProvider: updatedAuthProvider,
+            ...(isAdminEmail ? { role: 'ADMIN' } : {}),
             ...(challenge.pictureUrl ? { avatarUrl: challenge.pictureUrl } : {}),
           },
           select: {
@@ -1014,7 +1047,7 @@ export class AuthService {
           email: challenge.email,
           displayName: challenge.fullName,
           avatarUrl: challenge.pictureUrl,
-          role: 'USER' as const,
+          role: isAdminEmail ? ('ADMIN' as const) : ('USER' as const),
           emailVerified: true,
           authProvider: updatedAuthProvider,
           lastLoginAt: now,
@@ -1230,6 +1263,7 @@ export class AuthService {
     }
 
     const now = new Date();
+    const isAdminEmail = this.isAllowlistedAdminEmail(normalizedEmail);
     const appUser = this.prisma.isDatabaseConfigured()
       ? this.toAuthenticatedUser(
           await this.prisma.user.create({
@@ -1241,6 +1275,7 @@ export class AuthService {
               authProvider: 'email',
               emailVerified: false,
               lastLoginAt: now,
+              ...(isAdminEmail ? { role: 'ADMIN' } : {}),
             },
             select: {
               id: true,
@@ -1259,7 +1294,7 @@ export class AuthService {
           email: normalizedEmail,
           displayName: input.displayName.trim(),
           avatarUrl: null,
-          role: 'USER' as const,
+          role: isAdminEmail ? ('ADMIN' as const) : ('USER' as const),
           emailVerified: false,
           authProvider: 'email',
           lastLoginAt: now.toISOString(),
@@ -1299,11 +1334,10 @@ export class AuthService {
     const normalizedEmail = input.email.trim().toLowerCase();
     this.rateLimiter.checkAndRecord('login', normalizedEmail);
 
-    const authClient = this.createEphemeralAuthClient();
-    const { data, error } = await authClient.auth.signInWithPassword({
-      email: normalizedEmail,
-      password: input.password,
-    });
+    const { data, error } = await this.signInWithSupabasePassword(
+      normalizedEmail,
+      input.password,
+    );
 
     if (error || !data.user) {
       throw new UnauthorizedException({
@@ -1326,39 +1360,24 @@ export class AuthService {
       'Reader';
 
     const now = new Date();
+    const effectiveEmail = data.user.email ?? normalizedEmail;
+    const isAdminEmail = this.isAllowlistedAdminEmail(effectiveEmail);
     const appUser = this.prisma.isDatabaseConfigured()
-      ? this.toAuthenticatedUser(
-          await this.prisma.user.upsert({
-            where: { id: data.user.id },
-            create: {
-              id: data.user.id,
-              email: data.user.email ?? normalizedEmail,
-              displayName,
-              avatarUrl: metadata.avatar_url ?? null,
-              authProvider: 'email',
-              lastLoginAt: now,
-            },
-            update: {
-              lastLoginAt: now,
-            },
-            select: {
-              id: true,
-              email: true,
-              displayName: true,
-              avatarUrl: true,
-              role: true,
-              emailVerified: true,
-              authProvider: true,
-              lastLoginAt: true,
-            },
-          }),
-        )
-      : {
-          id: data.user.id,
-          email: data.user.email ?? normalizedEmail,
+      ? await this.syncEmailLoginUser({
+          supabaseUserId: data.user.id,
+          email: effectiveEmail,
           displayName,
           avatarUrl: metadata.avatar_url ?? null,
-          role: 'USER' as const,
+          emailVerified: Boolean(data.user.email_confirmed_at),
+          isAdminEmail,
+          now,
+        })
+      : {
+          id: data.user.id,
+          email: effectiveEmail,
+          displayName,
+          avatarUrl: metadata.avatar_url ?? null,
+          role: isAdminEmail ? ('ADMIN' as const) : ('USER' as const),
           lastLoginAt: now.toISOString(),
         };
 
@@ -1460,15 +1479,80 @@ export class AuthService {
     return this.toAuthenticatedUser(user);
   }
 
+  private async syncEmailLoginUser(params: {
+    supabaseUserId: string;
+    email: string;
+    displayName: string;
+    avatarUrl: string | null;
+    emailVerified: boolean;
+    isAdminEmail: boolean;
+    now: Date;
+  }): Promise<AuthenticatedUser> {
+    const userSelect = {
+      id: true,
+      email: true,
+      displayName: true,
+      avatarUrl: true,
+      role: true,
+      emailVerified: true,
+      authProvider: true,
+      lastLoginAt: true,
+    } as const;
+
+    const existingById = await this.prisma.user.findUnique({
+      where: { id: params.supabaseUserId },
+      select: { id: true, role: true, emailVerified: true },
+    });
+    const existingByEmail =
+      existingById ??
+      (await this.prisma.user.findFirst({
+        where: { email: { equals: params.email, mode: 'insensitive' } },
+        select: { id: true, role: true, emailVerified: true },
+      }));
+
+    if (existingByEmail) {
+      const updated = await this.prisma.user.update({
+        where: { id: existingByEmail.id },
+        data: {
+          lastLoginAt: params.now,
+          ...(params.emailVerified && !existingByEmail.emailVerified
+            ? { emailVerified: true }
+            : {}),
+          ...(params.isAdminEmail && existingByEmail.role !== 'ADMIN'
+            ? { role: 'ADMIN' }
+            : {}),
+        },
+        select: userSelect,
+      });
+      return this.toAuthenticatedUser(updated);
+    }
+
+    const created = await this.prisma.user.create({
+      data: {
+        id: params.supabaseUserId,
+        email: params.email,
+        displayName: params.displayName,
+        avatarUrl: params.avatarUrl,
+        authProvider: 'email',
+        emailVerified: params.emailVerified,
+        lastLoginAt: params.now,
+        ...(params.isAdminEmail ? { role: 'ADMIN' } : {}),
+      },
+      select: userSelect,
+    });
+    return this.toAuthenticatedUser(created);
+  }
+
   async getCurrentProfile(currentUser: AuthenticatedUser): Promise<AuthenticatedUser> {
+    const isAdminEmail = this.isAllowlistedAdminEmail(currentUser.email);
     if (!this.prisma.isDatabaseConfigured()) {
       return {
         ...currentUser,
-        role: currentUser.role ?? 'USER',
+        role: isAdminEmail ? 'ADMIN' : (currentUser.role ?? 'USER'),
       };
     }
 
-    const user = await this.prisma.user.findUnique({
+    let user = await this.prisma.user.findUnique({
       where: { id: currentUser.id },
       select: {
         id: true,
@@ -1482,9 +1566,26 @@ export class AuthService {
       },
     });
 
+    if (user && this.isAllowlistedAdminEmail(user.email) && user.role !== 'ADMIN') {
+      user = await this.prisma.user.update({
+        where: { id: user.id },
+        data: { role: 'ADMIN' },
+        select: {
+          id: true,
+          email: true,
+          displayName: true,
+          avatarUrl: true,
+          role: true,
+          emailVerified: true,
+          authProvider: true,
+          lastLoginAt: true,
+        },
+      });
+    }
+
     return user
       ? this.toAuthenticatedUser(user)
-      : { ...currentUser, role: currentUser.role ?? 'USER' };
+      : { ...currentUser, role: isAdminEmail ? 'ADMIN' : (currentUser.role ?? 'USER') };
   }
 
   async updateCurrentProfile(

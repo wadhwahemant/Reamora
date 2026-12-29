@@ -116,7 +116,7 @@ function TrackerHarness({
   );
 }
 
-describe("Reading Streak System", () => {
+describe("Reading Time & Streak System", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
     useAuthStore.setState({
@@ -136,7 +136,7 @@ describe("Reading Streak System", () => {
     useStreakStore.getState().resetStreak();
   });
 
-  it("opens the Reading Streak dropdown from the navbar icon and closes on Escape or outside click", async () => {
+  it("opens the Reading Time & Streak dropdown from the navbar icon and closes on Escape or outside click", async () => {
     const initialSummary = makeSummary();
     vi.spyOn(services.streak, "getSummary").mockResolvedValue(initialSummary);
     vi.spyOn(services.streak, "updateGoal").mockResolvedValue(
@@ -156,12 +156,16 @@ describe("Reading Streak System", () => {
     );
 
     const trigger = await screen.findByTestId("enchanted-streak-trigger");
+    expect(trigger).toHaveAttribute(
+      "aria-label",
+      expect.stringContaining("Reading Time & Streak")
+    );
     expect(trigger).toHaveTextContent("7");
 
     fireEvent.click(trigger);
 
     const dropdown = await screen.findByTestId("enchanted-streak-dropdown");
-    expect(dropdown).toHaveTextContent("Reading Streak");
+    expect(dropdown).toHaveTextContent("Reading Time & Streak");
     expect(dropdown).toHaveTextContent("7 DAYS");
     expect(dropdown).toHaveTextContent("7 / 10 minutes");
     expect(dropdown).toHaveTextContent("7-DAY MILESTONE REACHED!");

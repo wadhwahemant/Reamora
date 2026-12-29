@@ -216,8 +216,8 @@ export function EnchantedStreakWidget({
                 onClick={() => setOpen((prev) => !prev)}
                 aria-label={
                   isNewReader
-                    ? "Reading Streak — Start your reading streak"
-                    : `Reading Streak — ${currentStreak} day streak`
+                    ? "Reading Time & Streak — Start your reading time and streak"
+                    : `Reading Time & Streak — ${currentStreak} day streak`
                 }
                 aria-expanded={open}
                 aria-haspopup="dialog"
@@ -253,17 +253,17 @@ export function EnchantedStreakWidget({
             )}
           </TooltipTrigger>
           <TooltipContent side="bottom" sideOffset={6}>
-            Reading Streak
+            Reading Time &amp; Streak
           </TooltipContent>
         </Tooltip>
 
-        {/* Floating Streak Popover themed with native Reamora tokens */}
+        {/* Floating Popover themed with native Reamora tokens */}
         <AnimatePresence>
           {open && (
             <motion.div
               role="dialog"
               aria-modal="false"
-              aria-label="Reading Streak"
+              aria-label="Reading Time & Streak"
               data-testid="enchanted-streak-dropdown"
               initial={reducedMotion ? { opacity: 1 } : { opacity: 0, y: 8, scale: 0.985 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
@@ -309,7 +309,7 @@ export function EnchantedStreakWidget({
                       setOpen(false);
                       triggerRef.current?.focus();
                     }}
-                    aria-label="Close Reading Streak"
+                    aria-label="Close Reading Time & Streak"
                     className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border/80 bg-background/70 text-muted-foreground transition-colors hover:border-primary/45 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -324,7 +324,7 @@ export function EnchantedStreakWidget({
                     className="mx-auto h-11 w-11"
                   />
                   <h2 className="mt-2 font-serif text-xl font-medium tracking-tight text-foreground">
-                    Reading Streak
+                    Reading Time &amp; Streak
                   </h2>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     Every chapter builds a lasting habit.

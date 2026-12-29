@@ -286,11 +286,25 @@ async function main() {
     const ephemeralClient = createClient(supabaseUrl, anonKey, {
       auth: { autoRefreshToken: false, persistSession: false },
     });
-    const { data: signInData, error: signInErr } =
+    let { data: signInData, error: signInErr } =
       await ephemeralClient.auth.signInWithPassword({
         email: demoEmail,
         password: demoPassword,
       });
+    if (
+      signInErr &&
+      (signInErr.status === 401 ||
+        signInErr.message.toLowerCase().includes('invalid api key'))
+    ) {
+      console.warn(
+        '[DemoSeed] SUPABASE_ANON_KEY rejected by Supabase Auth; verifying demo sign-in with SUPABASE_SERVICE_ROLE_KEY.',
+      );
+      ({ data: signInData, error: signInErr } =
+        await adminClient.auth.signInWithPassword({
+          email: demoEmail,
+          password: demoPassword,
+        }));
+    }
     if (signInErr || !signInData.user) {
       throw signInErr ?? new Error('Demo account sign-in verification failed.');
     }

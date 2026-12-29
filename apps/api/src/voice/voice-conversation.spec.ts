@@ -1,7 +1,7 @@
 import { ForbiddenException } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
 import { DEFAULT_NARRATOR_ID } from '../narrators/narrators.seed.js';
-import { AUTHORISED_DEV_VOICE_EMAILS } from './voice-conversation.schemas.js';
+import { AUTHORISED_DEV_VOICE_EMAILS, DEV_ONLY_TEST_VOICE_EMAILS } from './voice-conversation.schemas.js';
 import { VoiceConversationService } from './voice-conversation.service.js';
 
 describe('VoiceConversationService (Paid Mode + Saaras -> 105B -> Bulbul)', () => {
@@ -324,5 +324,63 @@ describe('VoiceConversationService (Paid Mode + Saaras -> 105B -> Bulbul)', () =
     expect(stopTurn.audioBase64).toBe('');
     expect(stopTurn.replyText).not.toContain('[[STOP_VOICE]]');
     expect(synthesizeSpeech).not.toHaveBeenCalled();
+  });
+
+  it('skips hardcoded test accounts during production startup while preserving developer allowlist seeding', async () => {
+    const upsertMock = vi.fn().mockResolvedValue({});
+    const findFirstUserMock = vi.fn().mockResolvedValue(null);
+    const mockPrisma = {
+      isDatabaseConfigured: vi.fn().mockReturnValue(true),
+      user: { findFirst: findFirstUserMock },
+      voiceConversationAccess: { upsert: upsertMock },
+    };
+
+    const prodConfig = {
+      get: vi.fn((key: string) => (key === 'NODE_ENV' ? 'production' : undefined)),
+    } as unknown as ConfigService;
+
+    const prodService = new VoiceConversationService(
+      mockPrisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      undefined,
+      prodConfig,
+    );
+
+    await prodService.onApplicationBootstrap();
+
+    const prodEmails = upsertMock.mock.calls.map(
+      (call) => (call[0] as { where: { email: string } }).where.email,
+    );
+    expect(prodEmails).toEqual([...AUTHORISED_DEV_VOICE_EMAILS]);
+    for (const testEmail of DEV_ONLY_TEST_VOICE_EMAILS) {
+      expect(prodEmails).not.toContain(testEmail);
+    }
+
+    upsertMock.mockClear();
+    const devConfig = {
+      get: vi.fn((key: string) => (key === 'NODE_ENV' ? 'development' : undefined)),
+    } as unknown as ConfigService;
+
+    const devService = new VoiceConversationService(
+      mockPrisma as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      {} as never,
+      undefined,
+      devConfig,
+    );
+
+    await devService.onApplicationBootstrap();
+
+    const devEmails = upsertMock.mock.calls.map(
+      (call) => (call[0] as { where: { email: string } }).where.email,
+    );
+    for (const testEmail of DEV_ONLY_TEST_VOICE_EMAILS) {
+      expect(devEmails).toContain(testEmail);
+    }
   });
 });
