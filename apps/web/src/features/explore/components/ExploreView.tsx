@@ -4,7 +4,6 @@ import {
   ArrowRight,
   BookmarkCheck,
   BookmarkPlus,
-  BookOpen,
   CloudUpload,
   Loader2,
   Star,
@@ -252,11 +251,6 @@ export function ExploreView() {
   };
 
   const hasActiveFilters = activeGenre !== "All" || searchQuery.trim().length > 0;
-
-  const userUploadedBooks = useMemo(
-    () => books.filter((b) => b.genre === "Uploaded"),
-    [books]
-  );
 
   const openSaveToCollectionForAppBook = (book: AppBook) => {
     const matchedCat = catalogue?.books.find((c) => c.id === book.id);
@@ -596,51 +590,6 @@ export function ExploreView() {
                   onSave: () => openSaveToCollectionForAppBook(book),
                 });
               })}
-            </div>
-          )}
-        </section>
-
-        {/* My Uploads */}
-        <section aria-label="My Uploads" className="space-y-4">
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-serif text-2xl font-medium text-foreground">My Uploads</h2>
-            <button
-              type="button"
-              onClick={() => setUploadDialogOpen(true)}
-              className="group inline-flex items-center gap-1.5 text-[12.5px] font-medium text-foreground/80 hover:text-primary"
-            >
-              <span>View all</span>
-              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
-            </button>
-          </div>
-
-          {userUploadedBooks.length === 0 ? (
-            <div className="flex w-full items-center gap-4 rounded-2xl border border-border/70 bg-card/85 px-6 py-6 backdrop-blur-md">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border/70 bg-background/80 text-primary">
-                <BookOpen className="h-5 w-5" strokeWidth={1.6} />
-              </div>
-              <div>
-                <p className="font-serif text-base font-medium text-foreground">
-                  You haven&apos;t uploaded any books yet.
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  Upload a PDF, EPUB, or TXT book to start listening.
-                </p>
-              </div>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-              {userUploadedBooks.map((book) =>
-                renderUnifiedExploreCard({
-                  key: `upload-${book.id}`,
-                  id: book.id,
-                  title: book.title,
-                  author: book.author || null,
-                  coverUrl: book.coverUrl,
-                  inMyLibrary: true,
-                  onSave: () => openSaveToCollectionForAppBook(book),
-                })
-              )}
             </div>
           )}
         </section>

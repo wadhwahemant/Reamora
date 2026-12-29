@@ -247,7 +247,7 @@ describe("ExploreView Reamora Catalogue", () => {
     });
   });
 
-  it("renders Read Now and Save buttons consistently in Popular Picks and My Uploads and opens SaveToCollectionDialog", async () => {
+  it("renders Read Now and Save buttons cleanly in Popular Picks without redundant My Uploads section and opens SaveToCollectionDialog", async () => {
     vi.spyOn(services.catalogue, "listPublicCatalogue").mockResolvedValue({
       featured: [],
       popular: [],
@@ -287,6 +287,8 @@ describe("ExploreView Reamora Catalogue", () => {
 
     render(<ExploreView />);
 
+    expect(screen.queryByRole("region", { name: "My Uploads" })).not.toBeInTheDocument();
+
     const readNowLinks = await screen.findAllByRole("link", { name: /Read Now/i });
     const hrefs = readNowLinks.map((el) => el.getAttribute("href"));
     expect(hrefs).toContain("/player/pick-book-1");
@@ -299,7 +301,7 @@ describe("ExploreView Reamora Catalogue", () => {
       screen.getAllByRole("button", {
         name: /(Add|Remove) Uploaded Book Title (to|from) My Library/i,
       })
-    ).toHaveLength(2);
+    ).toHaveLength(1);
 
     fireEvent.click(savePickBtn);
     await waitFor(() => {
@@ -307,7 +309,7 @@ describe("ExploreView Reamora Catalogue", () => {
     });
   });
 
-  it("derives dynamic non-empty multi-genre filters, supports combined search, and preserves My Uploads on resettable empty state", async () => {
+  it("derives dynamic non-empty multi-genre filters, supports combined search, and offers resettable empty states without My Uploads", async () => {
     const books = [
       makeCatalogueBook(1, {
         id: "book-frank",
@@ -405,14 +407,16 @@ describe("ExploreView Reamora Catalogue", () => {
     fireEvent.change(searchInput, { target: { value: "Shelley" } });
     expect(screen.getByText("1 published book")).toBeInTheDocument();
 
-    // Non-matching search shows polished empty state with Reset filters, while My Uploads stays visible
+    // Non-matching search shows polished empty state with Reset filters and no redundant My Uploads section
     fireEvent.change(searchInput, { target: { value: "NonExistentQueryXYZ" } });
     expect(screen.getByText("0 published books")).toBeInTheDocument();
     expect(screen.getByText("No published catalogue books match")).toBeInTheDocument();
-    expect(screen.getByText("My Personal Notes")).toBeInTheDocument();
+    expect(screen.getByText("No books match your filters")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "My Uploads" })).not.toBeInTheDocument();
 
-    // Reset filters restores all 3 books
+    // Reset filters restores all 3 books and library picks
     fireEvent.click(screen.getAllByRole("button", { name: "Reset filters" })[0]);
     expect(screen.getByText("3 published books")).toBeInTheDocument();
+    expect(screen.getByText("My Personal Notes")).toBeInTheDocument();
   });
 });
