@@ -1,7 +1,6 @@
 "use client";
 
-import { Bell, Menu, Moon, Sun } from "lucide-react";
-import { toast } from "sonner";
+import { Menu, Moon, Sun } from "lucide-react";
 import { SearchBar } from "@/components/shared/SearchBar";
 import { UserMenu } from "@/components/shared/UserMenu";
 import { buttonVariants } from "@/components/ui/button";
@@ -91,15 +90,6 @@ export function Topbar({
           ) : (
             <Moon className="h-[17px] w-[17px]" strokeWidth={1.75} />
           )}
-        </button>
-
-        <button
-          type="button"
-          aria-label="Notifications"
-          onClick={() => toast.message("Your library and reading progress are up to date.")}
-          className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border/70 bg-card/75 text-foreground/80 backdrop-blur-sm transition-colors hover:bg-card hover:text-foreground sm:inline-flex"
-        >
-          <Bell className="h-[17px] w-[17px]" strokeWidth={1.75} />
         </button>
 
         <EnchantedStreakWidget className="shrink-0" />
