@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
   Optional,
@@ -94,6 +95,15 @@ export const AUTHORISED_ADMIN_EMAILS: readonly string[] = [
   'wadhwahemant77@gmail.com',
   'tathagataryan2006@gmail.com',
 ] as const;
+export const DEFAULT_DEMO_ACCOUNT_EMAIL = 'demo@reamora.app';
+
+export function isDemoAccountEmail(email: string | null | undefined): boolean {
+  if (!email) return false;
+  const configured =
+    process.env.DEMO_ACCOUNT_EMAIL?.trim().toLowerCase() || DEFAULT_DEMO_ACCOUNT_EMAIL;
+  return email.trim().toLowerCase() === configured;
+}
+
 @Injectable()
 export class AuthService {
   private adminClient: SupabaseClient | null = null;
@@ -245,6 +255,7 @@ export class AuthService {
       displayName: row.displayName,
       avatarUrl: row.avatarUrl,
       ...(row.role !== undefined ? { role: row.role } : {}),
+      ...(isDemoAccountEmail(row.email) ? { isDemo: true } : {}),
       ...(row.emailVerified !== undefined ? { emailVerified: row.emailVerified } : {}),
       ...(row.authProvider !== undefined ? { authProvider: row.authProvider } : {}),
       ...(row.lastLoginAt !== undefined
@@ -1480,6 +1491,17 @@ export class AuthService {
     userId: string,
     input: UpdateProfileInput,
   ): Promise<AuthenticatedUser> {
+    const existing = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { email: true },
+    });
+    if (existing && isDemoAccountEmail(existing.email)) {
+      throw new ForbiddenException({
+        code: 'DEMO_ACCOUNT_READ_ONLY',
+        message: 'Profile changes are disabled for the shared demo account.',
+      });
+    }
+
     const updated = await this.prisma.user.update({
       where: { id: userId },
       data: {

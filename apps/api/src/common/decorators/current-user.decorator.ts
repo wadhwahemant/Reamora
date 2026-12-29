@@ -10,6 +10,7 @@ export interface AuthenticatedUser {
   displayName: string;
   avatarUrl: string | null;
   role?: 'USER' | 'ADMIN';
+  isDemo?: boolean;
   emailVerified?: boolean;
   authProvider?: string;
   lastLoginAt?: string | null;

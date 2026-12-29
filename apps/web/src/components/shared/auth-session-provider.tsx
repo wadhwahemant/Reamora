@@ -63,6 +63,7 @@ export async function hydrateAuthenticatedSession(): Promise<boolean> {
   }
 
   useAuthStore.getState().setUser(user);
+  useLibraryStore.getState().setCollectionsLoading(true);
   useSettingsStore.getState().syncReaderAppearanceForUser(user.id);
   void useStreakStore.getState().fetchSummary();
 
@@ -94,7 +95,6 @@ export async function hydrateAuthenticatedSession(): Promise<boolean> {
   }
 
   try {
-    useLibraryStore.getState().setCollectionsLoading(true);
     const collections = await services.collections.listCollections();
     useLibraryStore.getState().syncCollectionsFromServer(collections);
   } catch (err) {

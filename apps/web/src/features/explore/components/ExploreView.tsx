@@ -31,7 +31,7 @@ import { ROUTES } from "@/constants";
 import { SaveToCollectionDialog, type SaveToCollectionBook } from "@/features/library/components/SaveToCollectionDialog";
 import { services } from "@/services";
 import type { CatalogueBookItem, PublicCatalogueResponse } from "@/services/rest/catalogue.rest";
-import { useLibraryStore, usePlayerStore, type AppBook } from "@/stores";
+import { useAuthStore, useLibraryStore, usePlayerStore, type AppBook } from "@/stores";
 
 const EXPLORE_GENRES = [
   "All",
@@ -51,11 +51,13 @@ export function ExploreView() {
   const [selectedGenre, setSelectedGenre] = useState<ExploreGenre>("All");
   const [catalogue, setCatalogue] = useState<PublicCatalogueResponse | null>(null);
   const [catalogueLoading, setCatalogueLoading] = useState(true);
+  const [catalogueError, setCatalogueError] = useState<string | null>(null);
   const [selectedCatalogueBook, setSelectedCatalogueBook] =
     useState<CatalogueBookItem | null>(null);
   const [saveDialogBook, setSaveDialogBook] = useState<SaveToCollectionBook | null>(null);
   const togglingLibraryId: string | null = null;
 
+  const { hasCheckedSession, isAuthenticated } = useAuthStore();
   const {
     books,
     favouriteBookIds,
@@ -66,19 +68,23 @@ export function ExploreView() {
 
   const loadCatalogue = useCallback(async () => {
     setCatalogueLoading(true);
+    setCatalogueError(null);
     try {
       const res = await services.catalogue.listPublicCatalogue();
       setCatalogue(res);
-    } catch {
-      // Keep personal/library books visible even if catalogue endpoint is offline
+    } catch (err) {
+      setCatalogueError(
+        err instanceof Error ? err.message : "Could not load the Reamora catalogue."
+      );
     } finally {
       setCatalogueLoading(false);
     }
   }, []);
 
   useEffect(() => {
+    if (!hasCheckedSession) return;
     void Promise.resolve().then(() => loadCatalogue());
-  }, [loadCatalogue]);
+  }, [hasCheckedSession, isAuthenticated, loadCatalogue]);
 
   const genreOptions = useMemo(() => {
     const merged = new Set<string>(EXPLORE_GENRES);
@@ -183,6 +189,72 @@ export function ExploreView() {
     }
   };
 
+  const renderCatalogueCard = (book: CatalogueBookItem, keyPrefix: string, featured = false) => (
+    <article
+      key={`${keyPrefix}-${book.id}`}
+      className={
+        featured
+          ? "group flex flex-col rounded-2xl border border-primary/25 bg-card/90 p-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_14px_30px_rgba(24,13,34,0.1)]"
+          : "group flex flex-col rounded-2xl border border-border/70 bg-card/85 p-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_14px_30px_rgba(24,13,34,0.1)]"
+      }
+    >
+      <button
+        type="button"
+        onClick={() => setSelectedCatalogueBook(book)}
+        className="relative mb-3 block aspect-[2/3] w-full overflow-hidden rounded-xl border border-border/50 bg-muted text-left shadow-xs"
+      >
+        <BookCoverImage
+          src={book.coverUrl}
+          title={book.title}
+          author={book.author}
+          alt={`${book.title} by ${book.author ?? "Unknown"}`}
+          className="transition-transform duration-300 group-hover:scale-[1.02]"
+        />
+      </button>
+      <button
+        type="button"
+        onClick={() => setSelectedCatalogueBook(book)}
+        className="min-w-0 flex-1 text-left"
+      >
+        <h4 className="line-clamp-2 text-[13.5px] font-medium leading-snug text-foreground group-hover:text-primary">
+          {book.title}
+        </h4>
+        <p className="truncate text-[11.5px] text-muted-foreground">
+          {book.author || "Classic Literature"}
+        </p>
+      </button>
+      <div className="mt-2.5 flex items-center justify-between gap-2">
+        <Link
+          href={ROUTES.PLAYER(book.id)}
+          className="rounded-full bg-primary px-3 py-1 text-[11px] font-medium text-primary-foreground hover:bg-[var(--reamora-accent-hover)]"
+        >
+          Read Now
+        </Link>
+        <button
+          type="button"
+          disabled={togglingLibraryId === book.id}
+          onClick={(e) => {
+            e.stopPropagation();
+            void handleToggleCatalogueLibrary(book);
+          }}
+          aria-label={
+            book.inMyLibrary
+              ? `Remove ${book.title} from My Library`
+              : `Add ${book.title} to My Library`
+          }
+          title={book.inMyLibrary ? "Saved to Library" : "Save to Library"}
+          className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-background/80 text-foreground hover:bg-muted"
+        >
+          {book.inMyLibrary ? (
+            <BookmarkCheck className="h-3.5 w-3.5 text-primary" />
+          ) : (
+            <BookmarkPlus className="h-3.5 w-3.5" />
+          )}
+        </button>
+      </div>
+    </article>
+  );
+
   return (
     <AppShell searchQuery={searchQuery} onSearchChange={setSearchQuery}>
       <div className="space-y-6">
@@ -201,7 +273,8 @@ export function ExploreView() {
               </p>
             </div>
             <span className="rounded-full border border-border/70 bg-background/70 px-3.5 py-1 text-xs font-medium text-muted-foreground backdrop-blur-sm">
-              {filteredBooks.length} {filteredBooks.length === 1 ? "title" : "titles"}
+              {filteredCatalogueBooks.length}{" "}
+              {filteredCatalogueBooks.length === 1 ? "title" : "titles"}
             </span>
           </div>
         </section>
@@ -244,6 +317,20 @@ export function ExploreView() {
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
               <span>Loading curated catalogue...</span>
             </div>
+          ) : catalogueError ? (
+            <div className="rounded-2xl border border-border bg-card/85 px-6 py-8 text-center">
+              <p className="font-serif text-lg text-foreground">Unable to load catalogue</p>
+              <p className="mt-1 text-xs text-muted-foreground">{catalogueError}</p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="mt-3 rounded-full"
+                onClick={() => void loadCatalogue()}
+              >
+                Retry
+              </Button>
+            </div>
           ) : filteredCatalogueBooks.length === 0 ? (
             <div className="rounded-2xl border border-border bg-card/85 px-6 py-8 text-center">
               <p className="font-serif text-lg text-foreground">No published catalogue books match</p>
@@ -260,65 +347,9 @@ export function ExploreView() {
                     <span>Featured Classics</span>
                   </h3>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-                    {featuredCatalogueBooks.map((book) => (
-                      <article
-                        key={`feat-${book.id}`}
-                        className="group flex flex-col rounded-2xl border border-primary/25 bg-card/90 p-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[0_14px_30px_rgba(24,13,34,0.1)]"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSelectedCatalogueBook(book)}
-                          className="relative mb-3 block aspect-[2/3] w-full overflow-hidden rounded-xl border border-border/50 bg-muted text-left shadow-xs"
-                        >
-                          <BookCoverImage
-                            src={book.coverUrl}
-                            title={book.title}
-                            author={book.author}
-                            alt={`${book.title} by ${book.author ?? "Unknown"}`}
-                            className="transition-transform duration-300 group-hover:scale-[1.02]"
-                          />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setSelectedCatalogueBook(book)}
-                          className="min-w-0 text-left"
-                        >
-                          <h4 className="line-clamp-2 text-[13.5px] font-medium leading-snug text-foreground group-hover:text-primary">
-                            {book.title}
-                          </h4>
-                          {book.author && (
-                            <p className="truncate text-[11.5px] text-muted-foreground">
-                              {book.author}
-                            </p>
-                          )}
-                        </button>
-                        <div className="mt-2.5 flex items-center justify-between gap-2">
-                          <Link
-                            href={ROUTES.PLAYER(book.id)}
-                            className="rounded-full bg-primary px-3 py-1 text-[11px] font-medium text-primary-foreground hover:bg-[var(--reamora-accent-hover)]"
-                          >
-                            Read Now
-                          </Link>
-                          <button
-                            type="button"
-                            disabled={togglingLibraryId === book.id}
-                            onClick={() => void handleToggleCatalogueLibrary(book)}
-                            aria-label={
-                              book.inMyLibrary
-                                ? `Remove ${book.title} from My Library`
-                                : `Add ${book.title} to My Library`
-                            }
-                            className="inline-flex h-7 w-7 items-center justify-center rounded-full border border-border bg-background/80 text-foreground hover:bg-muted"
-                          >
-                            {book.inMyLibrary ? (
-                              <BookmarkCheck className="h-3.5 w-3.5 text-primary" />
-                            ) : (
-                              <BookmarkPlus className="h-3.5 w-3.5" />
-                            )}
-                          </button>
-                        </div>
-                      </article>
-                    ))}
+                    {featuredCatalogueBooks.map((book) =>
+                      renderCatalogueCard(book, "feat", true)
+                    )}
                   </div>
                 </div>
               )}
@@ -329,30 +360,9 @@ export function ExploreView() {
                     Popular in Reamora
                   </h3>
                   <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-                    {popularCatalogueBooks.map((book) => (
-                      <article
-                        key={`pop-${book.id}`}
-                        className="group flex flex-col rounded-2xl border border-border/70 bg-card/85 p-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40"
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setSelectedCatalogueBook(book)}
-                          className="mb-3 block aspect-[2/3] w-full overflow-hidden rounded-xl border border-border/50 bg-muted text-left"
-                        >
-                          <BookCoverImage
-                            src={book.coverUrl}
-                            title={book.title}
-                            author={book.author}
-                          />
-                        </button>
-                        <h4 className="line-clamp-2 text-[13.5px] font-medium leading-snug text-foreground">
-                          {book.title}
-                        </h4>
-                        <p className="truncate text-[11.5px] text-muted-foreground">
-                          {book.author || "Classic Literature"}
-                        </p>
-                      </article>
-                    ))}
+                    {popularCatalogueBooks.map((book) =>
+                      renderCatalogueCard(book, "pop")
+                    )}
                   </div>
                 </div>
               )}
@@ -362,53 +372,9 @@ export function ExploreView() {
                   Recently Added to Catalogue
                 </h3>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
-                  {filteredCatalogueBooks.map((book) => (
-                    <article
-                      key={`cat-${book.id}`}
-                      className="group flex flex-col rounded-2xl border border-border/70 bg-card/85 p-3.5 backdrop-blur-md transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_14px_30px_rgba(24,13,34,0.1)]"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCatalogueBook(book)}
-                        className="mb-3 block aspect-[2/3] w-full overflow-hidden rounded-xl border border-border/50 bg-muted text-left shadow-xs"
-                      >
-                        <BookCoverImage
-                          src={book.coverUrl}
-                          title={book.title}
-                          author={book.author}
-                          className="transition-transform duration-300 group-hover:scale-[1.02]"
-                        />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSelectedCatalogueBook(book)}
-                        className="min-w-0 text-left"
-                      >
-                        <h4 className="line-clamp-2 text-[13.5px] font-medium leading-snug text-foreground group-hover:text-primary">
-                          {book.title}
-                        </h4>
-                        <p className="truncate text-[11.5px] text-muted-foreground">
-                          {book.author || "Reamora Catalogue"}
-                        </p>
-                      </button>
-                      <div className="mt-2.5 flex items-center justify-between gap-2">
-                        <Link
-                          href={ROUTES.PLAYER(book.id)}
-                          className="rounded-full border border-border bg-background/80 px-3 py-1 text-[11px] font-medium text-foreground hover:bg-muted"
-                        >
-                          Read Now
-                        </Link>
-                        <button
-                          type="button"
-                          disabled={togglingLibraryId === book.id}
-                          onClick={() => void handleToggleCatalogueLibrary(book)}
-                          className="inline-flex items-center gap-1 text-[11px] font-medium text-primary hover:underline"
-                        >
-                          {book.inMyLibrary ? "In Library" : "+ Add"}
-                        </button>
-                      </div>
-                    </article>
-                  ))}
+                  {filteredCatalogueBooks.map((book) =>
+                    renderCatalogueCard(book, "cat")
+                  )}
                 </div>
               </div>
             </div>

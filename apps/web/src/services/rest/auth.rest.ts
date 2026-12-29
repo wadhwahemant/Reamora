@@ -24,6 +24,7 @@ interface ApiUserMeResponse {
   displayName: string;
   avatarUrl: string | null;
   role?: UserRole;
+  isDemo?: boolean;
   emailVerified?: boolean;
   authProvider?: string;
   lastLoginAt?: string | null;
@@ -46,6 +47,7 @@ function toUser(me: ApiUserMeResponse): User {
     displayName: me.displayName,
     avatarUrl: me.avatarUrl,
     role: me.role === "ADMIN" ? "ADMIN" : "USER",
+    ...(me.isDemo ? { isDemo: true } : {}),
     emailVerified: me.emailVerified,
     authProvider: me.authProvider,
     lastLoginAt: me.lastLoginAt ?? null,

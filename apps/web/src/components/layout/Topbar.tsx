@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { EnchantedStreakWidget } from "@/features/streaks";
 import { cn } from "@/lib/utils";
+import { useAuthStore } from "@/stores";
 import { SidebarContent, type SidebarNavItem } from "./Sidebar";
 
 interface TopbarProps {
@@ -37,6 +38,7 @@ export function Topbar({
   userEmail,
   userAvatarUrl,
 }: TopbarProps) {
+  const isDemo = useAuthStore((s) => Boolean(s.user?.isDemo));
   return (
     <header className="relative z-20 flex h-14 w-full items-center gap-2 px-3.5 sm:gap-4 sm:px-8 lg:px-10">
       {/* Mobile / Tablet menu trigger */}
@@ -101,6 +103,15 @@ export function Topbar({
         </button>
 
         <EnchantedStreakWidget className="shrink-0" />
+
+        {isDemo && (
+          <span
+            title="Signed in with the shared reviewer demo account"
+            className="hidden shrink-0 items-center rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-[11px] font-medium text-primary sm:inline-flex"
+          >
+            Demo Account
+          </span>
+        )}
 
         <UserMenu name={userName} email={userEmail} avatarUrl={userAvatarUrl} />
       </div>

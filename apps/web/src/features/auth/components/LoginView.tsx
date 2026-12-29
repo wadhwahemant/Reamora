@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { AlertCircle, Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, Loader2, ShieldCheck, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -20,6 +20,9 @@ import { services } from "@/services";
 import { useAuthStore } from "@/stores";
 import { AuthCardShell } from "./AuthCardShell";
 import { GoogleAuthButton } from "./GoogleAuthButton";
+
+const DEMO_EMAIL = "demo@reamora.app";
+const DEMO_PASSWORD = "ReamoraDemo2026!";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Enter a valid email address."),
@@ -127,6 +130,7 @@ export function LoginView() {
   const {
     register,
     handleSubmit,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -151,6 +155,12 @@ export function LoginView() {
       setServerError(msg);
       toast.error(msg);
     }
+  };
+
+  const handleExploreDemo = async () => {
+    setValue("email", DEMO_EMAIL, { shouldValidate: true, shouldDirty: true });
+    setValue("password", DEMO_PASSWORD, { shouldValidate: true, shouldDirty: true });
+    await handleSubmit(onSubmit)();
   };
 
   const onVerifyAndLink = async (values: LinkPasswordValues) => {
@@ -283,6 +293,26 @@ export function LoginView() {
         ) : (
           <>
             <GoogleAuthButton nextPath={safeNext} mode="login" disabled={isSubmitting} />
+
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => void handleExploreDemo()}
+              className="h-10 w-full rounded-full border-primary/35 bg-primary/10 text-xs font-medium text-primary hover:bg-primary/15 hover:text-primary"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+                  <span>Signing in to Demo...</span>
+                </>
+              ) : (
+                <>
+                  <Sparkles className="mr-1.5 h-3.5 w-3.5" />
+                  <span>Use Demo Account</span>
+                </>
+              )}
+            </Button>
 
             <div className="relative flex items-center py-1">
               <div className="flex-grow border-t border-border" />

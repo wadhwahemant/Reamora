@@ -718,8 +718,14 @@ export function SettingsView() {
                 id="profile-display-name"
                 value={draftName}
                 onChange={(e) => setDraftName(e.target.value)}
+                disabled={Boolean(currentUser?.isDemo)}
                 className="bg-background"
               />
+              {currentUser?.isDemo && (
+                <p className="text-[11px] text-muted-foreground">
+                  Profile changes are disabled for the shared demo account.
+                </p>
+              )}
             </div>
           </div>
           <DialogFooter>
@@ -728,7 +734,9 @@ export function SettingsView() {
             </Button>
             <Button
               type="button"
+              disabled={Boolean(currentUser?.isDemo)}
               onClick={async () => {
+                if (currentUser?.isDemo) return;
                 const clean = draftName.trim();
                 if (clean) {
                   setDisplayName(clean);

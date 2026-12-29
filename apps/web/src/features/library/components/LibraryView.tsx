@@ -52,6 +52,8 @@ export function LibraryView() {
   const [isSavingMetadata, setIsSavingMetadata] = useState(false);
 
   const user = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const hasCheckedSession = useAuthStore((s) => s.hasCheckedSession);
   const isAdmin = user?.role === "ADMIN";
 
   const {
@@ -72,6 +74,34 @@ export function LibraryView() {
   } = useLibraryStore();
 
   const { activeBookId, isPlaying, setActiveBook, togglePlay, setIsPlaying } = usePlayerStore();
+
+  useEffect(() => {
+    if (!hasCheckedSession || !isAuthenticated || !user?.id) return;
+    let active = true;
+    setCollectionsLoading(true);
+    void services.collections
+      .listCollections()
+      .then((list) => {
+        if (!active) return;
+        syncCollectionsFromServer(list);
+      })
+      .catch((err) => {
+        if (!active) return;
+        setCollectionsError(
+          err instanceof Error ? err.message : "Could not load collections."
+        );
+      });
+    return () => {
+      active = false;
+    };
+  }, [
+    hasCheckedSession,
+    isAuthenticated,
+    user?.id,
+    setCollectionsLoading,
+    syncCollectionsFromServer,
+    setCollectionsError,
+  ]);
 
   useEffect(() => {
     if (!user?.id || books.length === 0) return;
@@ -469,7 +499,7 @@ export function LibraryView() {
           </div>
 
           <TabsContent value="playlists" className="mt-0">
-            {collectionsLoading ? (
+            {collectionsLoading || !hasCheckedSession ? (
               <div className="flex items-center justify-center gap-2 rounded-xl border border-border bg-card px-6 py-12 text-sm text-muted-foreground">
                 <Loader2 className="h-4 w-4 animate-spin text-primary" />
                 <span>Loading collections...</span>
