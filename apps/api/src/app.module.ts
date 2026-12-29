@@ -23,6 +23,7 @@ import { StorageModule } from './storage/storage.module.js';
 import { StreaksModule } from './streaks/streaks.module.js';
 import { TranslationModule } from './translation/translation.module.js';
 import { UsersModule } from './users/users.module.js';
+import { VisualReaderModule } from './visual-reader/visual-reader.module.js';
 import { VoiceModule } from './voice/voice.module.js';
 
 export const { ObserveModule, ObserveInstrument } = createObserveModule();
@@ -61,6 +62,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     VoiceModule,
     TranslationModule,
     StreaksModule,
+    VisualReaderModule,
     ExtendedAiModule,
   ],
   controllers: [AppController],

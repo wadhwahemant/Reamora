@@ -47,11 +47,18 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
       let code = STATUS_TO_CODE[status] ?? 'REQUEST_FAILED';
       let message = exception.message;
+      let failedModel: string | undefined;
+      let suggestedFallbackModels: string[] | undefined;
 
       if (typeof body === 'string') {
         message = body;
       } else if (typeof body === 'object' && body !== null) {
-        const record = body as { code?: unknown; message?: unknown };
+        const record = body as {
+          code?: unknown;
+          message?: unknown;
+          failedModel?: unknown;
+          suggestedFallbackModels?: unknown;
+        };
         if (typeof record.code === 'string' && record.code.length > 0) {
           code = record.code;
         }
@@ -60,11 +67,24 @@ export class HttpExceptionFilter implements ExceptionFilter {
         } else if (typeof record.message === 'string' && record.message.length > 0) {
           message = record.message;
         }
+        if (typeof record.failedModel === 'string' && record.failedModel.length > 0) {
+          failedModel = record.failedModel;
+        }
+        if (Array.isArray(record.suggestedFallbackModels)) {
+          suggestedFallbackModels = record.suggestedFallbackModels.filter(
+            (m): m is string => typeof m === 'string' && m.length > 0,
+          );
+        }
       }
 
       res.status(status).json({
         success: false,
-        error: { code, message },
+        error: {
+          code,
+          message,
+          ...(failedModel ? { failedModel } : {}),
+          ...(suggestedFallbackModels?.length ? { suggestedFallbackModels } : {}),
+        },
       });
       return;
     }

@@ -270,6 +270,34 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
   return payload as T;
 }
 
+export async function apiFetchBlob(
+  path: string,
+  options: Omit<ApiFetchOptions, "body"> = {}
+): Promise<Blob> {
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const url = `${getApiBaseUrl()}${normalizedPath}`;
+  const headers: Record<string, string> = { ...(options.headers ?? {}) };
+  if (options.token) headers.Authorization = `Bearer ${options.token}`;
+
+  const response = await fetch(url, {
+    method: options.method ?? "GET",
+    headers,
+    signal: options.signal,
+    credentials: "include",
+    cache: "no-store",
+  });
+  captureCsrfFromResponse(response);
+  if (!response.ok) {
+    const payload = (await response.json().catch(() => null)) as ApiEnvelope<unknown> | null;
+    throw new ApiError(
+      payload?.error?.message || payload?.message || `Request failed (${response.status}).`,
+      response.status,
+      payload?.error?.code || `HTTP_${response.status}`
+    );
+  }
+  return response.blob();
+}
+
 export async function apiStreamRequest(
   path: string,
   body: unknown,

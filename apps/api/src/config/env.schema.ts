@@ -63,6 +63,23 @@ const envSchema = z.object({
   SPEECH_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).max(1000).default(20),
   SPEECH_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(3600000).default(60000),
 
+  // Google Gemini Image Generation (Visual Reader — server-side only)
+  GEMINI_API_KEY: optionalTrimmedString,
+  GEMINI_BASE_URL: z.string().trim().url().default('https://generativelanguage.googleapis.com/v1beta'),
+  GEMINI_IMAGE_MODEL: z.string().trim().min(1).default('gemini-nano-banana-3'),
+  GEMINI_IMAGE_FALLBACK_MODELS: z
+    .string()
+    .trim()
+    .default('gemini-nano-banana-2.1,gemini-3.1-flash-image'),
+  GEMINI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(5000).max(180000).default(90000),
+  CLOUDFLARE_ACCOUNT_ID: optionalTrimmedString,
+  CLOUDFLARE_API_TOKEN: optionalTrimmedString,
+  CLOUDFLARE_IMAGE_MODEL: z.string().trim().min(1).default('@cf/black-forest-labs/flux-1-schnell'),
+  VISUAL_READER_RATE_LIMIT_MAX_REQUESTS: z.coerce.number().int().min(1).max(500).default(15),
+  VISUAL_READER_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().min(1000).max(3600000).default(60000),
+  VISUAL_READER_MAX_DAILY_IMAGES_PER_USER: z.coerce.number().int().min(1).max(500).default(40),
+  VISUAL_READER_MAX_CHARACTER_REFS_PER_CHAPTER: z.coerce.number().int().min(1).max(6).default(3),
+
   // NestJS Observe
   OBSERVE_APP_KEY: optionalTrimmedString,
   OBSERVE_APP_SECRET: optionalTrimmedString,

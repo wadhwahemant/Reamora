@@ -82,7 +82,12 @@ export const ModelName = {
   DailyReadingActivity: 'DailyReadingActivity',
   DailyBookReadingActivity: 'DailyBookReadingActivity',
   StreakProtectionUsage: 'StreakProtectionUsage',
-  ReadingActivityReceipt: 'ReadingActivityReceipt'
+  ReadingActivityReceipt: 'ReadingActivityReceipt',
+  VisualSession: 'VisualSession',
+  VisualCharacterReference: 'VisualCharacterReference',
+  VisualSessionCharacter: 'VisualSessionCharacter',
+  VisualScene: 'VisualScene',
+  VisualGenerationReceipt: 'VisualGenerationReceipt'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -616,6 +621,118 @@ export const ReadingActivityReceiptScalarFieldEnum = {
 } as const
 
 export type ReadingActivityReceiptScalarFieldEnum = (typeof ReadingActivityReceiptScalarFieldEnum)[keyof typeof ReadingActivityReceiptScalarFieldEnum]
+
+
+export const VisualSessionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  chapterId: 'chapterId',
+  chapterNumber: 'chapterNumber',
+  chapterTitle: 'chapterTitle',
+  artStyle: 'artStyle',
+  sceneCount: 'sceneCount',
+  resolution: 'resolution',
+  status: 'status',
+  subjectType: 'subjectType',
+  chapterSummary: 'chapterSummary',
+  visualDirectionJson: 'visualDirectionJson',
+  locationsJson: 'locationsJson',
+  analysisModel: 'analysisModel',
+  imageModel: 'imageModel',
+  idempotencyKey: 'idempotencyKey',
+  errorMessage: 'errorMessage',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VisualSessionScalarFieldEnum = (typeof VisualSessionScalarFieldEnum)[keyof typeof VisualSessionScalarFieldEnum]
+
+
+export const VisualCharacterReferenceScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  firstSessionId: 'firstSessionId',
+  characterKey: 'characterKey',
+  name: 'name',
+  appearance: 'appearance',
+  facialStructure: 'facialStructure',
+  complexion: 'complexion',
+  hair: 'hair',
+  approximateAge: 'approximateAge',
+  clothing: 'clothing',
+  bodyProportions: 'bodyProportions',
+  distinctiveFeatures: 'distinctiveFeatures',
+  accessories: 'accessories',
+  artStyle: 'artStyle',
+  imageStorageKey: 'imageStorageKey',
+  generationModel: 'generationModel',
+  generationStatus: 'generationStatus',
+  isMajorCharacter: 'isMajorCharacter',
+  errorMessage: 'errorMessage',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VisualCharacterReferenceScalarFieldEnum = (typeof VisualCharacterReferenceScalarFieldEnum)[keyof typeof VisualCharacterReferenceScalarFieldEnum]
+
+
+export const VisualSessionCharacterScalarFieldEnum = {
+  id: 'id',
+  sessionId: 'sessionId',
+  characterRefId: 'characterRefId',
+  roleInChapter: 'roleInChapter',
+  sortOrder: 'sortOrder'
+} as const
+
+export type VisualSessionCharacterScalarFieldEnum = (typeof VisualSessionCharacterScalarFieldEnum)[keyof typeof VisualSessionCharacterScalarFieldEnum]
+
+
+export const VisualSceneScalarFieldEnum = {
+  id: 'id',
+  sessionId: 'sessionId',
+  sceneNumber: 'sceneNumber',
+  title: 'title',
+  description: 'description',
+  sourceContext: 'sourceContext',
+  sourceSegmentIds: 'sourceSegmentIds',
+  locationId: 'locationId',
+  locationName: 'locationName',
+  locationDescription: 'locationDescription',
+  characterKeys: 'characterKeys',
+  characterNames: 'characterNames',
+  cameraDirection: 'cameraDirection',
+  lighting: 'lighting',
+  composition: 'composition',
+  imagePrompt: 'imagePrompt',
+  aspectRatio: 'aspectRatio',
+  imageSize: 'imageSize',
+  artStyleOverride: 'artStyleOverride',
+  imageStorageKey: 'imageStorageKey',
+  generationModel: 'generationModel',
+  generationStatus: 'generationStatus',
+  isSaved: 'isSaved',
+  savedAt: 'savedAt',
+  errorMessage: 'errorMessage',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VisualSceneScalarFieldEnum = (typeof VisualSceneScalarFieldEnum)[keyof typeof VisualSceneScalarFieldEnum]
+
+
+export const VisualGenerationReceiptScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  idempotencyKey: 'idempotencyKey',
+  sessionId: 'sessionId',
+  operation: 'operation',
+  responsePayload: 'responsePayload',
+  createdAt: 'createdAt'
+} as const
+
+export type VisualGenerationReceiptScalarFieldEnum = (typeof VisualGenerationReceiptScalarFieldEnum)[keyof typeof VisualGenerationReceiptScalarFieldEnum]
 
 
 export const SortOrder = {

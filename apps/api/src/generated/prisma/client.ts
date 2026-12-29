@@ -201,3 +201,28 @@ export type StreakProtectionUsage = Prisma.StreakProtectionUsageModel
  * 
  */
 export type ReadingActivityReceipt = Prisma.ReadingActivityReceiptModel
+/**
+ * Model VisualSession
+ * 
+ */
+export type VisualSession = Prisma.VisualSessionModel
+/**
+ * Model VisualCharacterReference
+ * 
+ */
+export type VisualCharacterReference = Prisma.VisualCharacterReferenceModel
+/**
+ * Model VisualSessionCharacter
+ * 
+ */
+export type VisualSessionCharacter = Prisma.VisualSessionCharacterModel
+/**
+ * Model VisualScene
+ * 
+ */
+export type VisualScene = Prisma.VisualSceneModel
+/**
+ * Model VisualGenerationReceipt
+ * 
+ */
+export type VisualGenerationReceipt = Prisma.VisualGenerationReceiptModel

@@ -78,6 +78,37 @@ export class StorageService {
   }
 
   /**
+   * Builds a strictly user-scoped private object key for a Visual Reader character portrait reference.
+   */
+  buildVisualCharacterKey(
+    userId: string,
+    bookId: string,
+    characterRefId: string,
+    revision: string,
+    extension = 'png',
+  ): string {
+    const safeExt = extension.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'png';
+    const safeRev = this.sanitizeFileName(revision, 'v1');
+    return `private/users/${userId}/visual-reader/${bookId}/characters/${characterRefId}-${safeRev}.${safeExt}`;
+  }
+
+  /**
+   * Builds a strictly user-scoped private object key for a Visual Reader scene illustration.
+   */
+  buildVisualSceneKey(
+    userId: string,
+    bookId: string,
+    sessionId: string,
+    sceneNumber: number,
+    revision: string,
+    extension = 'png',
+  ): string {
+    const safeExt = extension.replace(/[^a-zA-Z0-9]/g, '').toLowerCase() || 'png';
+    const safeRev = this.sanitizeFileName(revision, 'v1');
+    return `private/users/${userId}/visual-reader/${bookId}/sessions/${sessionId}/scene-${sceneNumber}-${safeRev}.${safeExt}`;
+  }
+
+  /**
    * Ensures a storage key belongs strictly to the authenticated user.
    */
   assertUserOwnsStorageKey(userId: string, storageKey: string): void {
@@ -149,6 +180,56 @@ export class StorageService {
       body: params.body,
       contentType: params.contentType,
       upsert: params.upsert ?? true,
+    });
+  }
+
+  async uploadVisualCharacterImage(params: {
+    userId: string;
+    bookId: string;
+    characterRefId: string;
+    revision: string;
+    body: StorageUploadBody;
+    contentType: string;
+    extension: string;
+  }): Promise<UploadedObjectResult> {
+    const key = this.buildVisualCharacterKey(
+      params.userId,
+      params.bookId,
+      params.characterRefId,
+      params.revision,
+      params.extension,
+    );
+    return this.provider.uploadObject({
+      key,
+      body: params.body,
+      contentType: params.contentType,
+      upsert: true,
+    });
+  }
+
+  async uploadVisualSceneImage(params: {
+    userId: string;
+    bookId: string;
+    sessionId: string;
+    sceneNumber: number;
+    revision: string;
+    body: StorageUploadBody;
+    contentType: string;
+    extension: string;
+  }): Promise<UploadedObjectResult> {
+    const key = this.buildVisualSceneKey(
+      params.userId,
+      params.bookId,
+      params.sessionId,
+      params.sceneNumber,
+      params.revision,
+      params.extension,
+    );
+    return this.provider.uploadObject({
+      key,
+      body: params.body,
+      contentType: params.contentType,
+      upsert: true,
     });
   }
 

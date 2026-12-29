@@ -139,3 +139,44 @@ export const NarratorChattiness = {
 } as const
 
 export type NarratorChattiness = (typeof NarratorChattiness)[keyof typeof NarratorChattiness]
+
+
+export const VisualArtStyle = {
+  CINEMATIC_REALISM: 'CINEMATIC_REALISM',
+  CLASSICAL_ILLUSTRATION: 'CLASSICAL_ILLUSTRATION',
+  FANTASY_CONCEPT_ART: 'FANTASY_CONCEPT_ART',
+  HISTORICAL_PAINTING: 'HISTORICAL_PAINTING'
+} as const
+
+export type VisualArtStyle = (typeof VisualArtStyle)[keyof typeof VisualArtStyle]
+
+
+export const VisualSessionStatus = {
+  ANALYZING: 'ANALYZING',
+  READY_FOR_GENERATION: 'READY_FOR_GENERATION',
+  GENERATING_REFS: 'GENERATING_REFS',
+  GENERATING_SCENES: 'GENERATING_SCENES',
+  COMPLETED: 'COMPLETED',
+  PARTIAL: 'PARTIAL',
+  FAILED: 'FAILED'
+} as const
+
+export type VisualSessionStatus = (typeof VisualSessionStatus)[keyof typeof VisualSessionStatus]
+
+
+export const VisualGenerationStatus = {
+  PENDING: 'PENDING',
+  GENERATING: 'GENERATING',
+  COMPLETED: 'COMPLETED',
+  FAILED: 'FAILED'
+} as const
+
+export type VisualGenerationStatus = (typeof VisualGenerationStatus)[keyof typeof VisualGenerationStatus]
+
+
+export const VisualResolution = {
+  RES_1K: 'RES_1K',
+  RES_2K: 'RES_2K'
+} as const
+
+export type VisualResolution = (typeof VisualResolution)[keyof typeof VisualResolution]

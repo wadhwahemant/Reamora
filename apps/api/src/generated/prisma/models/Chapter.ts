@@ -261,6 +261,7 @@ export type ChapterWhereInput = {
   audioSegments?: Prisma.AudioSegmentListRelationFilter
   readingProgress?: Prisma.ReadingProgressListRelationFilter
   bookEmbeddings?: Prisma.BookEmbeddingListRelationFilter
+  visualSessions?: Prisma.VisualSessionListRelationFilter
 }
 
 export type ChapterOrderByWithRelationInput = {
@@ -278,6 +279,7 @@ export type ChapterOrderByWithRelationInput = {
   audioSegments?: Prisma.AudioSegmentOrderByRelationAggregateInput
   readingProgress?: Prisma.ReadingProgressOrderByRelationAggregateInput
   bookEmbeddings?: Prisma.BookEmbeddingOrderByRelationAggregateInput
+  visualSessions?: Prisma.VisualSessionOrderByRelationAggregateInput
 }
 
 export type ChapterWhereUniqueInput = Prisma.AtLeast<{
@@ -299,6 +301,7 @@ export type ChapterWhereUniqueInput = Prisma.AtLeast<{
   audioSegments?: Prisma.AudioSegmentListRelationFilter
   readingProgress?: Prisma.ReadingProgressListRelationFilter
   bookEmbeddings?: Prisma.BookEmbeddingListRelationFilter
+  visualSessions?: Prisma.VisualSessionListRelationFilter
 }, "id" | "bookId_chapterNumber">
 
 export type ChapterOrderByWithAggregationInput = {
@@ -347,6 +350,7 @@ export type ChapterCreateInput = {
   audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutChapterInput
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutChapterInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutChapterInput
+  visualSessions?: Prisma.VisualSessionCreateNestedManyWithoutChapterInput
 }
 
 export type ChapterUncheckedCreateInput = {
@@ -363,6 +367,7 @@ export type ChapterUncheckedCreateInput = {
   audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutChapterInput
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutChapterInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutChapterInput
+  visualSessions?: Prisma.VisualSessionUncheckedCreateNestedManyWithoutChapterInput
 }
 
 export type ChapterUpdateInput = {
@@ -379,6 +384,7 @@ export type ChapterUpdateInput = {
   audioSegments?: Prisma.AudioSegmentUpdateManyWithoutChapterNestedInput
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutChapterNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutChapterNestedInput
+  visualSessions?: Prisma.VisualSessionUpdateManyWithoutChapterNestedInput
 }
 
 export type ChapterUncheckedUpdateInput = {
@@ -395,6 +401,7 @@ export type ChapterUncheckedUpdateInput = {
   audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutChapterNestedInput
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutChapterNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutChapterNestedInput
+  visualSessions?: Prisma.VisualSessionUncheckedUpdateManyWithoutChapterNestedInput
 }
 
 export type ChapterCreateManyInput = {
@@ -600,6 +607,22 @@ export type ChapterUpdateOneWithoutBookEmbeddingsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ChapterUpdateToOneWithWhereWithoutBookEmbeddingsInput, Prisma.ChapterUpdateWithoutBookEmbeddingsInput>, Prisma.ChapterUncheckedUpdateWithoutBookEmbeddingsInput>
 }
 
+export type ChapterCreateNestedOneWithoutVisualSessionsInput = {
+  create?: Prisma.XOR<Prisma.ChapterCreateWithoutVisualSessionsInput, Prisma.ChapterUncheckedCreateWithoutVisualSessionsInput>
+  connectOrCreate?: Prisma.ChapterCreateOrConnectWithoutVisualSessionsInput
+  connect?: Prisma.ChapterWhereUniqueInput
+}
+
+export type ChapterUpdateOneWithoutVisualSessionsNestedInput = {
+  create?: Prisma.XOR<Prisma.ChapterCreateWithoutVisualSessionsInput, Prisma.ChapterUncheckedCreateWithoutVisualSessionsInput>
+  connectOrCreate?: Prisma.ChapterCreateOrConnectWithoutVisualSessionsInput
+  upsert?: Prisma.ChapterUpsertWithoutVisualSessionsInput
+  disconnect?: Prisma.ChapterWhereInput | boolean
+  delete?: Prisma.ChapterWhereInput | boolean
+  connect?: Prisma.ChapterWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ChapterUpdateToOneWithWhereWithoutVisualSessionsInput, Prisma.ChapterUpdateWithoutVisualSessionsInput>, Prisma.ChapterUncheckedUpdateWithoutVisualSessionsInput>
+}
+
 export type ChapterCreateWithoutBookInput = {
   id?: string
   title: string
@@ -613,6 +636,7 @@ export type ChapterCreateWithoutBookInput = {
   audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutChapterInput
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutChapterInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutChapterInput
+  visualSessions?: Prisma.VisualSessionCreateNestedManyWithoutChapterInput
 }
 
 export type ChapterUncheckedCreateWithoutBookInput = {
@@ -628,6 +652,7 @@ export type ChapterUncheckedCreateWithoutBookInput = {
   audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutChapterInput
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutChapterInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutChapterInput
+  visualSessions?: Prisma.VisualSessionUncheckedCreateNestedManyWithoutChapterInput
 }
 
 export type ChapterCreateOrConnectWithoutBookInput = {
@@ -684,6 +709,7 @@ export type ChapterCreateWithoutTextSegmentsInput = {
   audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutChapterInput
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutChapterInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutChapterInput
+  visualSessions?: Prisma.VisualSessionCreateNestedManyWithoutChapterInput
 }
 
 export type ChapterUncheckedCreateWithoutTextSegmentsInput = {
@@ -699,6 +725,7 @@ export type ChapterUncheckedCreateWithoutTextSegmentsInput = {
   audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutChapterInput
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutChapterInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutChapterInput
+  visualSessions?: Prisma.VisualSessionUncheckedCreateNestedManyWithoutChapterInput
 }
 
 export type ChapterCreateOrConnectWithoutTextSegmentsInput = {
@@ -730,6 +757,7 @@ export type ChapterUpdateWithoutTextSegmentsInput = {
   audioSegments?: Prisma.AudioSegmentUpdateManyWithoutChapterNestedInput
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutChapterNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutChapterNestedInput
+  visualSessions?: Prisma.VisualSessionUpdateManyWithoutChapterNestedInput
 }
 
 export type ChapterUncheckedUpdateWithoutTextSegmentsInput = {
@@ -745,6 +773,7 @@ export type ChapterUncheckedUpdateWithoutTextSegmentsInput = {
   audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutChapterNestedInput
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutChapterNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutChapterNestedInput
+  visualSessions?: Prisma.VisualSessionUncheckedUpdateManyWithoutChapterNestedInput
 }
 
 export type ChapterCreateWithoutAudioSegmentsInput = {
@@ -760,6 +789,7 @@ export type ChapterCreateWithoutAudioSegmentsInput = {
   textSegments?: Prisma.TextSegmentCreateNestedManyWithoutChapterInput
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutChapterInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutChapterInput
+  visualSessions?: Prisma.VisualSessionCreateNestedManyWithoutChapterInput
 }
 
 export type ChapterUncheckedCreateWithoutAudioSegmentsInput = {
@@ -775,6 +805,7 @@ export type ChapterUncheckedCreateWithoutAudioSegmentsInput = {
   textSegments?: Prisma.TextSegmentUncheckedCreateNestedManyWithoutChapterInput
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutChapterInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutChapterInput
+  visualSessions?: Prisma.VisualSessionUncheckedCreateNestedManyWithoutChapterInput
 }
 
 export type ChapterCreateOrConnectWithoutAudioSegmentsInput = {
@@ -806,6 +837,7 @@ export type ChapterUpdateWithoutAudioSegmentsInput = {
   textSegments?: Prisma.TextSegmentUpdateManyWithoutChapterNestedInput
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutChapterNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutChapterNestedInput
+  visualSessions?: Prisma.VisualSessionUpdateManyWithoutChapterNestedInput
 }
 
 export type ChapterUncheckedUpdateWithoutAudioSegmentsInput = {
@@ -821,6 +853,7 @@ export type ChapterUncheckedUpdateWithoutAudioSegmentsInput = {
   textSegments?: Prisma.TextSegmentUncheckedUpdateManyWithoutChapterNestedInput
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutChapterNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutChapterNestedInput
+  visualSessions?: Prisma.VisualSessionUncheckedUpdateManyWithoutChapterNestedInput
 }
 
 export type ChapterCreateWithoutReadingProgressInput = {
@@ -836,6 +869,7 @@ export type ChapterCreateWithoutReadingProgressInput = {
   textSegments?: Prisma.TextSegmentCreateNestedManyWithoutChapterInput
   audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutChapterInput
   bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutChapterInput
+  visualSessions?: Prisma.VisualSessionCreateNestedManyWithoutChapterInput
 }
 
 export type ChapterUncheckedCreateWithoutReadingProgressInput = {
@@ -851,6 +885,7 @@ export type ChapterUncheckedCreateWithoutReadingProgressInput = {
   textSegments?: Prisma.TextSegmentUncheckedCreateNestedManyWithoutChapterInput
   audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutChapterInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutChapterInput
+  visualSessions?: Prisma.VisualSessionUncheckedCreateNestedManyWithoutChapterInput
 }
 
 export type ChapterCreateOrConnectWithoutReadingProgressInput = {
@@ -882,6 +917,7 @@ export type ChapterUpdateWithoutReadingProgressInput = {
   textSegments?: Prisma.TextSegmentUpdateManyWithoutChapterNestedInput
   audioSegments?: Prisma.AudioSegmentUpdateManyWithoutChapterNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutChapterNestedInput
+  visualSessions?: Prisma.VisualSessionUpdateManyWithoutChapterNestedInput
 }
 
 export type ChapterUncheckedUpdateWithoutReadingProgressInput = {
@@ -897,6 +933,7 @@ export type ChapterUncheckedUpdateWithoutReadingProgressInput = {
   textSegments?: Prisma.TextSegmentUncheckedUpdateManyWithoutChapterNestedInput
   audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutChapterNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutChapterNestedInput
+  visualSessions?: Prisma.VisualSessionUncheckedUpdateManyWithoutChapterNestedInput
 }
 
 export type ChapterCreateWithoutBookEmbeddingsInput = {
@@ -912,6 +949,7 @@ export type ChapterCreateWithoutBookEmbeddingsInput = {
   textSegments?: Prisma.TextSegmentCreateNestedManyWithoutChapterInput
   audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutChapterInput
   readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutChapterInput
+  visualSessions?: Prisma.VisualSessionCreateNestedManyWithoutChapterInput
 }
 
 export type ChapterUncheckedCreateWithoutBookEmbeddingsInput = {
@@ -927,6 +965,7 @@ export type ChapterUncheckedCreateWithoutBookEmbeddingsInput = {
   textSegments?: Prisma.TextSegmentUncheckedCreateNestedManyWithoutChapterInput
   audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutChapterInput
   readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutChapterInput
+  visualSessions?: Prisma.VisualSessionUncheckedCreateNestedManyWithoutChapterInput
 }
 
 export type ChapterCreateOrConnectWithoutBookEmbeddingsInput = {
@@ -958,6 +997,7 @@ export type ChapterUpdateWithoutBookEmbeddingsInput = {
   textSegments?: Prisma.TextSegmentUpdateManyWithoutChapterNestedInput
   audioSegments?: Prisma.AudioSegmentUpdateManyWithoutChapterNestedInput
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutChapterNestedInput
+  visualSessions?: Prisma.VisualSessionUpdateManyWithoutChapterNestedInput
 }
 
 export type ChapterUncheckedUpdateWithoutBookEmbeddingsInput = {
@@ -973,6 +1013,87 @@ export type ChapterUncheckedUpdateWithoutBookEmbeddingsInput = {
   textSegments?: Prisma.TextSegmentUncheckedUpdateManyWithoutChapterNestedInput
   audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutChapterNestedInput
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutChapterNestedInput
+  visualSessions?: Prisma.VisualSessionUncheckedUpdateManyWithoutChapterNestedInput
+}
+
+export type ChapterCreateWithoutVisualSessionsInput = {
+  id?: string
+  title: string
+  chapterNumber: number
+  startPage: number
+  endPage: number
+  startSegmentId?: string | null
+  endSegmentId?: string | null
+  createdAt?: Date | string
+  book: Prisma.BookCreateNestedOneWithoutChaptersInput
+  textSegments?: Prisma.TextSegmentCreateNestedManyWithoutChapterInput
+  audioSegments?: Prisma.AudioSegmentCreateNestedManyWithoutChapterInput
+  readingProgress?: Prisma.ReadingProgressCreateNestedManyWithoutChapterInput
+  bookEmbeddings?: Prisma.BookEmbeddingCreateNestedManyWithoutChapterInput
+}
+
+export type ChapterUncheckedCreateWithoutVisualSessionsInput = {
+  id?: string
+  bookId: string
+  title: string
+  chapterNumber: number
+  startPage: number
+  endPage: number
+  startSegmentId?: string | null
+  endSegmentId?: string | null
+  createdAt?: Date | string
+  textSegments?: Prisma.TextSegmentUncheckedCreateNestedManyWithoutChapterInput
+  audioSegments?: Prisma.AudioSegmentUncheckedCreateNestedManyWithoutChapterInput
+  readingProgress?: Prisma.ReadingProgressUncheckedCreateNestedManyWithoutChapterInput
+  bookEmbeddings?: Prisma.BookEmbeddingUncheckedCreateNestedManyWithoutChapterInput
+}
+
+export type ChapterCreateOrConnectWithoutVisualSessionsInput = {
+  where: Prisma.ChapterWhereUniqueInput
+  create: Prisma.XOR<Prisma.ChapterCreateWithoutVisualSessionsInput, Prisma.ChapterUncheckedCreateWithoutVisualSessionsInput>
+}
+
+export type ChapterUpsertWithoutVisualSessionsInput = {
+  update: Prisma.XOR<Prisma.ChapterUpdateWithoutVisualSessionsInput, Prisma.ChapterUncheckedUpdateWithoutVisualSessionsInput>
+  create: Prisma.XOR<Prisma.ChapterCreateWithoutVisualSessionsInput, Prisma.ChapterUncheckedCreateWithoutVisualSessionsInput>
+  where?: Prisma.ChapterWhereInput
+}
+
+export type ChapterUpdateToOneWithWhereWithoutVisualSessionsInput = {
+  where?: Prisma.ChapterWhereInput
+  data: Prisma.XOR<Prisma.ChapterUpdateWithoutVisualSessionsInput, Prisma.ChapterUncheckedUpdateWithoutVisualSessionsInput>
+}
+
+export type ChapterUpdateWithoutVisualSessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  chapterNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  startPage?: Prisma.IntFieldUpdateOperationsInput | number
+  endPage?: Prisma.IntFieldUpdateOperationsInput | number
+  startSegmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endSegmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  book?: Prisma.BookUpdateOneRequiredWithoutChaptersNestedInput
+  textSegments?: Prisma.TextSegmentUpdateManyWithoutChapterNestedInput
+  audioSegments?: Prisma.AudioSegmentUpdateManyWithoutChapterNestedInput
+  readingProgress?: Prisma.ReadingProgressUpdateManyWithoutChapterNestedInput
+  bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutChapterNestedInput
+}
+
+export type ChapterUncheckedUpdateWithoutVisualSessionsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  bookId?: Prisma.StringFieldUpdateOperationsInput | string
+  title?: Prisma.StringFieldUpdateOperationsInput | string
+  chapterNumber?: Prisma.IntFieldUpdateOperationsInput | number
+  startPage?: Prisma.IntFieldUpdateOperationsInput | number
+  endPage?: Prisma.IntFieldUpdateOperationsInput | number
+  startSegmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  endSegmentId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  textSegments?: Prisma.TextSegmentUncheckedUpdateManyWithoutChapterNestedInput
+  audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutChapterNestedInput
+  readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutChapterNestedInput
+  bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutChapterNestedInput
 }
 
 export type ChapterCreateManyBookInput = {
@@ -999,6 +1120,7 @@ export type ChapterUpdateWithoutBookInput = {
   audioSegments?: Prisma.AudioSegmentUpdateManyWithoutChapterNestedInput
   readingProgress?: Prisma.ReadingProgressUpdateManyWithoutChapterNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUpdateManyWithoutChapterNestedInput
+  visualSessions?: Prisma.VisualSessionUpdateManyWithoutChapterNestedInput
 }
 
 export type ChapterUncheckedUpdateWithoutBookInput = {
@@ -1014,6 +1136,7 @@ export type ChapterUncheckedUpdateWithoutBookInput = {
   audioSegments?: Prisma.AudioSegmentUncheckedUpdateManyWithoutChapterNestedInput
   readingProgress?: Prisma.ReadingProgressUncheckedUpdateManyWithoutChapterNestedInput
   bookEmbeddings?: Prisma.BookEmbeddingUncheckedUpdateManyWithoutChapterNestedInput
+  visualSessions?: Prisma.VisualSessionUncheckedUpdateManyWithoutChapterNestedInput
 }
 
 export type ChapterUncheckedUpdateManyWithoutBookInput = {
@@ -1037,6 +1160,7 @@ export type ChapterCountOutputType = {
   audioSegments: number
   readingProgress: number
   bookEmbeddings: number
+  visualSessions: number
 }
 
 export type ChapterCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1044,6 +1168,7 @@ export type ChapterCountOutputTypeSelect<ExtArgs extends runtime.Types.Extension
   audioSegments?: boolean | ChapterCountOutputTypeCountAudioSegmentsArgs
   readingProgress?: boolean | ChapterCountOutputTypeCountReadingProgressArgs
   bookEmbeddings?: boolean | ChapterCountOutputTypeCountBookEmbeddingsArgs
+  visualSessions?: boolean | ChapterCountOutputTypeCountVisualSessionsArgs
 }
 
 /**
@@ -1084,6 +1209,13 @@ export type ChapterCountOutputTypeCountBookEmbeddingsArgs<ExtArgs extends runtim
   where?: Prisma.BookEmbeddingWhereInput
 }
 
+/**
+ * ChapterCountOutputType without action
+ */
+export type ChapterCountOutputTypeCountVisualSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.VisualSessionWhereInput
+}
+
 
 export type ChapterSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -1100,6 +1232,7 @@ export type ChapterSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs 
   audioSegments?: boolean | Prisma.Chapter$audioSegmentsArgs<ExtArgs>
   readingProgress?: boolean | Prisma.Chapter$readingProgressArgs<ExtArgs>
   bookEmbeddings?: boolean | Prisma.Chapter$bookEmbeddingsArgs<ExtArgs>
+  visualSessions?: boolean | Prisma.Chapter$visualSessionsArgs<ExtArgs>
   _count?: boolean | Prisma.ChapterCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["chapter"]>
 
@@ -1148,6 +1281,7 @@ export type ChapterInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs
   audioSegments?: boolean | Prisma.Chapter$audioSegmentsArgs<ExtArgs>
   readingProgress?: boolean | Prisma.Chapter$readingProgressArgs<ExtArgs>
   bookEmbeddings?: boolean | Prisma.Chapter$bookEmbeddingsArgs<ExtArgs>
+  visualSessions?: boolean | Prisma.Chapter$visualSessionsArgs<ExtArgs>
   _count?: boolean | Prisma.ChapterCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type ChapterIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
@@ -1165,6 +1299,7 @@ export type $ChapterPayload<ExtArgs extends runtime.Types.Extensions.InternalArg
     audioSegments: Prisma.$AudioSegmentPayload<ExtArgs>[]
     readingProgress: Prisma.$ReadingProgressPayload<ExtArgs>[]
     bookEmbeddings: Prisma.$BookEmbeddingPayload<ExtArgs>[]
+    visualSessions: Prisma.$VisualSessionPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1575,6 +1710,7 @@ export interface Prisma__ChapterClient<T, Null = never, ExtArgs extends runtime.
   audioSegments<T extends Prisma.Chapter$audioSegmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Chapter$audioSegmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$AudioSegmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   readingProgress<T extends Prisma.Chapter$readingProgressArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Chapter$readingProgressArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ReadingProgressPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   bookEmbeddings<T extends Prisma.Chapter$bookEmbeddingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Chapter$bookEmbeddingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$BookEmbeddingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  visualSessions<T extends Prisma.Chapter$visualSessionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Chapter$visualSessionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$VisualSessionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -2107,6 +2243,30 @@ export type Chapter$bookEmbeddingsArgs<ExtArgs extends runtime.Types.Extensions.
   take?: number
   skip?: number
   distinct?: Prisma.BookEmbeddingScalarFieldEnum | Prisma.BookEmbeddingScalarFieldEnum[]
+}
+
+/**
+ * Chapter.visualSessions
+ */
+export type Chapter$visualSessionsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the VisualSession
+   */
+  select?: Prisma.VisualSessionSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the VisualSession
+   */
+  omit?: Prisma.VisualSessionOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.VisualSessionInclude<ExtArgs> | null
+  where?: Prisma.VisualSessionWhereInput
+  orderBy?: Prisma.VisualSessionOrderByWithRelationInput | Prisma.VisualSessionOrderByWithRelationInput[]
+  cursor?: Prisma.VisualSessionWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.VisualSessionScalarFieldEnum | Prisma.VisualSessionScalarFieldEnum[]
 }
 
 /**

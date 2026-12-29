@@ -677,6 +677,91 @@ export type JsonWithAggregatesFilterBase<$PrismaModel = never> = {
   _max?: Prisma.NestedJsonFilter<$PrismaModel>
 }
 
+export type EnumVisualArtStyleFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualArtStyle | Prisma.EnumVisualArtStyleFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualArtStyleFilter<$PrismaModel> | $Enums.VisualArtStyle
+}
+
+export type EnumVisualResolutionFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualResolution | Prisma.EnumVisualResolutionFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualResolution[] | Prisma.ListEnumVisualResolutionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualResolution[] | Prisma.ListEnumVisualResolutionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualResolutionFilter<$PrismaModel> | $Enums.VisualResolution
+}
+
+export type EnumVisualSessionStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualSessionStatus | Prisma.EnumVisualSessionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualSessionStatus[] | Prisma.ListEnumVisualSessionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualSessionStatus[] | Prisma.ListEnumVisualSessionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualSessionStatusFilter<$PrismaModel> | $Enums.VisualSessionStatus
+}
+
+export type EnumVisualArtStyleWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualArtStyle | Prisma.EnumVisualArtStyleFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualArtStyleWithAggregatesFilter<$PrismaModel> | $Enums.VisualArtStyle
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVisualArtStyleFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVisualArtStyleFilter<$PrismaModel>
+}
+
+export type EnumVisualResolutionWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualResolution | Prisma.EnumVisualResolutionFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualResolution[] | Prisma.ListEnumVisualResolutionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualResolution[] | Prisma.ListEnumVisualResolutionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualResolutionWithAggregatesFilter<$PrismaModel> | $Enums.VisualResolution
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVisualResolutionFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVisualResolutionFilter<$PrismaModel>
+}
+
+export type EnumVisualSessionStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualSessionStatus | Prisma.EnumVisualSessionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualSessionStatus[] | Prisma.ListEnumVisualSessionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualSessionStatus[] | Prisma.ListEnumVisualSessionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualSessionStatusWithAggregatesFilter<$PrismaModel> | $Enums.VisualSessionStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVisualSessionStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVisualSessionStatusFilter<$PrismaModel>
+}
+
+export type EnumVisualGenerationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualGenerationStatus | Prisma.EnumVisualGenerationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualGenerationStatus[] | Prisma.ListEnumVisualGenerationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualGenerationStatus[] | Prisma.ListEnumVisualGenerationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualGenerationStatusFilter<$PrismaModel> | $Enums.VisualGenerationStatus
+}
+
+export type EnumVisualGenerationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualGenerationStatus | Prisma.EnumVisualGenerationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualGenerationStatus[] | Prisma.ListEnumVisualGenerationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualGenerationStatus[] | Prisma.ListEnumVisualGenerationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualGenerationStatusWithAggregatesFilter<$PrismaModel> | $Enums.VisualGenerationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVisualGenerationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVisualGenerationStatusFilter<$PrismaModel>
+}
+
+export type EnumVisualArtStyleNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualArtStyle | Prisma.EnumVisualArtStyleFieldRefInput<$PrismaModel> | null
+  in?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumVisualArtStyleNullableFilter<$PrismaModel> | $Enums.VisualArtStyle | null
+}
+
+export type EnumVisualArtStyleNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualArtStyle | Prisma.EnumVisualArtStyleFieldRefInput<$PrismaModel> | null
+  in?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumVisualArtStyleNullableWithAggregatesFilter<$PrismaModel> | $Enums.VisualArtStyle | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVisualArtStyleNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVisualArtStyleNullableFilter<$PrismaModel>
+}
+
 export type NestedUuidFilter<$PrismaModel = never> = {
   equals?: string | Prisma.StringFieldRefInput<$PrismaModel>
   in?: string[] | Prisma.ListStringFieldRefInput<$PrismaModel>
@@ -1293,6 +1378,91 @@ export type NestedJsonFilterBase<$PrismaModel = never> = {
   gt?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel>
   gte?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel>
   not?: runtime.InputJsonValue | Prisma.JsonFieldRefInput<$PrismaModel> | Prisma.JsonNullValueFilter
+}
+
+export type NestedEnumVisualArtStyleFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualArtStyle | Prisma.EnumVisualArtStyleFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualArtStyleFilter<$PrismaModel> | $Enums.VisualArtStyle
+}
+
+export type NestedEnumVisualResolutionFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualResolution | Prisma.EnumVisualResolutionFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualResolution[] | Prisma.ListEnumVisualResolutionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualResolution[] | Prisma.ListEnumVisualResolutionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualResolutionFilter<$PrismaModel> | $Enums.VisualResolution
+}
+
+export type NestedEnumVisualSessionStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualSessionStatus | Prisma.EnumVisualSessionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualSessionStatus[] | Prisma.ListEnumVisualSessionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualSessionStatus[] | Prisma.ListEnumVisualSessionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualSessionStatusFilter<$PrismaModel> | $Enums.VisualSessionStatus
+}
+
+export type NestedEnumVisualArtStyleWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualArtStyle | Prisma.EnumVisualArtStyleFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualArtStyleWithAggregatesFilter<$PrismaModel> | $Enums.VisualArtStyle
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVisualArtStyleFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVisualArtStyleFilter<$PrismaModel>
+}
+
+export type NestedEnumVisualResolutionWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualResolution | Prisma.EnumVisualResolutionFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualResolution[] | Prisma.ListEnumVisualResolutionFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualResolution[] | Prisma.ListEnumVisualResolutionFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualResolutionWithAggregatesFilter<$PrismaModel> | $Enums.VisualResolution
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVisualResolutionFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVisualResolutionFilter<$PrismaModel>
+}
+
+export type NestedEnumVisualSessionStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualSessionStatus | Prisma.EnumVisualSessionStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualSessionStatus[] | Prisma.ListEnumVisualSessionStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualSessionStatus[] | Prisma.ListEnumVisualSessionStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualSessionStatusWithAggregatesFilter<$PrismaModel> | $Enums.VisualSessionStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVisualSessionStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVisualSessionStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumVisualGenerationStatusFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualGenerationStatus | Prisma.EnumVisualGenerationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualGenerationStatus[] | Prisma.ListEnumVisualGenerationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualGenerationStatus[] | Prisma.ListEnumVisualGenerationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualGenerationStatusFilter<$PrismaModel> | $Enums.VisualGenerationStatus
+}
+
+export type NestedEnumVisualGenerationStatusWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualGenerationStatus | Prisma.EnumVisualGenerationStatusFieldRefInput<$PrismaModel>
+  in?: $Enums.VisualGenerationStatus[] | Prisma.ListEnumVisualGenerationStatusFieldRefInput<$PrismaModel>
+  notIn?: $Enums.VisualGenerationStatus[] | Prisma.ListEnumVisualGenerationStatusFieldRefInput<$PrismaModel>
+  not?: Prisma.NestedEnumVisualGenerationStatusWithAggregatesFilter<$PrismaModel> | $Enums.VisualGenerationStatus
+  _count?: Prisma.NestedIntFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVisualGenerationStatusFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVisualGenerationStatusFilter<$PrismaModel>
+}
+
+export type NestedEnumVisualArtStyleNullableFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualArtStyle | Prisma.EnumVisualArtStyleFieldRefInput<$PrismaModel> | null
+  in?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumVisualArtStyleNullableFilter<$PrismaModel> | $Enums.VisualArtStyle | null
+}
+
+export type NestedEnumVisualArtStyleNullableWithAggregatesFilter<$PrismaModel = never> = {
+  equals?: $Enums.VisualArtStyle | Prisma.EnumVisualArtStyleFieldRefInput<$PrismaModel> | null
+  in?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel> | null
+  notIn?: $Enums.VisualArtStyle[] | Prisma.ListEnumVisualArtStyleFieldRefInput<$PrismaModel> | null
+  not?: Prisma.NestedEnumVisualArtStyleNullableWithAggregatesFilter<$PrismaModel> | $Enums.VisualArtStyle | null
+  _count?: Prisma.NestedIntNullableFilter<$PrismaModel>
+  _min?: Prisma.NestedEnumVisualArtStyleNullableFilter<$PrismaModel>
+  _max?: Prisma.NestedEnumVisualArtStyleNullableFilter<$PrismaModel>
 }
 
 

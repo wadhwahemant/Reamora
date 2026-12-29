@@ -428,7 +428,12 @@ export const ModelName = {
   DailyReadingActivity: 'DailyReadingActivity',
   DailyBookReadingActivity: 'DailyBookReadingActivity',
   StreakProtectionUsage: 'StreakProtectionUsage',
-  ReadingActivityReceipt: 'ReadingActivityReceipt'
+  ReadingActivityReceipt: 'ReadingActivityReceipt',
+  VisualSession: 'VisualSession',
+  VisualCharacterReference: 'VisualCharacterReference',
+  VisualSessionCharacter: 'VisualSessionCharacter',
+  VisualScene: 'VisualScene',
+  VisualGenerationReceipt: 'VisualGenerationReceipt'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -444,7 +449,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "user" | "authIdentity" | "authSession" | "oAuthTransaction" | "userPreference" | "book" | "chapter" | "page" | "textSegment" | "narrator" | "userNarrator" | "audioSegment" | "readingProgress" | "conversation" | "message" | "companionContext" | "bookEmbedding" | "processingJob" | "translation" | "aiGenerationLog" | "voiceConversationAccess" | "voiceConversationSession" | "collection" | "collectionBook" | "collectionFavourite" | "narratorReaction" | "userLibraryBook" | "userReadingStreakState" | "dailyReadingActivity" | "dailyBookReadingActivity" | "streakProtectionUsage" | "readingActivityReceipt"
+    modelProps: "user" | "authIdentity" | "authSession" | "oAuthTransaction" | "userPreference" | "book" | "chapter" | "page" | "textSegment" | "narrator" | "userNarrator" | "audioSegment" | "readingProgress" | "conversation" | "message" | "companionContext" | "bookEmbedding" | "processingJob" | "translation" | "aiGenerationLog" | "voiceConversationAccess" | "voiceConversationSession" | "collection" | "collectionBook" | "collectionFavourite" | "narratorReaction" | "userLibraryBook" | "userReadingStreakState" | "dailyReadingActivity" | "dailyBookReadingActivity" | "streakProtectionUsage" | "readingActivityReceipt" | "visualSession" | "visualCharacterReference" | "visualSessionCharacter" | "visualScene" | "visualGenerationReceipt"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -2800,6 +2805,376 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         }
       }
     }
+    VisualSession: {
+      payload: Prisma.$VisualSessionPayload<ExtArgs>
+      fields: Prisma.VisualSessionFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VisualSessionFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VisualSessionFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionPayload>
+        }
+        findFirst: {
+          args: Prisma.VisualSessionFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VisualSessionFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionPayload>
+        }
+        findMany: {
+          args: Prisma.VisualSessionFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionPayload>[]
+        }
+        create: {
+          args: Prisma.VisualSessionCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionPayload>
+        }
+        createMany: {
+          args: Prisma.VisualSessionCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VisualSessionCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionPayload>[]
+        }
+        delete: {
+          args: Prisma.VisualSessionDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionPayload>
+        }
+        update: {
+          args: Prisma.VisualSessionUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionPayload>
+        }
+        deleteMany: {
+          args: Prisma.VisualSessionDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VisualSessionUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VisualSessionUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionPayload>[]
+        }
+        upsert: {
+          args: Prisma.VisualSessionUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionPayload>
+        }
+        aggregate: {
+          args: Prisma.VisualSessionAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVisualSession>
+        }
+        groupBy: {
+          args: Prisma.VisualSessionGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VisualSessionGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VisualSessionCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VisualSessionCountAggregateOutputType> | number
+        }
+      }
+    }
+    VisualCharacterReference: {
+      payload: Prisma.$VisualCharacterReferencePayload<ExtArgs>
+      fields: Prisma.VisualCharacterReferenceFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VisualCharacterReferenceFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualCharacterReferencePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VisualCharacterReferenceFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualCharacterReferencePayload>
+        }
+        findFirst: {
+          args: Prisma.VisualCharacterReferenceFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualCharacterReferencePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VisualCharacterReferenceFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualCharacterReferencePayload>
+        }
+        findMany: {
+          args: Prisma.VisualCharacterReferenceFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualCharacterReferencePayload>[]
+        }
+        create: {
+          args: Prisma.VisualCharacterReferenceCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualCharacterReferencePayload>
+        }
+        createMany: {
+          args: Prisma.VisualCharacterReferenceCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VisualCharacterReferenceCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualCharacterReferencePayload>[]
+        }
+        delete: {
+          args: Prisma.VisualCharacterReferenceDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualCharacterReferencePayload>
+        }
+        update: {
+          args: Prisma.VisualCharacterReferenceUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualCharacterReferencePayload>
+        }
+        deleteMany: {
+          args: Prisma.VisualCharacterReferenceDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VisualCharacterReferenceUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VisualCharacterReferenceUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualCharacterReferencePayload>[]
+        }
+        upsert: {
+          args: Prisma.VisualCharacterReferenceUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualCharacterReferencePayload>
+        }
+        aggregate: {
+          args: Prisma.VisualCharacterReferenceAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVisualCharacterReference>
+        }
+        groupBy: {
+          args: Prisma.VisualCharacterReferenceGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VisualCharacterReferenceGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VisualCharacterReferenceCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VisualCharacterReferenceCountAggregateOutputType> | number
+        }
+      }
+    }
+    VisualSessionCharacter: {
+      payload: Prisma.$VisualSessionCharacterPayload<ExtArgs>
+      fields: Prisma.VisualSessionCharacterFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VisualSessionCharacterFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionCharacterPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VisualSessionCharacterFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionCharacterPayload>
+        }
+        findFirst: {
+          args: Prisma.VisualSessionCharacterFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionCharacterPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VisualSessionCharacterFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionCharacterPayload>
+        }
+        findMany: {
+          args: Prisma.VisualSessionCharacterFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionCharacterPayload>[]
+        }
+        create: {
+          args: Prisma.VisualSessionCharacterCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionCharacterPayload>
+        }
+        createMany: {
+          args: Prisma.VisualSessionCharacterCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VisualSessionCharacterCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionCharacterPayload>[]
+        }
+        delete: {
+          args: Prisma.VisualSessionCharacterDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionCharacterPayload>
+        }
+        update: {
+          args: Prisma.VisualSessionCharacterUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionCharacterPayload>
+        }
+        deleteMany: {
+          args: Prisma.VisualSessionCharacterDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VisualSessionCharacterUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VisualSessionCharacterUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionCharacterPayload>[]
+        }
+        upsert: {
+          args: Prisma.VisualSessionCharacterUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualSessionCharacterPayload>
+        }
+        aggregate: {
+          args: Prisma.VisualSessionCharacterAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVisualSessionCharacter>
+        }
+        groupBy: {
+          args: Prisma.VisualSessionCharacterGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VisualSessionCharacterGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VisualSessionCharacterCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VisualSessionCharacterCountAggregateOutputType> | number
+        }
+      }
+    }
+    VisualScene: {
+      payload: Prisma.$VisualScenePayload<ExtArgs>
+      fields: Prisma.VisualSceneFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VisualSceneFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualScenePayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VisualSceneFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualScenePayload>
+        }
+        findFirst: {
+          args: Prisma.VisualSceneFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualScenePayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VisualSceneFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualScenePayload>
+        }
+        findMany: {
+          args: Prisma.VisualSceneFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualScenePayload>[]
+        }
+        create: {
+          args: Prisma.VisualSceneCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualScenePayload>
+        }
+        createMany: {
+          args: Prisma.VisualSceneCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VisualSceneCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualScenePayload>[]
+        }
+        delete: {
+          args: Prisma.VisualSceneDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualScenePayload>
+        }
+        update: {
+          args: Prisma.VisualSceneUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualScenePayload>
+        }
+        deleteMany: {
+          args: Prisma.VisualSceneDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VisualSceneUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VisualSceneUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualScenePayload>[]
+        }
+        upsert: {
+          args: Prisma.VisualSceneUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualScenePayload>
+        }
+        aggregate: {
+          args: Prisma.VisualSceneAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVisualScene>
+        }
+        groupBy: {
+          args: Prisma.VisualSceneGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VisualSceneGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VisualSceneCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VisualSceneCountAggregateOutputType> | number
+        }
+      }
+    }
+    VisualGenerationReceipt: {
+      payload: Prisma.$VisualGenerationReceiptPayload<ExtArgs>
+      fields: Prisma.VisualGenerationReceiptFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.VisualGenerationReceiptFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualGenerationReceiptPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.VisualGenerationReceiptFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualGenerationReceiptPayload>
+        }
+        findFirst: {
+          args: Prisma.VisualGenerationReceiptFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualGenerationReceiptPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.VisualGenerationReceiptFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualGenerationReceiptPayload>
+        }
+        findMany: {
+          args: Prisma.VisualGenerationReceiptFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualGenerationReceiptPayload>[]
+        }
+        create: {
+          args: Prisma.VisualGenerationReceiptCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualGenerationReceiptPayload>
+        }
+        createMany: {
+          args: Prisma.VisualGenerationReceiptCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.VisualGenerationReceiptCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualGenerationReceiptPayload>[]
+        }
+        delete: {
+          args: Prisma.VisualGenerationReceiptDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualGenerationReceiptPayload>
+        }
+        update: {
+          args: Prisma.VisualGenerationReceiptUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualGenerationReceiptPayload>
+        }
+        deleteMany: {
+          args: Prisma.VisualGenerationReceiptDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.VisualGenerationReceiptUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.VisualGenerationReceiptUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualGenerationReceiptPayload>[]
+        }
+        upsert: {
+          args: Prisma.VisualGenerationReceiptUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$VisualGenerationReceiptPayload>
+        }
+        aggregate: {
+          args: Prisma.VisualGenerationReceiptAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateVisualGenerationReceipt>
+        }
+        groupBy: {
+          args: Prisma.VisualGenerationReceiptGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VisualGenerationReceiptGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.VisualGenerationReceiptCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.VisualGenerationReceiptCountAggregateOutputType> | number
+        }
+      }
+    }
   }
 } & {
   other: {
@@ -3356,6 +3731,118 @@ export const ReadingActivityReceiptScalarFieldEnum = {
 export type ReadingActivityReceiptScalarFieldEnum = (typeof ReadingActivityReceiptScalarFieldEnum)[keyof typeof ReadingActivityReceiptScalarFieldEnum]
 
 
+export const VisualSessionScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  chapterId: 'chapterId',
+  chapterNumber: 'chapterNumber',
+  chapterTitle: 'chapterTitle',
+  artStyle: 'artStyle',
+  sceneCount: 'sceneCount',
+  resolution: 'resolution',
+  status: 'status',
+  subjectType: 'subjectType',
+  chapterSummary: 'chapterSummary',
+  visualDirectionJson: 'visualDirectionJson',
+  locationsJson: 'locationsJson',
+  analysisModel: 'analysisModel',
+  imageModel: 'imageModel',
+  idempotencyKey: 'idempotencyKey',
+  errorMessage: 'errorMessage',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VisualSessionScalarFieldEnum = (typeof VisualSessionScalarFieldEnum)[keyof typeof VisualSessionScalarFieldEnum]
+
+
+export const VisualCharacterReferenceScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  bookId: 'bookId',
+  firstSessionId: 'firstSessionId',
+  characterKey: 'characterKey',
+  name: 'name',
+  appearance: 'appearance',
+  facialStructure: 'facialStructure',
+  complexion: 'complexion',
+  hair: 'hair',
+  approximateAge: 'approximateAge',
+  clothing: 'clothing',
+  bodyProportions: 'bodyProportions',
+  distinctiveFeatures: 'distinctiveFeatures',
+  accessories: 'accessories',
+  artStyle: 'artStyle',
+  imageStorageKey: 'imageStorageKey',
+  generationModel: 'generationModel',
+  generationStatus: 'generationStatus',
+  isMajorCharacter: 'isMajorCharacter',
+  errorMessage: 'errorMessage',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VisualCharacterReferenceScalarFieldEnum = (typeof VisualCharacterReferenceScalarFieldEnum)[keyof typeof VisualCharacterReferenceScalarFieldEnum]
+
+
+export const VisualSessionCharacterScalarFieldEnum = {
+  id: 'id',
+  sessionId: 'sessionId',
+  characterRefId: 'characterRefId',
+  roleInChapter: 'roleInChapter',
+  sortOrder: 'sortOrder'
+} as const
+
+export type VisualSessionCharacterScalarFieldEnum = (typeof VisualSessionCharacterScalarFieldEnum)[keyof typeof VisualSessionCharacterScalarFieldEnum]
+
+
+export const VisualSceneScalarFieldEnum = {
+  id: 'id',
+  sessionId: 'sessionId',
+  sceneNumber: 'sceneNumber',
+  title: 'title',
+  description: 'description',
+  sourceContext: 'sourceContext',
+  sourceSegmentIds: 'sourceSegmentIds',
+  locationId: 'locationId',
+  locationName: 'locationName',
+  locationDescription: 'locationDescription',
+  characterKeys: 'characterKeys',
+  characterNames: 'characterNames',
+  cameraDirection: 'cameraDirection',
+  lighting: 'lighting',
+  composition: 'composition',
+  imagePrompt: 'imagePrompt',
+  aspectRatio: 'aspectRatio',
+  imageSize: 'imageSize',
+  artStyleOverride: 'artStyleOverride',
+  imageStorageKey: 'imageStorageKey',
+  generationModel: 'generationModel',
+  generationStatus: 'generationStatus',
+  isSaved: 'isSaved',
+  savedAt: 'savedAt',
+  errorMessage: 'errorMessage',
+  createdAt: 'createdAt',
+  updatedAt: 'updatedAt'
+} as const
+
+export type VisualSceneScalarFieldEnum = (typeof VisualSceneScalarFieldEnum)[keyof typeof VisualSceneScalarFieldEnum]
+
+
+export const VisualGenerationReceiptScalarFieldEnum = {
+  id: 'id',
+  userId: 'userId',
+  idempotencyKey: 'idempotencyKey',
+  sessionId: 'sessionId',
+  operation: 'operation',
+  responsePayload: 'responsePayload',
+  createdAt: 'createdAt'
+} as const
+
+export type VisualGenerationReceiptScalarFieldEnum = (typeof VisualGenerationReceiptScalarFieldEnum)[keyof typeof VisualGenerationReceiptScalarFieldEnum]
+
+
 export const SortOrder = {
   asc: 'asc',
   desc: 'desc'
@@ -3698,6 +4185,62 @@ export type ListEnumCollectionVisibilityFieldRefInput<$PrismaModel> = FieldRefIn
 
 
 /**
+ * Reference to a field of type 'VisualArtStyle'
+ */
+export type EnumVisualArtStyleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VisualArtStyle'>
+    
+
+
+/**
+ * Reference to a field of type 'VisualArtStyle[]'
+ */
+export type ListEnumVisualArtStyleFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VisualArtStyle[]'>
+    
+
+
+/**
+ * Reference to a field of type 'VisualResolution'
+ */
+export type EnumVisualResolutionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VisualResolution'>
+    
+
+
+/**
+ * Reference to a field of type 'VisualResolution[]'
+ */
+export type ListEnumVisualResolutionFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VisualResolution[]'>
+    
+
+
+/**
+ * Reference to a field of type 'VisualSessionStatus'
+ */
+export type EnumVisualSessionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VisualSessionStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'VisualSessionStatus[]'
+ */
+export type ListEnumVisualSessionStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VisualSessionStatus[]'>
+    
+
+
+/**
+ * Reference to a field of type 'VisualGenerationStatus'
+ */
+export type EnumVisualGenerationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VisualGenerationStatus'>
+    
+
+
+/**
+ * Reference to a field of type 'VisualGenerationStatus[]'
+ */
+export type ListEnumVisualGenerationStatusFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'VisualGenerationStatus[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -3893,6 +4436,11 @@ export type GlobalOmitConfig = {
   dailyBookReadingActivity?: Prisma.DailyBookReadingActivityOmit
   streakProtectionUsage?: Prisma.StreakProtectionUsageOmit
   readingActivityReceipt?: Prisma.ReadingActivityReceiptOmit
+  visualSession?: Prisma.VisualSessionOmit
+  visualCharacterReference?: Prisma.VisualCharacterReferenceOmit
+  visualSessionCharacter?: Prisma.VisualSessionCharacterOmit
+  visualScene?: Prisma.VisualSceneOmit
+  visualGenerationReceipt?: Prisma.VisualGenerationReceiptOmit
 }
 
 /* Types for Logging */

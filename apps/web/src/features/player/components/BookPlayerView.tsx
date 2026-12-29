@@ -55,6 +55,7 @@ import { BookPlayerBar } from "./BookPlayerBar";
 import { BookReaderPage } from "./BookReaderPage";
 import { ChapterTocSidebar } from "./ChapterTocSidebar";
 import { ContentPreferencesDialog } from "./ContentPreferencesDialog";
+import { CinematicReadFoundation } from "@/features/visual-reader/components/CinematicReadFoundation";
 import {
   buildSkippedSegmentSet,
   classifyBookSegments,
@@ -93,6 +94,7 @@ function HydratedBookPlayer({
   const [activeTranslatedLang, setActiveTranslatedLang] = useState<string | null>(null);
   const [translationsMap, setTranslationsMap] = useState<Record<string, string>>({});
   const [voiceMenuOpen, setVoiceMenuOpen] = useState(false);
+  const [isCinematicRead, setIsCinematicRead] = useState(false);
 
   const displayedSegments = useMemo(() => {
     if (!activeTranslatedLang || Object.keys(translationsMap).length === 0) {
@@ -244,6 +246,12 @@ function HydratedBookPlayer({
     reactionAudioRef,
     skippedSegmentIndices,
   });
+
+  const activeChapter = segments[currentSegmentIndex]?.sectionIndex;
+  const activeChapterSegments = useMemo(
+    () => segments.filter((segment) => segment.sectionIndex === activeChapter),
+    [segments, activeChapter]
+  );
 
   const { notifyReaderInteraction } = useReadingActivityTracker({
     bookId,
@@ -446,6 +454,18 @@ function HydratedBookPlayer({
     ? "border-black/15 bg-black/8 text-[#1f191d] hover:bg-black/15"
     : "border-white/15 bg-white/10 text-[#f7efe6] hover:bg-white/18";
 
+  if (isCinematicRead) {
+    return (
+      <CinematicReadFoundation
+        bookId={bookId}
+        segments={activeChapterSegments}
+        chapterNumber={activeChapter}
+        currentSegmentIndex={currentSegmentIndex}
+        onExit={() => setIsCinematicRead(false)}
+      />
+    );
+  }
+
   return (
     <div
       ref={readerContainerRef}
@@ -520,6 +540,21 @@ function HydratedBookPlayer({
           </Link>
 
           <div className="flex items-center gap-2">
+            {segments.length > 0 && (
+              <button
+                type="button"
+                aria-label="Enter Cinematic Read"
+                title="Cinematic Read"
+                onClick={() => setIsCinematicRead(true)}
+                className={cn(
+                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-sm transition-colors",
+                  headerPillClass
+                )}
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span className="hidden sm:inline">Cinematic Read</span>
+              </button>
+            )}
             <EnchantedStreakWidget
               compact
               isLightBackdrop={resolvedAppearance.isLightBackground}

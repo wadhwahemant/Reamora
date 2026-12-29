@@ -69,18 +69,14 @@ export class StreaksService {
     const now = new Date();
     const todayDate = getLocalDateString(now, timeZone);
 
-    return this.prisma.$transaction(async (tx) => {
+    const newlyCompletedGoalToday = await this.prisma.$transaction(async (tx) => {
       const receiptInsert = await tx.readingActivityReceipt.createMany({
         data: [{ userId, idempotencyKey: input.idempotencyKey }],
         skipDuplicates: true,
       });
 
       if (receiptInsert.count === 0) {
-        const { summary } = await this.buildSummaryWithDb(tx, userId, {
-          timezone: timeZone,
-          persistStateIfNeeded: true,
-        });
-        return summary;
+        return false;
       }
 
       const prefs = await tx.userPreference.upsert({
@@ -165,13 +161,15 @@ export class StreaksService {
         }
       }
 
-      const { summary } = await this.buildSummaryWithDb(tx, userId, {
-        timezone: timeZone,
-        persistStateIfNeeded: true,
-        newlyCompletedGoalToday,
-      });
-      return summary;
+      return newlyCompletedGoalToday;
     });
+
+    const { summary } = await this.buildSummaryWithDb(this.prisma, userId, {
+      timezone: timeZone,
+      persistStateIfNeeded: true,
+      newlyCompletedGoalToday,
+    });
+    return summary;
   }
 
   async updateGoal(
