@@ -217,9 +217,12 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
     requestBody = JSON.stringify(options.body);
   }
 
-  let response: Response;
-  try {
-    response = await fetch(url, {
+  const canColdStartRetry =
+    (method === "GET" || normalizedPath.includes("/narration/generate")) &&
+    !options.signal?.aborted;
+
+  const executeFetch = async () =>
+    fetch(url, {
       method,
       headers,
       body: requestBody,
@@ -227,6 +230,19 @@ export async function apiFetch<T>(path: string, options: ApiFetchOptions = {}): 
       credentials: "include",
       cache: "no-store",
     });
+
+  let response: Response;
+  try {
+    response = await executeFetch();
+    if (
+      canColdStartRetry &&
+      (response.status === 502 || response.status === 503 || response.status === 504)
+    ) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      if (!options.signal?.aborted) {
+        response = await executeFetch();
+      }
+    }
   } catch (err) {
     if (err instanceof DOMException && err.name === "AbortError") {
       throw err;

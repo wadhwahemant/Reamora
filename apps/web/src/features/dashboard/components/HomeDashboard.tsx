@@ -24,7 +24,13 @@ export function HomeDashboard() {
     toggleFavouriteBook,
     setUploadDialogOpen,
   } = useLibraryStore();
-  const { activeBookId, isPlaying, setActiveBook, togglePlay, setIsPlaying } = usePlayerStore();
+  const {
+    activeBookId,
+    isPlaying,
+    isGenerating,
+    togglePlay,
+    requestPlayback,
+  } = usePlayerStore();
 
   const continueItem = useMemo(
     () => selectContinueListeningItem(books, readingPositions),
@@ -70,23 +76,20 @@ export function HomeDashboard() {
   }, [books, continueItem, searchQuery, libraryFilter, favouriteBookIds]);
 
   const handleToggleContinuePlay = () => {
-    if (!continueItem) return;
-    if (activeBookId === continueItem.bookId) {
+    if (!continueItem || isGenerating) return;
+    if (activeBookId === continueItem.bookId && isPlaying) {
       togglePlay();
     } else {
-      setActiveBook(continueItem.bookId, continueItem.chapterLabel);
-      setIsPlaying(true);
-      toast.message(`Playing "${continueItem.title}" (${continueItem.chapterLabel})`);
+      requestPlayback(continueItem.bookId, continueItem.chapterLabel);
     }
   };
 
   const handleToggleBookPlay = (book: AppBook) => {
-    if (activeBookId === book.id) {
+    if (isGenerating) return;
+    if (activeBookId === book.id && isPlaying) {
       togglePlay();
     } else {
-      setActiveBook(book.id, book.chapterLabel);
-      setIsPlaying(true);
-      toast.message(`Playing "${book.title}" — ${book.chapterLabel}`);
+      requestPlayback(book.id, book.chapterLabel);
     }
   };
 
@@ -110,6 +113,7 @@ export function HomeDashboard() {
           <ContinueListening
             item={continueItem}
             isPlaying={Boolean(continueItem && isPlaying && activeBookId === continueItem.bookId)}
+            isLoading={Boolean(continueItem && isGenerating && activeBookId === continueItem.bookId)}
             onTogglePlay={handleToggleContinuePlay}
             onResume={handleResume}
             onViewAll={() => router.push(ROUTES.LIBRARY)}

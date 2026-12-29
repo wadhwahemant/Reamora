@@ -1,7 +1,6 @@
 "use client";
 
-import { ArrowRight, BookOpen, Pause, Play } from "lucide-react";
-import { ProgressBar } from "@/components/shared/ProgressBar";
+import { ArrowRight, BookOpen, Loader2, Pause, Play } from "lucide-react";
 import type { AppBook, StoredReadingPosition } from "@/stores";
 import type { DashboardContinueListeningItem } from "../mocks/dashboard.mock";
 
@@ -40,6 +39,7 @@ export function selectContinueListeningItem(
 interface ContinueListeningProps {
   item: DashboardContinueListeningItem | null;
   isPlaying: boolean;
+  isLoading?: boolean;
   onTogglePlay: () => void;
   onResume: () => void;
   onViewAll: () => void;
@@ -49,6 +49,7 @@ interface ContinueListeningProps {
 export function ContinueListening({
   item,
   isPlaying,
+  isLoading = false,
   onTogglePlay,
   onResume,
   onViewAll,
@@ -88,7 +89,7 @@ export function ContinueListening({
           )}
         </div>
       ) : (
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex h-full items-center justify-between gap-4">
           <div className="flex min-w-0 flex-1 items-center gap-4">
             <button
               type="button"
@@ -103,33 +104,26 @@ export function ContinueListening({
               />
             </button>
 
-            <div className="min-w-0 flex-1 space-y-2">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary">
-                    <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
-                    <span>Currently Reading</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={onViewAll}
-                    className="ml-auto text-[11px] font-medium text-muted-foreground hover:text-primary"
-                  >
-                    View all
-                  </button>
-                </div>
-                <h2 className="mt-0.5 truncate font-serif text-xl font-medium leading-tight text-foreground sm:text-[22px]">
-                  {item.title}
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  {item.chapterLabel} · {item.progressPercentage}% listened
-                </p>
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="flex items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-primary">
+                  <span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden="true" />
+                  <span>Currently Reading</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={onViewAll}
+                  className="ml-auto text-[11px] font-medium text-muted-foreground hover:text-primary"
+                >
+                  View all
+                </button>
               </div>
-
-              <ProgressBar
-                value={item.progressPercentage}
-                label={`${item.title} listening progress`}
-              />
+              <h2 className="truncate font-serif text-xl font-medium leading-tight text-foreground sm:text-[22px]">
+                {item.title}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                {item.chapterLabel} · {item.progressPercentage}% listened
+              </p>
             </div>
           </div>
 
@@ -137,10 +131,19 @@ export function ContinueListening({
             <button
               type="button"
               onClick={onTogglePlay}
-              aria-label={isPlaying ? `Pause ${item.title}` : `Play ${item.title}`}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-muted"
+              disabled={isLoading}
+              aria-label={
+                isLoading
+                  ? `Loading ${item.title}`
+                  : isPlaying
+                    ? `Pause ${item.title}`
+                    : `Play ${item.title}`
+              }
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-border bg-background text-foreground transition-colors hover:bg-muted disabled:opacity-70"
             >
-              {isPlaying ? (
+              {isLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : isPlaying ? (
                 <Pause className="h-4 w-4 fill-current" />
               ) : (
                 <Play className="ml-0.5 h-4 w-4 fill-current" />

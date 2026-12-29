@@ -17,6 +17,11 @@ import { PLAYBACK_SPEED_OPTIONS, ROUTES } from "@/constants";
 import { getNarratorProfileById } from "@/features/narrators";
 import { isDevPreviewSession } from "@/lib/dev-preview-session";
 import { formatDuration } from "@/lib/formatters";
+import {
+  buildSharedNarrationKey,
+  fetchOrReuseSegmentNarration,
+  sharedAudioUrlCache,
+} from "@/lib/narration-prewarm";
 import { services } from "@/services";
 import {
   getReadableSegmentsForBook,
@@ -27,7 +32,8 @@ import {
   useStreakStore,
 } from "@/stores";
 
-const SHARED_AUDIO_URL_CACHE = new Map<string, string>();
+const UUID_REGEX =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 let sharedAudioElement: HTMLAudioElement | null = null;
 let sharedAudioBookId: string | null = null;
 
@@ -45,6 +51,8 @@ function getSharedAudio(): HTMLAudioElement | null {
 export function AudioPlayer() {
   const router = useRouter();
   const abortRef = useRef<AbortController | null>(null);
+  const prewarmedBookKeyRef = useRef<string | null>(null);
+  const lastHandledPlayNonceRef = useRef<number>(0);
   const pendingRestoreOffsetRef = useRef<number | null>(null);
   const lastTrackedAudioTimeRef = useRef<number>(-1);
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -58,15 +66,23 @@ export function AudioPlayer() {
     activeBookId,
     activeChapterId,
     isPlaying,
+    isGenerating,
+    playRequestNonce,
     playbackSpeed,
     volume,
     isMuted,
     setActiveBook,
     setIsPlaying,
+    setIsGenerating: setStoreIsGenerating,
     setPlaybackSpeed,
   } = usePlayerStore();
 
-  const [isGenerating, setIsGenerating] = useState(false);
+  const setIsGenerating = useCallback(
+    (next: boolean) => {
+      setStoreIsGenerating(next);
+    },
+    [setStoreIsGenerating]
+  );
   const [segmentCurrentTime, setSegmentCurrentTime] = useState(0);
   const [segmentDuration, setSegmentDuration] = useState(0);
 
@@ -125,10 +141,14 @@ export function AudioPlayer() {
     const audio = getSharedAudio();
     if (!audio) return;
 
-    const onPlaying = () => setIsPlaying(true);
+    const onPlaying = () => {
+      setIsGenerating(false);
+      setIsPlaying(true);
+    };
     const onPause = () => setIsPlaying(false);
     const onEnded = () => setIsPlaying(false);
     const onError = () => {
+      setIsGenerating(false);
       setIsPlaying(false);
       toast.error("Audio playback failed.");
     };
@@ -195,15 +215,15 @@ export function AudioPlayer() {
     }
   }, [volume, isMuted]);
 
-  const playBookAtSavedPosition = useCallback(
-    async (bookId: string) => {
-      const audio = getSharedAudio();
-      if (!audio) return;
-
+  const resolveTargetSegmentForBook = useCallback(
+    async (bookId: string, signal?: AbortSignal) => {
       let segments = getReadableSegmentsForBook(bookId, parsedBooks, books);
       if (segments.length === 0) {
         try {
           const remoteSegs = await services.library.getBookSegments(bookId);
+          if (signal?.aborted) {
+            return { targetSeg: undefined, bookSavedPos: readingPositions[bookId] };
+          }
           segments = remoteSegs.map((seg, idx) => ({
             id: seg.id,
             index: seg.segmentIndex ?? idx,
@@ -235,9 +255,70 @@ export function AudioPlayer() {
         }
       }
 
+      return { targetSeg, bookSavedPos };
+    },
+    [parsedBooks, books, readingPositions, currentBook?.chapterLabel]
+  );
+
+  // Quietly prewarm only the single target segment of the active/continue book on dashboard
+  useEffect(() => {
+    if (
+      !isAuthenticated ||
+      isDevPreviewSession() ||
+      !currentBook ||
+      !UUID_REGEX.test(currentBook.id)
+    ) {
+      return;
+    }
+
+    const prewarmKey = `${currentBook.id}:${currentNarrator.dbId}:${playbackSpeed.toFixed(2)}`;
+    if (prewarmedBookKeyRef.current === prewarmKey) return;
+    prewarmedBookKeyRef.current = prewarmKey;
+
+    const controller = new AbortController();
+    void (async () => {
+      const { targetSeg } = await resolveTargetSegmentForBook(currentBook.id, controller.signal);
+      if (!targetSeg || controller.signal.aborted) return;
+      await fetchOrReuseSegmentNarration({
+        bookId: currentBook.id,
+        segmentId: targetSeg.id,
+        narratorDbId: currentNarrator.dbId,
+        speed: playbackSpeed,
+        signal: controller.signal,
+      }).catch(() => undefined);
+    })();
+
+    return () => {
+      controller.abort();
+    };
+  }, [
+    isAuthenticated,
+    currentBook,
+    currentNarrator.dbId,
+    playbackSpeed,
+    resolveTargetSegmentForBook,
+  ]);
+
+  const playBookAtSavedPosition = useCallback(
+    async (bookId: string) => {
+      const audio = getSharedAudio();
+      if (!audio) return;
+
+      abortRef.current?.abort();
+      const controller = new AbortController();
+      abortRef.current = controller;
+      setIsGenerating(true);
+
+      const { targetSeg, bookSavedPos } = await resolveTargetSegmentForBook(
+        bookId,
+        controller.signal
+      );
+      if (controller.signal.aborted) return;
+
       if (!targetSeg) {
-        toast.error("Open the Book Player to start listening to this book.");
+        setIsGenerating(false);
         setIsPlaying(false);
+        toast.error("Open the Book Player to start listening to this book.");
         return;
       }
 
@@ -247,30 +328,25 @@ export function AudioPlayer() {
           : 0;
       pendingRestoreOffsetRef.current = restoreOffset > 0 ? restoreOffset : null;
 
-      abortRef.current?.abort();
-      const controller = new AbortController();
-      abortRef.current = controller;
-
-      const cacheKey = `${bookId}:${targetSeg.id}:${currentNarrator.dbId}:${playbackSpeed.toFixed(2)}`;
-      let audioUrl = SHARED_AUDIO_URL_CACHE.get(cacheKey);
+      const cacheKey = buildSharedNarrationKey(
+        bookId,
+        targetSeg.id,
+        currentNarrator.dbId,
+        playbackSpeed
+      );
+      let audioUrl = sharedAudioUrlCache.get(cacheKey);
 
       if (!audioUrl) {
-        setIsGenerating(true);
         try {
-          const isUuid = (val: string) =>
-            /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
-
-          if (isUuid(bookId) && isUuid(targetSeg.id)) {
-            const generated = await services.library.generateSegmentNarration(
+          if (UUID_REGEX.test(bookId) && UUID_REGEX.test(targetSeg.id)) {
+            const generated = await fetchOrReuseSegmentNarration({
               bookId,
-              {
-                textSegmentId: targetSeg.id,
-                narratorId: currentNarrator.dbId,
-                speed: playbackSpeed,
-              },
-              controller.signal
-            );
-            audioUrl = generated.audioUrl ?? undefined;
+              segmentId: targetSeg.id,
+              narratorDbId: currentNarrator.dbId,
+              speed: playbackSpeed,
+              signal: controller.signal,
+            });
+            audioUrl = generated?.audioUrl;
           } else {
             const preview = await services.narrators.generatePreview(currentNarrator.dbId, {
               text: targetSeg.text.slice(0, 595),
@@ -282,7 +358,7 @@ export function AudioPlayer() {
           if (!audioUrl) {
             throw new Error("Server narration did not return an audio playback URL.");
           }
-          SHARED_AUDIO_URL_CACHE.set(cacheKey, audioUrl);
+          sharedAudioUrlCache.set(cacheKey, audioUrl);
         } catch (err) {
           if (err instanceof DOMException && err.name === "AbortError") return;
           setIsPlaying(false);
@@ -296,40 +372,55 @@ export function AudioPlayer() {
             toast.error(msg);
           }
           return;
-        } finally {
-          if (!controller.signal.aborted) {
-            setIsGenerating(false);
-          }
         }
       }
 
       if (controller.signal.aborted) return;
       sharedAudioBookId = bookId;
-      audio.src = audioUrl;
-      audio.load();
+      if (audio.src !== audioUrl) {
+        audio.src = audioUrl;
+      }
       audio.playbackRate = playbackSpeed;
       audio.volume = isMuted ? 0 : volume;
-      audio.currentTime = restoreOffset;
+      if (restoreOffset > 0 && Number.isFinite(audio.duration) && audio.duration > 1) {
+        audio.currentTime = Math.min(restoreOffset, Math.max(0, audio.duration - 0.5));
+      }
 
       try {
         await audio.play();
+        if (!controller.signal.aborted) {
+          setIsGenerating(false);
+          setIsPlaying(true);
+        }
       } catch (err) {
+        setIsGenerating(false);
         setIsPlaying(false);
         toast.error(err instanceof Error ? err.message : "Audio playback failed.");
       }
     },
     [
-      parsedBooks,
-      books,
-      readingPositions,
-      currentBook?.chapterLabel,
+      resolveTargetSegmentForBook,
       currentNarrator,
       playbackSpeed,
       isMuted,
       volume,
       setIsPlaying,
+      setIsGenerating,
     ]
   );
+
+  // Trigger playback when requested from dashboard cards (ContinueListening / YourLibrary)
+  useEffect(() => {
+    if (
+      playRequestNonce === 0 ||
+      playRequestNonce === lastHandledPlayNonceRef.current ||
+      !activeBookId
+    ) {
+      return;
+    }
+    lastHandledPlayNonceRef.current = playRequestNonce;
+    void playBookAtSavedPosition(activeBookId);
+  }, [playRequestNonce, activeBookId, playBookAtSavedPosition]);
 
   // When active book changes while playing, preserve playback for the same book or switch smoothly
   useEffect(() => {

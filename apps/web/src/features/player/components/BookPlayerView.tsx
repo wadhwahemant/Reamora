@@ -929,75 +929,6 @@ function HydratedBookPlayer({
           </div>
         )}
 
-        {activeReaction && (
-          <div
-            role="status"
-            aria-label="Living Narrator Reaction"
-            className="mb-3 w-full max-w-[760px] rounded-2xl border border-[#b895cb]/55 bg-[#2d2136]/95 px-4 py-3 text-[#f7efe6] shadow-xl backdrop-blur-md"
-          >
-            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-[#e2cde8]">
-                <Sparkles className="h-3.5 w-3.5 text-[#c79ce0]" />
-                <span>
-                  Narrator Reaction ·{" "}
-                  {(availableNarrators.find((n) => n.id === narratorId) ??
-                    getNarratorProfileById(narratorId)).name}
-                </span>
-                <span className="rounded-full border border-white/15 bg-white/10 px-2 py-0.5 text-[10px] text-[#f7efe6]">
-                  {isPlayingReaction ? "Speaking Commentary" : "Commentary Paused"}
-                </span>
-                {activeReaction.emotion && (
-                  <span className="rounded-full border border-[#c79ce0]/35 bg-[#c79ce0]/15 px-2 py-0.5 text-[10px] capitalize text-[#eadbf3]">
-                    {activeReaction.emotion}
-                  </span>
-                )}
-              </div>
-              <div className="flex items-center gap-1.5">
-                {activeReaction.audioUrl && (
-                  <>
-                    <button
-                      type="button"
-                      onClick={toggleReactionPlay}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium hover:bg-white/20"
-                    >
-                      {isPlayingReaction ? (
-                        <>
-                          <Pause className="h-3 w-3" />
-                          <span>Pause</span>
-                        </>
-                      ) : (
-                        <>
-                          <Volume2 className="h-3 w-3" />
-                          <span>Play</span>
-                        </>
-                      )}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={replayReaction}
-                      className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium hover:bg-white/20"
-                    >
-                      <RotateCcw className="h-3 w-3" />
-                      <span>Replay</span>
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={skipReaction}
-                  className="inline-flex items-center gap-1 rounded-full border border-white/20 bg-white/10 px-2.5 py-0.5 text-[11px] font-medium hover:bg-white/20"
-                >
-                  <X className="h-3 w-3" />
-                  <span>Skip Reaction</span>
-                </button>
-              </div>
-            </div>
-            <p className="font-serif text-sm italic leading-relaxed text-[#faf6f2]">
-              &ldquo;{activeReaction.reactionText}&rdquo;
-            </p>
-          </div>
-        )}
-
         {errorMessage && (
           <div
             role="alert"
@@ -1059,6 +990,86 @@ function HydratedBookPlayer({
           </div>
         )}
       </main>
+
+      {activeReaction && !isFullscreenReading && (
+        <aside
+          role="status"
+          aria-label="Living Narrator Reaction"
+          className="fixed right-4 top-20 z-30 w-[min(340px,calc(100vw-2rem))] rounded-2xl border border-[#d6c5ba] bg-[#fbf7f2]/95 p-4 text-[#231921] shadow-[0_18px_42px_-12px_rgba(35,25,33,0.38)] backdrop-blur-md"
+        >
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-[#4a354d]">
+              <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#684979]" />
+              <span className="truncate font-semibold text-[#231921]">
+                {(availableNarrators.find((n) => n.id === narratorId) ??
+                  getNarratorProfileById(narratorId)).name}
+              </span>
+              {activeReaction.emotion && (
+                <span className="rounded-full border border-[#cbb7d4] bg-[#efe5f3] px-2 py-0.5 text-[10px] font-medium capitalize text-[#593a67]">
+                  {activeReaction.emotion}
+                </span>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={skipReaction}
+              aria-label="Skip Reaction"
+              title="Skip Reaction"
+              className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[#6a5866] transition-colors hover:bg-[#eadfd6] hover:text-[#231921]"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+
+          <p className="mt-1 text-[10.5px] font-medium text-[#6a5866]">
+            {isPlayingReaction ? "Speaking Commentary" : "Commentary Paused"}
+          </p>
+
+          <p className="mt-2 font-serif text-[13.5px] italic leading-relaxed text-[#261c24]">
+            &ldquo;{activeReaction.reactionText}&rdquo;
+          </p>
+
+          <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#e7dad0] pt-2.5">
+            {activeReaction.audioUrl && (
+              <>
+                <button
+                  type="button"
+                  onClick={toggleReactionPlay}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#d6c5ba] bg-white px-2.5 py-1 text-[11px] font-medium text-[#231921] transition-colors hover:bg-[#f2e8df]"
+                >
+                  {isPlayingReaction ? (
+                    <>
+                      <Pause className="h-3 w-3 text-[#684979]" />
+                      <span>Pause</span>
+                    </>
+                  ) : (
+                    <>
+                      <Volume2 className="h-3 w-3 text-[#684979]" />
+                      <span>Play</span>
+                    </>
+                  )}
+                </button>
+                <button
+                  type="button"
+                  onClick={replayReaction}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#d6c5ba] bg-white px-2.5 py-1 text-[11px] font-medium text-[#231921] transition-colors hover:bg-[#f2e8df]"
+                >
+                  <RotateCcw className="h-3 w-3 text-[#684979]" />
+                  <span>Replay</span>
+                </button>
+              </>
+            )}
+            <button
+              type="button"
+              onClick={skipReaction}
+              className="ml-auto inline-flex items-center gap-1 rounded-full border border-[#cbb7d4] bg-[#efe5f3] px-2.5 py-1 text-[11px] font-medium text-[#593a67] transition-colors hover:bg-[#e5d5ec]"
+            >
+              <span>Skip Reaction</span>
+            </button>
+          </div>
+        </aside>
+      )}
 
       {/* Contextual Skip to Story Button */}
       {segments.length > 0 && activeSkippableSection && !isFullscreenReading && (

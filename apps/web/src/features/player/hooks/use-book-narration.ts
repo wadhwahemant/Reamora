@@ -4,6 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { toast } from "sonner";
 import { isDevPreviewSession } from "@/lib/dev-preview-session";
 import {
+  buildSharedNarrationKey,
+  prewarmAudioElement,
+  sharedAudioUrlCache,
+  sharedEmotionCache,
+  sharedInFlightNarrationRequests,
+  sharedPreloadedAudioMap,
+} from "@/lib/narration-prewarm";
+import {
   getNarratorProfileById,
   NARRATORS_MOCK,
   type NarratorProfile,
@@ -325,7 +333,56 @@ export function useBookNarration({
         return;
       }
       const cacheKey = buildAudioCacheKey(seg.id, targetNarrator, playbackSpeed);
+      const sharedKey = buildSharedNarrationKey(
+        bookId,
+        seg.id,
+        targetNarrator.dbId,
+        playbackSpeed,
+        bookLanguage || targetNarrator.languageCode
+      );
+      const sharedDefaultKey = buildSharedNarrationKey(
+        bookId,
+        seg.id,
+        targetNarrator.dbId,
+        playbackSpeed
+      );
+      const existingSharedUrl =
+        sharedAudioUrlCache.get(sharedKey) ?? sharedAudioUrlCache.get(sharedDefaultKey);
+      if (existingSharedUrl) {
+        audioCacheRef.current.set(cacheKey, existingSharedUrl);
+        const existingEmotion =
+          sharedEmotionCache.get(sharedKey) ?? sharedEmotionCache.get(sharedDefaultKey);
+        if (existingEmotion) {
+          emotionCacheRef.current.set(cacheKey, existingEmotion);
+        }
+        prewarmAudioElement(sharedKey, existingSharedUrl);
+        return;
+      }
       if (audioCacheRef.current.has(cacheKey) || inFlightRequestsRef.current.has(cacheKey)) {
+        return;
+      }
+      const existingSharedInFlight =
+        sharedInFlightNarrationRequests.get(sharedKey) ??
+        sharedInFlightNarrationRequests.get(sharedDefaultKey);
+      if (existingSharedInFlight) {
+        const joinedPromise = existingSharedInFlight
+          .then((res) => {
+            if (!res?.audioUrl) return undefined;
+            audioCacheRef.current.set(cacheKey, res.audioUrl);
+            if (res.emotion?.emotion) {
+              emotionCacheRef.current.set(cacheKey, {
+                emotion: res.emotion.emotion,
+                intensity: res.emotion.intensity,
+                delivery: res.emotion.delivery,
+              });
+            }
+            return res.audioUrl;
+          })
+          .catch(() => undefined)
+          .finally(() => {
+            inFlightRequestsRef.current.delete(cacheKey);
+          });
+        inFlightRequestsRef.current.set(cacheKey, joinedPromise);
         return;
       }
       const effectiveSignal =
@@ -380,21 +437,31 @@ export function useBookNarration({
         });
       inFlightRequestsRef.current.set(cacheKey, requestPromise);
     },
-    [bookId, segments, playbackSpeed, buildAudioCacheKey]
+    [bookId, bookLanguage, segments, playbackSpeed, buildAudioCacheKey]
   );
 
-  // Pre-warm only the initial playable segment once per book open so clicking Play starts without delay
+  // Pre-warm only the initial eligible playable segment once per book open so clicking Play starts without delay
   useEffect(() => {
     if (segments.length === 0) return;
     const key = `${bookId}:${segments.length}`;
     if (prewarmedBookRef.current === key) return;
     prewarmedBookRef.current = key;
+    const targetIdx =
+      findNextEligibleSegmentIndex(initialSegmentIndex, segments.length, skippedSegmentIndices) ??
+      initialSegmentIndex;
     const controller = new AbortController();
-    prefetchSegmentAt(initialSegmentIndex, currentNarrator, controller.signal);
+    prefetchSegmentAt(targetIdx, currentNarrator, controller.signal);
     return () => {
       controller.abort();
     };
-  }, [bookId, segments.length, initialSegmentIndex, currentNarrator, prefetchSegmentAt]);
+  }, [
+    bookId,
+    segments.length,
+    initialSegmentIndex,
+    skippedSegmentIndices,
+    currentNarrator,
+    prefetchSegmentAt,
+  ]);
 
   const persistPosition = useCallback(
     (segIdx: number, offsetSec: number, nId: string, speed: number, forceRemote = false) => {
@@ -675,6 +742,34 @@ export function useBookNarration({
         setActiveEmotion({ emotion: "neutral" });
       }
 
+      const sharedKey = buildSharedNarrationKey(
+        bookId,
+        segment.id,
+        targetNarrator.dbId,
+        playbackSpeed,
+        bookLanguage || targetNarrator.languageCode
+      );
+      const sharedDefaultKey = buildSharedNarrationKey(
+        bookId,
+        segment.id,
+        targetNarrator.dbId,
+        playbackSpeed
+      );
+      if (!audioUrl) {
+        const sharedUrl =
+          sharedAudioUrlCache.get(sharedKey) ?? sharedAudioUrlCache.get(sharedDefaultKey);
+        if (sharedUrl) {
+          audioUrl = sharedUrl;
+          audioCacheRef.current.set(cacheKey, sharedUrl);
+          const sharedEmo =
+            sharedEmotionCache.get(sharedKey) ?? sharedEmotionCache.get(sharedDefaultKey);
+          if (sharedEmo) {
+            emotionCacheRef.current.set(cacheKey, sharedEmo);
+            setActiveEmotion(sharedEmo);
+          }
+        }
+      }
+
       if (!audioUrl) {
         setIsGenerating(true);
         try {
@@ -684,6 +779,26 @@ export function useBookNarration({
             if (controller.signal.aborted || requestId !== requestIdRef.current) return;
             if (emotionCacheRef.current.has(cacheKey)) {
               setActiveEmotion(emotionCacheRef.current.get(cacheKey) ?? null);
+            }
+          }
+
+          if (!audioUrl) {
+            const sharedInFlight =
+              sharedInFlightNarrationRequests.get(sharedKey) ??
+              sharedInFlightNarrationRequests.get(sharedDefaultKey);
+            if (sharedInFlight) {
+              const sharedRes = await sharedInFlight;
+              if (controller.signal.aborted || requestId !== requestIdRef.current) return;
+              audioUrl = sharedRes?.audioUrl ?? undefined;
+              if (sharedRes?.emotion?.emotion) {
+                const emo = {
+                  emotion: sharedRes.emotion.emotion,
+                  intensity: sharedRes.emotion.intensity,
+                  delivery: sharedRes.emotion.delivery,
+                };
+                emotionCacheRef.current.set(cacheKey, emo);
+                setActiveEmotion(emo);
+              }
             }
           }
 
@@ -811,16 +926,24 @@ export function useBookNarration({
       audio.volume = isMuted ? 0 : volume;
 
       if (autoPlay) {
-        try {
+        const isBuffered = audio.readyState >= 3;
+        if (!isBuffered) {
+          setIsGenerating(true);
+        } else {
           setIsPlaying(true);
+        }
+        try {
           markPlayInvoked();
           await audio.play();
           if (controller.signal.aborted || requestId !== requestIdRef.current) return;
+          setIsGenerating(false);
+          setIsPlaying(true);
           void triggerPredictiveLookahead(segment.id, targetNarrator, playbackSpeed);
           prefetchSegmentAt(index + 1, targetNarrator);
           prefetchSegmentAt(index + 2, targetNarrator);
         } catch (err) {
           if (controller.signal.aborted || requestId !== requestIdRef.current) return;
+          setIsGenerating(false);
           setIsPlaying(false);
           const msg =
             err instanceof Error
@@ -1510,8 +1633,39 @@ export function useBookNarration({
       audioCacheRef.current.delete(cacheKey);
       inFlightRequestsRef.current.delete(cacheKey);
     }
+    if (activeSegment) {
+      const sharedKey = buildSharedNarrationKey(
+        bookId,
+        activeSegment.id,
+        currentNarrator.dbId,
+        playbackSpeed,
+        bookLanguage || currentNarrator.languageCode
+      );
+      const sharedDefaultKey = buildSharedNarrationKey(
+        bookId,
+        activeSegment.id,
+        currentNarrator.dbId,
+        playbackSpeed
+      );
+      for (const k of [sharedKey, sharedDefaultKey]) {
+        sharedAudioUrlCache.delete(k);
+        sharedEmotionCache.delete(k);
+        sharedInFlightNarrationRequests.delete(k);
+        sharedPreloadedAudioMap.delete(k);
+      }
+    }
     void playSegmentAt(currentSegmentIndex, currentNarrator, true, currentTime);
-  }, [activeSegment, currentNarrator, playbackSpeed, currentSegmentIndex, currentTime, playSegmentAt]);
+  }, [
+    activeSegment,
+    bookId,
+    bookLanguage,
+    currentNarrator,
+    playbackSpeed,
+    currentSegmentIndex,
+    currentTime,
+    playSegmentAt,
+    buildAudioCacheKey,
+  ]);
 
   useEffect(() => {
     isMountedRef.current = true;
