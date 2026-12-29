@@ -432,4 +432,61 @@ describe('LivingNarratorService (Phase 2)', () => {
       }),
     );
   });
+
+  it('9. Generates one-time introductory reaction for verified demo account only, ignoring isDemoIntro for ordinary users', async () => {
+    const demoHarness = createHarness();
+    demoHarness.emotionAnalysis.analyzeSegment = vi.fn().mockResolvedValue({
+      analysis: {
+        emotion: 'neutral',
+        intensity: 0.2,
+        delivery: 'neutral',
+        is_dialogue: false,
+        pause_before: false,
+        pause_after: false,
+        speaker: null,
+        context_summary: 'Opening observation on the second story page.',
+      },
+      source: 'sarvam-105b',
+      latencyMs: 10,
+    });
+    demoHarness.llm.generateCompletion.mockResolvedValue({
+      content: JSON.stringify({
+        reaction_worthy: true,
+        reaction_type: 'memorable_passage',
+        importance: 0.45,
+        reaction_text: 'Something tells me this quiet arrival sets everything in motion.',
+        emotion: 'suspense',
+        safe_to_reveal: true,
+        recommended_timing: 'after_segment',
+      }),
+      totalTokens: 110,
+      model: 'sarvam-105b',
+    });
+
+    // Ordinary user passing isDemoIntro: true still gets LOW_SIGNIFICANCE
+    demoHarness.prisma.user.findUnique = vi
+      .fn()
+      .mockResolvedValue({ displayName: 'Regular Reader', email: 'reader@example.com' });
+    const ordinaryRes = await demoHarness.service.evaluateAndGenerateReaction(USER_ID, BOOK_ID, {
+      textSegmentId: SEG_ID,
+      chattiness: 'MEDIUM',
+      isDemoIntro: true,
+    });
+    expect(ordinaryRes.eligible).toBe(false);
+    expect(ordinaryRes.reason).toBe('LOW_SIGNIFICANCE');
+
+    // Verified demo account with no prior reaction in book receives intro reaction
+    demoHarness.prisma.user.findUnique = vi
+      .fn()
+      .mockResolvedValue({ displayName: 'Reamora Demo Reviewer', email: 'demo@reamora.app' });
+    demoHarness.prisma.narratorReaction.findFirst = vi.fn().mockResolvedValue(null);
+
+    const demoRes = await demoHarness.service.evaluateAndGenerateReaction(USER_ID, BOOK_ID, {
+      textSegmentId: SEG_ID,
+      chattiness: 'MEDIUM',
+      isDemoIntro: true,
+    });
+    expect(demoRes.eligible).toBe(true);
+    expect(demoRes.reaction?.reactionText).toContain('quiet arrival');
+  });
 });

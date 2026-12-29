@@ -1,3 +1,5 @@
+import { stripNonNarrativePlaceholders } from "@/features/player/utils/narration-cleanup";
+
 export interface BookNarrationSegment {
   id: string;
   index: number;
@@ -36,7 +38,7 @@ export function cleanBlockText(rawBlock: string): string {
       .replace(/,\s*\n/g, ". ");
   }
 
-  text = text
+  text = stripNonNarrativePlaceholders(text)
     .replace(/^#{1,6}\s+/gm, "")
     .replace(/^\s*>\s?/gm, "")
     .replace(/^\s*[•●◦▪▫◆▸►*-]\s+/gm, "")

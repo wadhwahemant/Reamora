@@ -31,6 +31,7 @@ export const evaluateReactionBodySchema = z.object({
   narratorId: z.uuid({ message: 'narratorId must be a valid UUID.' }).optional(),
   chattiness: z.enum(NARRATOR_CHATTINESS_LEVELS).optional(),
   speed: z.number().min(0.5).max(2.5).optional(),
+  isDemoIntro: z.boolean().optional(),
 });
 
 export type EvaluateReactionInput = z.infer<typeof evaluateReactionBodySchema>;

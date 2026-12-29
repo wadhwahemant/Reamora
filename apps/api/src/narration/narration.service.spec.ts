@@ -1,5 +1,6 @@
 import type { ConfigService } from '@nestjs/config';
 import { DEFAULT_NARRATOR_ID } from '../narrators/narrators.seed.js';
+import { sanitizeTextForSpeech } from '../sarvam/bulbul/bulbul.service.js';
 import { NarrationService } from './narration.service.js';
 
 describe('NarrationService', () => {
@@ -198,7 +199,7 @@ describe('NarrationService', () => {
       expect.objectContaining({
         userId,
         bookId,
-        audioId,
+        audioId: `${audioId}-fb`,
         body: mp3Buffer,
       }),
     );
@@ -257,5 +258,53 @@ describe('NarrationService', () => {
       },
       data: { chapterId: ch2Id },
     });
+  });
+
+  it('skips [Illustration]-only segments in NarrationService without calling Bulbul or caching audio', async () => {
+    const mockPrisma = {
+      ensureConfigured: vi.fn(),
+      book: { findFirst: vi.fn().mockResolvedValue({ id: bookId, userId, title: 'Frankenstein', language: 'en-IN' }) },
+      textSegment: {
+        findFirst: vi.fn().mockResolvedValue({
+          id: segmentId,
+          bookId,
+          chapterId: null,
+          segmentIndex: 0,
+          text: '[Illustration]',
+          characterCount: 14,
+        }),
+      },
+      userPreference: { findUnique: vi.fn().mockResolvedValue(null) },
+      narrator: { findUnique: vi.fn().mockResolvedValue({ id: DEFAULT_NARRATOR_ID, providerVoiceId: 'aarohi', language: 'en-IN', isActive: true }) },
+      audioSegment: { findUnique: vi.fn(), upsert: vi.fn(), update: vi.fn() },
+    };
+    const mockBulbul = { synthesizeSpeech: vi.fn() };
+    const mockStorage = { uploadAudioFile: vi.fn() };
+    const mockConfig = { get: vi.fn().mockReturnValue('bulbul:v4-flash') } as unknown as ConfigService;
+
+    const service = new NarrationService(
+      mockPrisma as never,
+      mockBulbul as never,
+      {} as never,
+      mockStorage as never,
+      mockConfig,
+    );
+
+    const res = await service.generateSegmentNarration(userId, bookId, { textSegmentId: segmentId });
+
+    expect(res.generationStatus).toBe('SKIPPED');
+    expect(res.audioUrl).toBeNull();
+    expect(mockBulbul.synthesizeSpeech).not.toHaveBeenCalled();
+    expect(mockPrisma.audioSegment.upsert).not.toHaveBeenCalled();
+    expect(mockStorage.uploadAudioFile).not.toHaveBeenCalled();
+  });
+
+  it('strips [Illustration] and HTML remnants in sanitizeTextForSpeech while keeping surrounding prose and narrative brackets', () => {
+    expect(sanitizeTextForSpeech('[Illustration]')).toBe('');
+    expect(sanitizeTextForSpeech('  [Blank image]  ')).toBe('');
+    expect(sanitizeTextForSpeech('<p>The door opened. [Figure 1]</p>')).toBe('The door opened.');
+    expect(sanitizeTextForSpeech('She paused [she whispered] by the window.')).toBe(
+      'She paused [she whispered] by the window.',
+    );
   });
 });

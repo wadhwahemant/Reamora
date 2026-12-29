@@ -26,7 +26,7 @@ export interface AiLogRecord {
   metadata?: Record<string, unknown>;
 }
 
-const RETRYABLE_STATUS_CODES = new Set([429, 502, 503, 504]);
+const RETRYABLE_STATUS_CODES = new Set([429, 500, 502, 503, 504]);
 
 @Injectable()
 export class SarvamHttpService {
@@ -229,17 +229,32 @@ export class SarvamHttpService {
         }
 
         const errDetail = await this.readSafeErrorMessage(response);
+        const requestId =
+          response.headers.get('x-request-id') ??
+          response.headers.get('request-id') ??
+          null;
+
+        this.logger.warn(
+          `Sarvam ${init.method} ${normalizedPath} failed (${response.status}, attempt ${attempt}/${maxAttempts}${requestId ? `, requestId=${requestId}` : ''}): ${errDetail}`,
+        );
 
         if (response.status === 401 || response.status === 403) {
           throw new BadGatewayException({
             code: 'SARVAM_AUTH_ERROR',
             message:
               'Sarvam AI authentication failed. Check server-side SARVAM_API_KEY configuration.',
+            status: response.status,
+            requestId,
           });
         }
 
         if (RETRYABLE_STATUS_CODES.has(response.status) && attempt < maxAttempts) {
-          await this.sleep(attempt * 300);
+          const retryAfterSec = Number(response.headers.get('retry-after'));
+          const delayMs =
+            response.status === 429 && Number.isFinite(retryAfterSec) && retryAfterSec > 0
+              ? Math.min(2000, retryAfterSec * 1000)
+              : attempt * 350;
+          await this.sleep(delayMs);
           continue;
         }
 
@@ -248,6 +263,8 @@ export class SarvamHttpService {
             {
               code: 'SARVAM_RATE_LIMITED',
               message: 'Sarvam AI rate limit reached. Please wait briefly and try again.',
+              status: response.status,
+              requestId,
             },
             HttpStatus.TOO_MANY_REQUESTS,
           );
@@ -262,12 +279,16 @@ export class SarvamHttpService {
           throw new BadRequestException({
             code: 'SARVAM_INVALID_REQUEST',
             message: errDetail,
+            status: response.status,
+            requestId,
           });
         }
 
         throw new BadGatewayException({
           code: 'SARVAM_UPSTREAM_ERROR',
           message: `Sarvam AI request failed (${response.status}): ${errDetail}`,
+          status: response.status,
+          requestId,
         });
       } catch (error) {
         if (error instanceof HttpException) {

@@ -345,6 +345,46 @@ export function findStoryStartIndex(segments: BookNarrationSegment[]): number {
   return idx >= 0 ? idx : 0;
 }
 
+/**
+ * Locates the first eligible body segment on the second page of actual story content
+ * (excluding front matter such as title pages, copyright, biographies, indexes, and TOC).
+ */
+export function findSecondStoryPageSegmentIndex(
+  segments: BookNarrationSegment[]
+): number | null {
+  if (segments.length < 2) return null;
+  const storyStart = findStoryStartIndex(segments);
+  const { categoryBySegmentIndex } = classifyBookSegments(segments);
+  const firstStoryPage = segments[storyStart]?.pageNumber;
+
+  let cumulativeChars = 0;
+  for (let i = storyStart; i < segments.length; i += 1) {
+    const seg = segments[i];
+    if (categoryBySegmentIndex[i] !== "main") continue;
+    const isBody = seg.type !== "heading" && seg.text.trim().length > 0;
+    const onLaterPage =
+      typeof firstStoryPage === "number" &&
+      typeof seg.pageNumber === "number" &&
+      seg.pageNumber > firstStoryPage;
+
+    if (onLaterPage && isBody) {
+      return i;
+    }
+    if (i > storyStart && isBody && cumulativeChars >= 1200) {
+      return i;
+    }
+    cumulativeChars += seg.text.length;
+  }
+
+  // Fallback: if the story is very short, return the first body segment after storyStart
+  for (let i = storyStart + 1; i < segments.length; i += 1) {
+    if (categoryBySegmentIndex[i] === "main" && segments[i].type !== "heading") {
+      return i;
+    }
+  }
+  return null;
+}
+
 export function classifyBookSegments(segments: BookNarrationSegment[]): {
   sections: SectionClassification[];
   categoryBySegmentIndex: SkipSectionCategory[];

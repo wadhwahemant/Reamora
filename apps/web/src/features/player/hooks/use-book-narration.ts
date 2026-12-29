@@ -10,7 +10,7 @@ import {
 } from "@/features/narrators";
 import type { BookNarrationSegment } from "@/lib/book-parser";
 import { services } from "@/services";
-import { useLibraryStore, usePlayerStore, useSettingsStore } from "@/stores";
+import { useAuthStore, useLibraryStore, usePlayerStore, useSettingsStore } from "@/stores";
 import {
   buildBookProgressIndex,
   computeBookProgressPercentage,
@@ -19,8 +19,12 @@ import {
 import {
   findNextEligibleSegmentIndex,
   findPreviousEligibleSegmentIndex,
+  findSecondStoryPageSegmentIndex,
 } from "../utils/content-filtering";
-import { prepareTextForNarration } from "../utils/narration-cleanup";
+import {
+  hasSpeakableNarrationText,
+  prepareTextForNarration,
+} from "../utils/narration-cleanup";
 import {
   markAudioPlaying,
   markInteractionCompleted,
@@ -214,7 +218,13 @@ export function useBookNarration({
     emotion: string;
     intensity?: string;
     delivery?: string;
-  } | null>(null);
+  } | null>({ emotion: "neutral" });
+  const isDemoUser = useAuthStore((s) => Boolean(s.user?.isDemo));
+  const demoIntroSegmentIndex = useMemo(
+    () => (isDemoUser ? findSecondStoryPageSegmentIndex(segments) : null),
+    [isDemoUser, segments]
+  );
+  const demoIntroPlayedRef = useRef<Set<string>>(new Set());
   const [activeReaction, setActiveReaction] = useState<ActiveNarratorReaction | null>(null);
   const [isPlayingReaction, setIsPlayingReaction] = useState<boolean>(false);
 
@@ -288,7 +298,7 @@ export function useBookNarration({
             currentSegmentId: segmentId,
             narratorId: targetNarrator.dbId,
             speed,
-            language: targetNarrator.languageCode,
+            language: bookLanguage || targetNarrator.languageCode,
             lookaheadWindow: 2,
             pregenerateAudio: true,
             pregenerateCount: 1,
@@ -306,7 +316,14 @@ export function useBookNarration({
   const prefetchSegmentAt = useCallback(
     (index: number, targetNarrator: NarratorProfile, signal?: AbortSignal) => {
       const seg = segments[index];
-      if (!seg || !UUID_REGEX.test(bookId) || !UUID_REGEX.test(seg.id)) return;
+      if (
+        !seg ||
+        !UUID_REGEX.test(bookId) ||
+        !UUID_REGEX.test(seg.id) ||
+        !hasSpeakableNarrationText(seg.text)
+      ) {
+        return;
+      }
       const cacheKey = buildAudioCacheKey(seg.id, targetNarrator, playbackSpeed);
       if (audioCacheRef.current.has(cacheKey) || inFlightRequestsRef.current.has(cacheKey)) {
         return;
@@ -320,7 +337,7 @@ export function useBookNarration({
             textSegmentId: seg.id,
             narratorId: targetNarrator.dbId,
             speed: playbackSpeed,
-            language: targetNarrator.languageCode,
+            language: bookLanguage || targetNarrator.languageCode,
           },
           effectiveSignal
         )
@@ -496,6 +513,12 @@ export function useBookNarration({
       const key = `${bookId}:${segment.id}:${targetNarrator.dbId}:${liveChattiness}`;
       if (prewarmedReactionsRef.current.has(key)) return;
 
+      const isDemoIntro =
+        isDemoUser &&
+        demoIntroSegmentIndex !== null &&
+        segIndex === demoIntroSegmentIndex &&
+        !demoIntroPlayedRef.current.has(bookId);
+
       const epochAtStart = reactionEpochRef.current;
       const promise = latestProgressSyncRef.current
         .then(() => {
@@ -511,6 +534,7 @@ export function useBookNarration({
             narratorId: targetNarrator.dbId,
             chattiness: useSettingsStore.getState().narratorChattiness,
             speed,
+            ...(isDemoIntro ? { isDemoIntro: true } : {}),
           });
         })
         .then((res) => {
@@ -524,7 +548,7 @@ export function useBookNarration({
 
       prewarmedReactionsRef.current.set(key, promise);
     },
-    [bookId, isReactionBlockedByClientCooldown]
+    [bookId, isReactionBlockedByClientCooldown, isDemoUser, demoIntroSegmentIndex]
   );
 
   // Immediately silence or cancel pending proactive reactions if user switches chattiness to NONE,
@@ -578,8 +602,24 @@ export function useBookNarration({
       autoPlay = true,
       explicitRestoreOffset?: number
     ) => {
-      const segment = segments[index];
-      if (!segment) return;
+      let resolvedIndex = index;
+      let segment = segments[resolvedIndex];
+      while (segment && !hasSpeakableNarrationText(segment.text)) {
+        resolvedIndex += 1;
+        while (
+          resolvedIndex < segments.length &&
+          skippedSegmentIndices?.has(resolvedIndex)
+        ) {
+          resolvedIndex += 1;
+        }
+        segment = segments[resolvedIndex];
+      }
+      if (!segment) {
+        setIsPlaying(false);
+        setIsGenerating(false);
+        return;
+      }
+      index = resolvedIndex;
 
       const requestId = ++requestIdRef.current;
       abortRef.current?.abort();
@@ -630,9 +670,9 @@ export function useBookNarration({
       }
 
       if (emotionCacheRef.current.has(cacheKey)) {
-        setActiveEmotion(emotionCacheRef.current.get(cacheKey) ?? null);
+        setActiveEmotion(emotionCacheRef.current.get(cacheKey) ?? { emotion: "neutral" });
       } else {
-        setActiveEmotion(null);
+        setActiveEmotion({ emotion: "neutral" });
       }
 
       if (!audioUrl) {
@@ -660,6 +700,20 @@ export function useBookNarration({
                 controller.signal
               );
               if (controller.signal.aborted || requestId !== requestIdRef.current) return;
+              if (generated.generationStatus === "SKIPPED") {
+                setIsGenerating(false);
+                for (let next = index + 1; next < segments.length; next += 1) {
+                  if (
+                    !skippedSegmentIndices?.has(next) &&
+                    hasSpeakableNarrationText(segments[next].text)
+                  ) {
+                    setCurrentSegmentIndex(next);
+                    return;
+                  }
+                }
+                setIsPlaying(false);
+                return;
+              }
               audioUrl = generated.audioUrl ?? undefined;
               const emotionMeta = generated.emotion?.emotion
                 ? {
@@ -973,6 +1027,8 @@ export function useBookNarration({
       if (isChapterChange || Math.abs(index - currentSegmentIndex) > 2) {
         cancelPredictiveWork("chapter_or_segment_jump", targetCacheKey);
       }
+      reactionEpochRef.current += 1;
+      pendingNextSegmentIndexRef.current = null;
       stopActiveReactionAudio(true);
       pendingRestoreOffsetRef.current = null;
 
@@ -1098,6 +1154,8 @@ export function useBookNarration({
         : undefined;
 
       cancelPredictiveWork("narrator_changed", nextCacheKey);
+      reactionEpochRef.current += 1;
+      pendingNextSegmentIndexRef.current = null;
       stopActiveReactionAudio(true);
 
       const audio = audioRef.current;
@@ -1341,6 +1399,11 @@ export function useBookNarration({
           evalRes = settledReactionsRef.current.get(reactionKey) ?? null;
         } else {
           const existingPromise = prewarmedReactionsRef.current.get(reactionKey);
+          const isDemoIntro =
+            isDemoUser &&
+            demoIntroSegmentIndex !== null &&
+            currentSegmentIndex === demoIntroSegmentIndex &&
+            !demoIntroPlayedRef.current.has(bookId);
           const evalPromise =
             existingPromise ??
             latestProgressSyncRef.current
@@ -1350,6 +1413,7 @@ export function useBookNarration({
                   narratorId: currentNarrator.dbId,
                   chattiness: liveChattiness,
                   speed: playbackSpeed,
+                  ...(isDemoIntro ? { isDemoIntro: true } : {}),
                 })
               )
               .catch(() => null);
@@ -1376,6 +1440,7 @@ export function useBookNarration({
             audioRef.current.pause();
           }
           reactedSegmentIdsRef.current.add(activeSegment.id);
+          demoIntroPlayedRef.current.add(bookId);
           lastReactionSegmentIndexRef.current = currentSegmentIndex;
           pendingNextSegmentIndexRef.current = nextIdx;
           setActiveReaction({

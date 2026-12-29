@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Inject, Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { isDemoAccountEmail } from '../auth/auth.service.js';
 import { buildReadableBookWhere } from '../books/book-access.util.js';
 import { CacheService } from '../cache/cache.module.js';
 import { CompanionService } from '../companion/companion.service.js';
@@ -33,8 +34,8 @@ export const CHATTINESS_POLICIES: Record<
   ChattinessPolicy
 > = {
   MEDIUM: {
-    minEmotionIntensity: 0.55,
-    minImportance: 0.68,
+    minEmotionIntensity: 0.45,
+    minImportance: 0.60,
     minSegmentGap: 5,
     eligibleEmotions: new Set<NarrationEmotion>([
       'surprise',
@@ -44,11 +45,12 @@ export const CHATTINESS_POLICIES: Record<
       'anger',
       'fear',
       'humour',
+      'romance',
     ]),
   },
   MORE: {
-    minEmotionIntensity: 0.4,
-    minImportance: 0.48,
+    minEmotionIntensity: 0.30,
+    minImportance: 0.45,
     minSegmentGap: 2,
     eligibleEmotions: new Set<NarrationEmotion>([
       'surprise',
@@ -101,7 +103,7 @@ export class LivingNarratorService {
       }),
       this.prisma.user.findUnique({
         where: { id: userId },
-        select: { displayName: true },
+        select: { displayName: true, email: true },
       }),
       this.prisma.userPreference.findUnique({
         where: { userId },
@@ -138,6 +140,22 @@ export class LivingNarratorService {
         metrics: { llmInvoked: false, ttsInvoked: false, latencyMs: Date.now() - startedAt, tokensUsed: 0 },
       };
     }
+
+    const existingBookReaction =
+      input.isDemoIntro && isDemoAccountEmail(userRow?.email) && typeof this.prisma.narratorReaction?.findFirst === 'function'
+        ? await this.prisma.narratorReaction.findFirst({
+            where: {
+              userId,
+              bookId: book.id,
+              generationStatus: 'COMPLETED',
+            },
+            select: { id: true },
+          })
+        : null;
+
+    const isDemoIntroActive = Boolean(
+      input.isDemoIntro && isDemoAccountEmail(userRow?.email) && !existingBookReaction,
+    );
 
     const policy = CHATTINESS_POLICIES[chattiness];
     const targetNarratorId = input.narratorId ?? userPrefs?.narratorId ?? DEFAULT_NARRATOR_ID;
@@ -240,7 +258,7 @@ export class LivingNarratorService {
       };
     }
 
-    const skipCacheKey = `living-narrator:skip:v1:${userId}:${targetSegment.id}:${chattiness}`;
+    const skipCacheKey = `living-narrator:skip:v2:${userId}:${targetSegment.id}:${chattiness}`;
     const cachedSkip = await this.cache?.getJson<{ reason: string }>(skipCacheKey);
     if (cachedSkip) {
       return {
@@ -289,10 +307,12 @@ export class LivingNarratorService {
     const analysis = emotionResult.analysis;
 
     // Pre-filter ordinary passages and mid-dialogue interruptions before invoking LLM
+    // (bypassed only for the demo account's one-time introductory reaction on the 2nd story page)
     const hasEligibleEmotion = policy.eligibleEmotions.has(analysis.emotion);
     if (
-      (!hasEligibleEmotion && analysis.intensity < policy.minEmotionIntensity + 0.1) ||
-      analysis.intensity < policy.minEmotionIntensity
+      !isDemoIntroActive &&
+      ((!hasEligibleEmotion && analysis.intensity < policy.minEmotionIntensity + 0.1) ||
+        analysis.intensity < policy.minEmotionIntensity)
     ) {
       await this.cache?.setJson(
         skipCacheKey,
@@ -309,7 +329,15 @@ export class LivingNarratorService {
       };
     }
 
-    if (analysis.is_dialogue && !analysis.pause_after && analysis.intensity < 0.85) {
+    const trimmedSegText = targetSegment.text.trim();
+    const endsWithClosedQuote = trimmedSegText.endsWith('"') || trimmedSegText.endsWith('”');
+    if (
+      !isDemoIntroActive &&
+      analysis.is_dialogue &&
+      !analysis.pause_after &&
+      !endsWithClosedQuote &&
+      analysis.intensity < 0.70
+    ) {
       await this.cache?.setJson(
         skipCacheKey,
         { reason: 'DIALOGUE_PROTECTION' },
@@ -387,9 +415,17 @@ export class LivingNarratorService {
               readerName ? `Reader first name: ${readerName} (use sparingly and naturally, never force it).` : 'Do not invent a name for the reader.',
               'Decide if the just-completed passage warrants a brief, natural spoken reaction (1-2 concise sentences).',
               'Rules:',
-              '- Only react to genuinely surprising twists, betrayals, emotional peaks, discoveries, or sharp character moments.',
-              '- Never invent events, never summarize what the reader just heard, never spoil anything beyond the provided passages.',
-              '- Avoid generic chatbot filler ("Wow, that was crazy!", "As an AI..."). Speak like a calm, perceptive reading partner.',
+              ...(isDemoIntroActive
+                ? [
+                    '- This is the listener’s introductory Living Narrator observation on the second story page. Share one warm, perceptive, spoiler-safe observation (1-2 short sentences) grounded in the passage—set reaction_worthy: true if the passage has any interesting character, mood, or situational detail.',
+                  ]
+                : [
+                    '- Only react to genuinely meaningful moments: unexpected revelations, major character decisions, emotional turning points, dramatic irony, suspenseful developments, sharp character behaviour, or humorous/memorable passages.',
+                    '- Sometimes silence is best: during deeply tragic/grief-heavy scenes or rapid mid-dialogue exchanges where interruption would break immersion, set reaction_worthy: false.',
+                  ]),
+              '- Keep reaction_text concise (1-2 short natural sentences), personal, and spoken only after the passage ends.',
+              '- Never invent events, never summarize what the listener just heard, never explain obvious plot developments, never repeat character names unnecessarily, and never spoil beyond the provided passages.',
+              '- Avoid generic filler ("Wow", "That was crazy!", "As an AI..."). Sound like a calm, thoughtful reading partner experiencing the story alongside the listener.',
               '- Output STRICT JSON matching: {"reaction_worthy": boolean, "reaction_type": "unexpected_betrayal"|"unexpected_revelation"|"emotional_moment"|"humorous_moment"|"character_decision"|"important_discovery"|"plot_twist"|"memorable_passage", "importance": 0..1, "reaction_text": string, "emotion": "neutral"|"happy"|"excitement"|"sadness"|"anger"|"fear"|"suspense"|"surprise"|"romance"|"humour"|"calmness", "safe_to_reveal": boolean, "recommended_timing": "after_segment"|"end_of_paragraph"|"chapter_break"|"dialogue_break"}.',
             ].join('\n'),
           },
@@ -410,11 +446,12 @@ export class LivingNarratorService {
       tokensUsed = completion.totalTokens ?? 0;
       const { decision, valid } = parseReactionDecisionResponse(completion.content);
 
+      const minRequiredImportance = isDemoIntroActive ? 0.35 : policy.minImportance;
       if (
         !valid ||
         !decision.reaction_worthy ||
         !decision.safe_to_reveal ||
-        decision.importance < policy.minImportance ||
+        decision.importance < minRequiredImportance ||
         !decision.reaction_text
       ) {
         await this.cache?.setJson(

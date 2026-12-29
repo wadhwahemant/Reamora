@@ -1,4 +1,4 @@
-import { BadGatewayException, BadRequestException, Injectable } from '@nestjs/common';
+import { BadGatewayException, BadRequestException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { SarvamHttpService } from '../sarvam-http.service.js';
 import {
@@ -12,15 +12,49 @@ interface SarvamTtsResponse {
   audios?: string[];
 }
 
+const GENERIC_PLACEHOLDER_DESC_RE =
+  /^(?:blank|empty|none|n\/a|na|untitled|placeholder|image|illustration|figure|diagram|photo|photograph|cover|frontispiece|decorative|ornament|missing|unavailable)(?:\s+\d+)?$/i;
+
+const BRACKETED_MEDIA_PLACEHOLDER_RE =
+  /\[\s*(?:illustration|image|figure|fig\.?|diagram|photograph|photo|plate|map|chart|blank\s+image|empty\s+image|no\s+image|cover|frontispiece|img|pic)(?:\s+\d+[a-z]?)?(?:\s*[:\-–—]\s*([^\]\n]*))?\s*\]/gi;
+
+function isMeaningfulMediaCaption(caption?: string): string | null {
+  if (!caption) return null;
+  const trimmed = caption.trim();
+  if (!trimmed || GENERIC_PLACEHOLDER_DESC_RE.test(trimmed)) return null;
+  const words = trimmed.split(/\s+/).filter(Boolean);
+  if (words.length >= 3 && trimmed.length >= 18) {
+    return trimmed;
+  }
+  return null;
+}
+
 /**
  * Prepares prose for natural spoken TTS synthesis by removing markdown syntax,
- * stray punctuation noise, bullet points, slashes, and non-spoken symbol clusters.
+ * HTML/EPUB markup, image/illustration placeholders, stray punctuation noise,
+ * bullet points, slashes, and non-spoken symbol clusters.
  */
 export function sanitizeTextForSpeech(raw: string): string {
-  const cleaned = raw
+  const withoutPlaceholders = raw
     .replace(/data:image\/[a-zA-Z0-9+.-]+;base64,[A-Za-z0-9+/=\s]+/gi, ' ')
     .replace(/!?\[[^\]]*\]\([^)]*\)/g, ' ')
     .replace(/https?:\/\/\S+/gi, ' ')
+    .replace(/<svg[\s\S]*?<\/svg>/gi, ' ')
+    .replace(/<img[^>]*>/gi, ' ')
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&(?:nbsp|amp|lt|gt|quot|apos);|&#\d+;/gi, ' ')
+    .replace(BRACKETED_MEDIA_PLACEHOLDER_RE, (_match, caption: string | undefined) => {
+      const meaningful = isMeaningfulMediaCaption(caption);
+      return meaningful ? ` ${meaningful} ` : ' ';
+    })
+    .replace(/<\s*(?:illustration|image|figure|diagram|photo|img)\s*>/gi, ' ')
+    .replace(/【\s*(?:illustration|image|figure|diagram|photo)\s*】/gi, ' ')
+    .replace(/\[\s*(?:p|pg|page)\.?\s*\d+\s*\]/gi, ' ')
+    .replace(/\[\s*\d{1,3}(?:\s*,\s*\d{1,3})*\s*\]/g, ' ');
+
+  const cleaned = withoutPlaceholders
+    .replace(/^\s*(?:page\s+\d+(?:\s+of\s+\d+)?|[-–—•·\s]*\d{1,4}[-–—•·\s]*)\s*$/gim, ' ')
     .replace(/^[#>*•●◦▪▫◆▸►~\-_=]+/gm, ' ')
     .replace(/[#*_`~|•●◦▪▫◆▸►]/g, ' ')
     // Replace numeric list markers like "1. Topic" -> "1, Topic" so TTS pauses naturally instead of reading "dot"
@@ -87,6 +121,8 @@ export function splitTextForBulbul(text: string, maxChars = BULBUL_MAX_CHARS): s
 
 @Injectable()
 export class BulbulService {
+  private readonly logger = new Logger(BulbulService.name);
+
   constructor(
     private readonly sarvamHttp: SarvamHttpService,
     private readonly configService: ConfigService,
@@ -111,7 +147,20 @@ export class BulbulService {
     const model =
       input.model ?? this.configService.get<string>('SARVAM_TTS_MODEL') ?? 'bulbul:v4-flash';
     const languageCode = input.targetLanguageCode ?? 'en-IN';
-    const pace = input.pace ?? 1.0;
+    const clampVal = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+    const pace = clampVal(Number.isFinite(input.pace) ? (input.pace as number) : 1.0, 0.5, 2.0);
+    const pitch =
+      input.pitch !== undefined && Number.isFinite(input.pitch)
+        ? clampVal(input.pitch, -1.0, 1.0)
+        : undefined;
+    const loudness =
+      input.loudness !== undefined && Number.isFinite(input.loudness)
+        ? clampVal(input.loudness, 0.5, 2.0)
+        : undefined;
+    const temperature =
+      input.temperature !== undefined && Number.isFinite(input.temperature)
+        ? clampVal(input.temperature, 0.01, 1.0)
+        : undefined;
     const startedAt = Date.now();
 
     try {
@@ -121,9 +170,9 @@ export class BulbulService {
         model,
         speaker: input.speaker,
         pace,
-        ...(input.pitch !== undefined ? { pitch: input.pitch } : {}),
-        ...(input.loudness !== undefined ? { loudness: input.loudness } : {}),
-        ...(input.temperature !== undefined ? { temperature: input.temperature } : {}),
+        ...(pitch !== undefined ? { pitch } : {}),
+        ...(loudness !== undefined ? { loudness } : {}),
+        ...(temperature !== undefined ? { temperature } : {}),
         ...(input.enablePreprocessing !== undefined
           ? { enable_preprocessing: input.enablePreprocessing }
           : {}),
@@ -174,6 +223,15 @@ export class BulbulService {
         latencyMs,
       };
     } catch (error) {
+      const safeErrorMessage = (error instanceof Error ? error.message : String(error))
+        .replace(/api[-_]?subscription[-_]?key[^\s]*/gi, '[redacted]')
+        .slice(0, 500);
+      this.logger.warn(
+        `Bulbul TTS failed (model=${model}, lang=${languageCode}, speaker=${input.speaker}, len=${text.length}, pace=${pace}, pitch=${pitch ?? 'unset'}, loudness=${loudness ?? 'unset'}, temp=${temperature ?? 'unset'}): ${safeErrorMessage}`,
+      );
+      const safeErrorMessage = (error instanceof Error ? error.message : String(error))
+        .replace(/api[-_]?subscription[-_]?key[^\s]*/gi, '[redacted]')
+        .slice(0, 500);
       await this.sarvamHttp.recordAiLog({
         userId: input.userId,
         bookId: input.bookId,
@@ -182,7 +240,7 @@ export class BulbulService {
         status: 'FAILED',
         inputUnits: text.length,
         latencyMs: Date.now() - startedAt,
-        errorMessage: error instanceof Error ? error.message : String(error),
+        errorMessage: safeErrorMessage,
       });
       throw error;
     }

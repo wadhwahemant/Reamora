@@ -6,7 +6,7 @@ import { cleanBlockText } from '../doc-ai/markdown-parser.util.js';
 import type { AudioSegment } from '../generated/prisma/client.js';
 import { DEFAULT_NARRATOR_ID } from '../narrators/narrators.seed.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { BulbulService } from '../sarvam/bulbul/bulbul.service.js';
+import { BulbulService, sanitizeTextForSpeech } from '../sarvam/bulbul/bulbul.service.js';
 import {
   SarvamEmbeddingsService,
   toPgVectorLiteral,
@@ -145,6 +145,26 @@ export class NarrationService {
     const model =
       input.model ?? this.configService.get<string>('SARVAM_TTS_MODEL') ?? 'bulbul:v4-flash';
     const effectiveText = translationText ?? textSegment.text;
+    const speakableText = sanitizeTextForSpeech(effectiveText);
+    if (!speakableText) {
+      return {
+        id: `skipped-${textSegment.id}`,
+        bookId: book.id,
+        chapterId: textSegment.chapterId ?? null,
+        textSegmentId: textSegment.id,
+        narratorId: narrator.id,
+        provider: SARVAM_PROVIDER,
+        model,
+        generationStatus: 'SKIPPED',
+        characterCount: 0,
+        storageKey: null,
+        audioUrl: null,
+        streamUrl: null,
+        expiresAt: null,
+        cached: false,
+        createdAt: new Date().toISOString(),
+      };
+    }
     const baseSpeed = input.speed ?? (userPrefs ? Number(userPrefs.narrationSpeed) : 1.0);
     const speedKey = baseSpeed.toFixed(2);
     const deliverySignature = `${targetLanguage}:${speedKey}:${EMOTION_ANALYSIS_VERSION}:expressive-v3`;
@@ -181,7 +201,10 @@ export class NarrationService {
       }),
     ]);
 
-    const isV3StorageKey = Boolean(cached?.audioStorageKey?.includes('-ev3.'));
+    const isFallbackStorageKey = Boolean(cached?.audioStorageKey?.includes('-fb.'));
+    const isV3StorageKey = Boolean(
+      cached?.audioStorageKey?.includes('-ev3.') && !isFallbackStorageKey,
+    );
     const hasMatchingCachedSig = Boolean(
       cachedSig &&
         cachedSig.signature === deliverySignature &&
@@ -208,18 +231,18 @@ export class NarrationService {
         cached: true,
         ...(cachedSig?.emotion ? { emotion: cachedSig.emotion } : {}),
       });
-      await Promise.all([
-        this.cache?.setJson(urlCacheKey, hitResult, 720),
-        this.cache?.setJson(
+      await this.cache?.setJson(urlCacheKey, hitResult, 720);
+      if (cachedSig?.deliveryParams) {
+        await this.cache?.setJson(
           sigKey,
           {
             signature: deliverySignature,
-            ...(cachedSig?.emotion ? { emotion: cachedSig.emotion } : {}),
-            ...(cachedSig?.deliveryParams ? { deliveryParams: cachedSig.deliveryParams } : {}),
+            ...(cachedSig.emotion ? { emotion: cachedSig.emotion } : {}),
+            deliveryParams: cachedSig.deliveryParams,
           },
           86_400,
-        ),
-      ]);
+        );
+      }
       return hitResult;
     }
 
@@ -280,10 +303,11 @@ export class NarrationService {
           bookId: book.id,
         });
 
+        const audioIdSuffix = emotionResult.source === 'fallback' ? 'fb' : 'ev3';
         const uploaded = await this.storage.uploadAudioFile({
           userId: book.userId,
           bookId: book.id,
-          audioId: `${activeRow.id}-ev3`,
+          audioId: `${activeRow.id}-${audioIdSuffix}`,
           body: tts.audioBuffer,
           contentType: tts.contentType,
           extension: 'mp3',

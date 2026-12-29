@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -119,6 +120,8 @@ export function BookPlayerBar({
   onToggleMute,
   onCollapse,
 }: BookPlayerBarProps) {
+  const [emotionTooltipOpen, setEmotionTooltipOpen] = useState(false);
+  const displayedEmotion = activeEmotion?.emotion?.trim() || "Neutral";
   const safeProgress = Number.isFinite(bookProgressPercentage)
     ? Math.min(100, Math.max(0, bookProgressPercentage))
     : 0;
@@ -366,18 +369,34 @@ export function BookPlayerBar({
 
           {/* RIGHT SECTION — Emotion Badge + Chattiness + Narrator */}
           <div className="order-3 flex items-center justify-center gap-2 sm:justify-end">
-            {activeEmotion?.emotion && (
-              <span
-                title={
-                  activeEmotion.delivery
-                    ? `Sarvam 105B delivery: ${activeEmotion.delivery}`
-                    : "Detected scene tone"
-                }
-                className="hidden rounded-full border border-[#d6c5ba] bg-[#f7efe8] px-2.5 py-1 text-[11px] font-medium capitalize text-[#5b3f63] sm:inline-flex dark:border-[#533e61] dark:bg-[#32223d] dark:text-[#e2cde8]"
+            <div
+              className="relative inline-flex"
+              onMouseEnter={() => setEmotionTooltipOpen(true)}
+              onMouseLeave={() => setEmotionTooltipOpen(false)}
+            >
+              <button
+                type="button"
+                aria-label={`Narration emotion: ${displayedEmotion}`}
+                aria-expanded={emotionTooltipOpen}
+                onClick={() => setEmotionTooltipOpen((open) => !open)}
+                onFocus={() => setEmotionTooltipOpen(true)}
+                onBlur={() => setEmotionTooltipOpen(false)}
+                className="inline-flex cursor-help items-center rounded-full border border-[#d6c5ba] bg-[#f7efe8] px-2.5 py-1 text-[11px] font-medium capitalize text-[#5b3f63] transition-colors hover:border-[#b795cc] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8d52ab] dark:border-[#533e61] dark:bg-[#32223d] dark:text-[#e2cde8]"
               >
-                {activeEmotion.emotion}
-              </span>
-            )}
+                {displayedEmotion}
+              </button>
+
+              {emotionTooltipOpen && (
+                <div
+                  role="tooltip"
+                  className="absolute bottom-full right-0 z-50 mb-2 w-64 rounded-xl border border-[#b795cc]/40 bg-[#1b1224]/95 px-3 py-2 text-[11px] leading-relaxed text-[#f5ebf7] shadow-[0_12px_32px_rgba(20,10,32,0.5)] backdrop-blur-md"
+                >
+                  Shows the emotion currently being conveyed through AI narration. Reamora analyses
+                  the story&apos;s context and adjusts the narrator&apos;s delivery to reflect its
+                  mood.
+                </div>
+              )}
+            </div>
             {onChattinessChange && (
               <DropdownMenu>
                 <DropdownMenuTrigger

@@ -13,10 +13,15 @@ import {
   buildSkippedSegmentSet,
   classifyBookSegments,
   DEFAULT_CONTENT_FILTER_PREFERENCES,
+  findSecondStoryPageSegmentIndex,
   findStoryStartIndex,
   getActiveSkippableSection,
 } from "../utils/content-filtering";
-import { prepareTextForNarration } from "../utils/narration-cleanup";
+import {
+  hasSpeakableNarrationText,
+  prepareTextForNarration,
+} from "../utils/narration-cleanup";
+import { BookPlayerBar } from "./BookPlayerBar";
 import { ContentPreferencesDialog } from "./ContentPreferencesDialog";
 
 describe("Intelligent Content Filtering & Section Skipping", () => {
@@ -339,5 +344,209 @@ describe("Intelligent Content Filtering & Section Skipping", () => {
 
     expect(findStoryStartIndex(noFrontMatterBook)).toBe(0);
     expect(getActiveSkippableSection(noFrontMatterBook, 0)).toBeNull();
+  });
+
+  it("locates the second actual-content page excluding front matter", () => {
+    const bookWithFrontMatter: BookNarrationSegment[] = [
+      {
+        id: "title",
+        index: 0,
+        sectionIndex: 1,
+        sectionTitle: "Title Page",
+        pageNumber: 1,
+        type: "paragraph",
+        text: "The Great Novel\nby Author Name",
+      },
+      {
+        id: "toc",
+        index: 1,
+        sectionIndex: 2,
+        sectionTitle: "Table of Contents",
+        pageNumber: 2,
+        type: "paragraph",
+        text: "Chapter 1\nChapter 2\nChapter 3",
+      },
+      {
+        id: "ch1-head",
+        index: 2,
+        sectionIndex: 3,
+        sectionTitle: "Chapter 1",
+        pageNumber: 5,
+        type: "heading",
+        text: "Chapter 1",
+      },
+      {
+        id: "ch1-p1",
+        index: 3,
+        sectionIndex: 3,
+        sectionTitle: "Chapter 1",
+        pageNumber: 5,
+        type: "paragraph",
+        text: "On the first story page, the traveller arrived before dusk.",
+      },
+      {
+        id: "ch1-p2",
+        index: 4,
+        sectionIndex: 3,
+        sectionTitle: "Chapter 1",
+        pageNumber: 6,
+        type: "paragraph",
+        text: "On the second story page, he noticed the lantern was already lit.",
+      },
+    ];
+
+    expect(findSecondStoryPageSegmentIndex(bookWithFrontMatter)).toBe(4);
+  });
+
+  it("shows Neutral emotion indicator immediately and reveals tooltip on hover, focus, and tap", () => {
+    render(
+      <BookPlayerBar
+        title="Test Book"
+        segmentIndex={0}
+        totalSegments={10}
+        bookProgressPercentage={0}
+        narratorId="narrator-1"
+        activeEmotion={null}
+        playbackSpeed={1}
+        volume={0.8}
+        isMuted={false}
+        isPlaying={false}
+        isGenerating={false}
+        currentTime={0}
+        duration={0}
+        onTogglePlay={vi.fn()}
+        onPreviousSegment={vi.fn()}
+        onNextSegment={vi.fn()}
+        onSeekAudio={vi.fn()}
+        onSeekBookProgress={vi.fn()}
+        onSpeedChange={vi.fn()}
+        onNarratorChange={vi.fn()}
+        onVolumeChange={vi.fn()}
+        onToggleMute={vi.fn()}
+        onCollapse={vi.fn()}
+      />
+    );
+
+    const emotionBtn = screen.getByRole("button", { name: /Narration emotion: Neutral/i });
+    expect(emotionBtn).toHaveTextContent(/Neutral/i);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    // Focus opens tooltip
+    fireEvent.focus(emotionBtn);
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      /Shows the emotion currently being conveyed through AI narration/i
+    );
+
+    // Blur closes tooltip
+    fireEvent.blur(emotionBtn);
+    expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
+
+    // Tap/click toggles tooltip for touch devices
+    fireEvent.click(emotionBtn);
+    expect(screen.getByRole("tooltip")).toBeInTheDocument();
+  });
+
+  it("filters image/illustration placeholders while preserving narrative brackets and meaningful captions", () => {
+    expect(prepareTextForNarration("[Illustration]")).toBe("");
+    expect(prepareTextForNarration("[Image]")).toBe("");
+    expect(prepareTextForNarration("[Figure 1]")).toBe("");
+    expect(prepareTextForNarration("[Diagram]")).toBe("");
+    expect(prepareTextForNarration("[Photograph]")).toBe("");
+    expect(prepareTextForNarration("[Blank image]")).toBe("");
+    expect(prepareTextForNarration("   \n\t  ")).toBe("");
+
+    // Generic short label stripped, meaningful literary caption preserved
+    expect(prepareTextForNarration("[Image: blank]")).toBe("");
+    expect(
+      prepareTextForNarration("[Image: Victor stands beside the laboratory table under a pale moon]")
+    ).toBe("Victor stands beside the laboratory table under a pale moon");
+
+    // Mixed narrative + placeholder preserves surrounding prose
+    expect(prepareTextForNarration("The door creaked open. [Illustration]")).toBe(
+      "The door creaked open."
+    );
+    expect(
+      prepareTextForNarration("Lightning flashed. [Figure 2] Thunder shook the shutters.")
+    ).toBe("Lightning flashed. Thunder shook the shutters.");
+
+    // Legitimate narrative brackets are preserved
+    expect(prepareTextForNarration("She leaned closer [she whispered] in the dark.")).toBe(
+      "She leaned closer [she whispered] in the dark."
+    );
+    expect(hasSpeakableNarrationText("[Illustration]")).toBe(false);
+    expect(hasSpeakableNarrationText("Normal prose [1818].")).toBe(true);
+  });
+
+  it("skips consecutive image-only segments during narration without calling TTS", async () => {
+    const segs: BookNarrationSegment[] = [
+      {
+        id: "11111111-1111-4111-8111-111111111111",
+        index: 0,
+        sectionIndex: 1,
+        sectionTitle: "Chapter 1",
+        pageNumber: 1,
+        type: "paragraph",
+        text: "[Illustration]",
+      },
+      {
+        id: "22222222-2222-4222-8222-222222222222",
+        index: 1,
+        sectionIndex: 1,
+        sectionTitle: "Chapter 1",
+        pageNumber: 1,
+        type: "paragraph",
+        text: "[Blank image]",
+      },
+      {
+        id: "33333333-3333-4333-8333-333333333333",
+        index: 2,
+        sectionIndex: 1,
+        sectionTitle: "Chapter 1",
+        pageNumber: 2,
+        type: "paragraph",
+        text: "At last the ship broke free of the ice.",
+      },
+    ];
+
+    const genSpy = vi
+      .spyOn(services.library, "generateSegmentNarration")
+      .mockResolvedValue({
+        audioUrl: "https://cdn.local/story.mp3",
+        emotion: null,
+      } as never);
+
+    const audioEl = {
+      src: "",
+      currentTime: 0,
+      duration: 0,
+      paused: true,
+      playbackRate: 1,
+      volume: 1,
+      play: vi.fn().mockResolvedValue(undefined),
+      pause: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as HTMLAudioElement;
+
+    const { result } = renderHook(() =>
+      useBookNarration({
+        bookId: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        segments: segs,
+        audioRef: { current: audioEl },
+      })
+    );
+
+    await act(async () => {
+      await result.current.togglePlay();
+    });
+
+    // Must skip index 0 and 1 and generate narration only for index 2
+    expect(genSpy).toHaveBeenCalledTimes(1);
+    expect(genSpy).toHaveBeenCalledWith(
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      expect.objectContaining({ textSegmentId: "33333333-3333-4333-8333-333333333333" }),
+      expect.any(Object)
+    );
+    expect(result.current.currentSegmentIndex).toBe(2);
   });
 });

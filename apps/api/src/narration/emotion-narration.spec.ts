@@ -834,4 +834,96 @@ describe('Emotion-Aware Narration Engine (14 scenarios)', () => {
     expect(third.cached).toBe(false);
     expect(synthesizeSpeech).toHaveBeenCalledTimes(2);
   });
+
+  it('produces meaningfully distinct Bulbul delivery parameters across all 6 representative emotional categories', () => {
+    const cases = [
+      {
+        label: 'neutral',
+        text: 'The train arrived at the platform at six.',
+        analysis: { ...DEFAULT_EMOTION_ANALYSIS, emotion: 'neutral' as const, intensity: 0.25 },
+      },
+      {
+        label: 'sadness',
+        text: 'She sat alone beside the empty chair and wept.',
+        analysis: {
+          ...DEFAULT_EMOTION_ANALYSIS,
+          emotion: 'sadness' as const,
+          intensity: 0.85,
+          delivery: 'somber' as const,
+          pace: 'slow' as const,
+        },
+      },
+      {
+        label: 'anger_dialogue',
+        text: '"Leave this house at once!" he shouted.',
+        analysis: {
+          ...DEFAULT_EMOTION_ANALYSIS,
+          emotion: 'anger' as const,
+          intensity: 0.9,
+          delivery: 'emphatic' as const,
+          pace: 'fast' as const,
+          is_dialogue: true,
+        },
+      },
+      {
+        label: 'excitement',
+        text: 'They cheered as the golden gates swung wide open!',
+        analysis: {
+          ...DEFAULT_EMOTION_ANALYSIS,
+          emotion: 'excitement' as const,
+          intensity: 0.9,
+          delivery: 'energetic' as const,
+          pace: 'fast' as const,
+        },
+      },
+      {
+        label: 'fear',
+        text: 'Footsteps crept closer in the pitch-black hallway.',
+        analysis: {
+          ...DEFAULT_EMOTION_ANALYSIS,
+          emotion: 'fear' as const,
+          intensity: 0.85,
+          delivery: 'tense' as const,
+          pace: 'slow' as const,
+        },
+      },
+      {
+        label: 'romance_dialogue',
+        text: '"I have waited every winter to hear your voice again," she whispered.',
+        analysis: {
+          ...DEFAULT_EMOTION_ANALYSIS,
+          emotion: 'romance' as const,
+          intensity: 0.8,
+          delivery: 'warm' as const,
+          pace: 'slow' as const,
+          is_dialogue: true,
+        },
+      },
+    ];
+
+    const mapped = cases.map((c) => ({
+      label: c.label,
+      delivery: mapEmotionToBulbulDelivery(c.text, c.analysis, 1.0),
+    }));
+
+    const byLabel = Object.fromEntries(mapped.map((m) => [m.label, m.delivery]));
+
+    // Sadness is slower, lower-pitched, and softer than neutral
+    expect(byLabel.sadness.pace).toBeLessThan(byLabel.neutral.pace);
+    expect(byLabel.sadness.pitch).toBeLessThan(byLabel.neutral.pitch);
+    expect(byLabel.sadness.loudness).toBeLessThan(byLabel.neutral.loudness);
+
+    // Angry dialogue is louder, higher-temperature, and faster than sadness
+    expect(byLabel.anger_dialogue.loudness).toBeGreaterThan(byLabel.neutral.loudness);
+    expect(byLabel.anger_dialogue.temperature).toBeGreaterThan(byLabel.neutral.temperature);
+
+    // Excitement is faster and brighter than romance
+    expect(byLabel.excitement.pace).toBeGreaterThan(byLabel.romance_dialogue.pace);
+    expect(byLabel.excitement.pitch).toBeGreaterThan(byLabel.romance_dialogue.pitch);
+    expect(byLabel.excitement.loudness).toBeGreaterThan(byLabel.romance_dialogue.loudness);
+
+    // Fear has tense, quieter delivery than excitement
+    expect(byLabel.fear.loudness).toBeLessThan(byLabel.excitement.loudness);
+    expect(byLabel.fear.pace).toBeLessThan(byLabel.excitement.pace);
+  });
 });

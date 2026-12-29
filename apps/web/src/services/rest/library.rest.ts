@@ -454,6 +454,7 @@ export class LibraryRestService implements ILibraryService {
       narratorId?: string;
       chattiness?: "NONE" | "MEDIUM" | "MORE";
       speed?: number;
+      isDemoIntro?: boolean;
     }
   ): Promise<{
     eligible: boolean;
