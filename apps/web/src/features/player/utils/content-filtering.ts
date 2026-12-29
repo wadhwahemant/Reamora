@@ -1,6 +1,7 @@
 import type { BookNarrationSegment } from "@/lib/book-parser";
 
 export type SkipSectionCategory =
+  | "title_page"
   | "author_bio"
   | "copyright_publisher"
   | "dedication"
@@ -14,15 +15,19 @@ export type SkipSectionCategory =
   | "main";
 
 export type ContentFilterBehavior = "skip_narration" | "hide_from_navigation";
+export type SkipFrontMatterMode = "manual" | "auto";
 
 export interface ContentFilterPreferences {
   behavior: ContentFilterBehavior;
+  skipFrontMatterMode?: SkipFrontMatterMode;
   categories: Record<Exclude<SkipSectionCategory, "main">, boolean>;
 }
 
 export const DEFAULT_CONTENT_FILTER_PREFERENCES: ContentFilterPreferences = {
   behavior: "skip_narration",
+  skipFrontMatterMode: "manual",
   categories: {
+    title_page: true,
     author_bio: true,
     copyright_publisher: true,
     dedication: true,
@@ -42,6 +47,12 @@ export const CONTENT_FILTER_CATEGORY_META: Array<{
   description: string;
   group: "front_matter" | "supplementary";
 }> = [
+  {
+    id: "title_page",
+    label: "Skip title page",
+    description: "Book title pages, cover metadata, and archive headers.",
+    group: "front_matter",
+  },
   {
     id: "author_bio",
     label: "Skip author biography",
@@ -105,6 +116,7 @@ export const CONTENT_FILTER_CATEGORY_META: Array<{
 ];
 
 export interface SectionClassification {
+  chapterId?: string;
   sectionIndex: number;
   sectionTitle: string;
   category: SkipSectionCategory;
@@ -117,6 +129,7 @@ const EDUCATIONAL_PROTECTION_RE =
   /\b(definition|theorem|proof|lemma|corollary|worked example|example\s+\d+|exercise|practice problem|case study|learning objective|key takeaway|chapter summary|chapter conclusion|formula|equation|figure\s+\d+|diagram)\b/i;
 
 const CHAPTER_HEADING_RE = /^(chapter|part|unit|module|lesson|section)\s+(\d+|[ivxlcdm]+)\b/i;
+const NARRATIVE_OPENING_RE = /^(letter|letters|prologue|epilogue|act|scene|book|canto)\s*(\d+|[ivxlcdm]+)?\b/i;
 
 function hasEducationalContent(title: string, bodyText: string): boolean {
   const combined = `${title}\n${bodyText}`;
@@ -129,22 +142,48 @@ function hasEducationalContent(title: string, bodyText: string): boolean {
 function classifySingleSection(
   title: string,
   bodyText: string,
-  positionRatio: number
+  positionRatio: number,
+  isFirstSection = false
 ): { category: SkipSectionCategory; confidence: "high" | "medium" } {
   const normalizedTitle = title.trim().toLowerCase();
   const combined = `${normalizedTitle}\n${bodyText.toLowerCase()}`;
 
-  // Never classify explicit chapters or educational sections as supplementary/skippable
-  if (CHAPTER_HEADING_RE.test(normalizedTitle) || hasEducationalContent(title, bodyText)) {
+  // Never classify explicit chapters, narrative letters/prologues, or educational sections as skippable
+  if (
+    CHAPTER_HEADING_RE.test(normalizedTitle) ||
+    NARRATIVE_OPENING_RE.test(normalizedTitle) ||
+    hasEducationalContent(title, bodyText)
+  ) {
     return { category: "main", confidence: "high" };
   }
 
   const isFront = positionRatio <= 0.3;
   const isBack = positionRatio >= 0.65;
 
+  // Title page / archive front header
+  const lines = bodyText
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (
+    /\b(title\s*page|cover\s*page|half\s*title|frontispiece)\b/i.test(normalizedTitle) ||
+    (isFront &&
+      /\b(project gutenberg ebook|produced by|updated editions will replace|release date:|most recently updated:)\b/i.test(
+        bodyText
+      ) &&
+      bodyText.length < 2400) ||
+    (isFirstSection &&
+      bodyText.length < 360 &&
+      lines.length <= 6 &&
+      lines.every((l) => l.length < 140) &&
+      /\b(by\s+[a-z]|edition|published|illustrations?|translated)\b/i.test(bodyText))
+  ) {
+    return { category: "title_page", confidence: "high" };
+  }
+
   // Copyright & publisher details (semantic + structural ISBN/© cues)
   if (
-    /\b(copyright|publisher|imprint|all rights reserved|isbn|library of congress|printed in)\b/i.test(
+    /\b(copyright|publisher|imprint|all rights reserved|isbn|library of congress|printed in|transcriber'?s note)\b/i.test(
       normalizedTitle
     ) ||
     (isFront &&
@@ -154,11 +193,17 @@ function classifySingleSection(
     return { category: "copyright_publisher", confidence: "high" };
   }
 
-  // Table of Contents (heading or dot-leader/page-number list structure in front matter)
+  // Table of Contents (heading, dot-leader, or front-matter chapter/letter index list)
+  const tocLikeLineCount = lines.filter((l) =>
+    /^(chapter|letter|part|book|preface|introduction|prologue|epilogue|section)\b/i.test(l)
+  ).length;
+  const avgLineLen =
+    lines.length > 0 ? lines.reduce((sum, l) => sum + l.length, 0) / lines.length : 0;
+
   if (
     /\b(table of contents|contents)\b/i.test(normalizedTitle) ||
-    (isFront &&
-      (bodyText.match(/\.{3,}\s*\d+/g)?.length ?? 0) >= 2)
+    (isFront && (bodyText.match(/\.{3,}\s*\d+/g)?.length ?? 0) >= 2) ||
+    (isFront && tocLikeLineCount >= 3 && avgLineLen <= 55)
   ) {
     return { category: "table_of_contents", confidence: "high" };
   }
@@ -188,8 +233,11 @@ function classifySingleSection(
     return { category: "acknowledgements", confidence: "high" };
   }
 
-  // Preface & Foreword
-  if (/\b(preface|foreword|author'?s note)\b/i.test(normalizedTitle)) {
+  // Preface, Foreword & Front-Matter Introduction
+  if (
+    /\b(preface|foreword|author'?s note|editor'?s note)\b/i.test(normalizedTitle) ||
+    (isFront && /\bintroduction\b/i.test(normalizedTitle))
+  ) {
     return { category: "preface_foreword", confidence: "high" };
   }
 
@@ -229,16 +277,17 @@ function classifySingleSection(
 }
 
 const SKIP_BUTTON_LABELS: Record<Exclude<SkipSectionCategory, "main">, string> = {
-  table_of_contents: "Skip Table of Contents",
-  preface_foreword: "Skip Preface",
-  copyright_publisher: "Skip Copyright Info",
-  dedication: "Skip Dedication",
-  acknowledgements: "Skip Acknowledgements",
-  author_bio: "Skip Author Biography",
-  index_bibliography: "Skip Index",
-  references: "Skip References",
-  appendices: "Skip Appendix",
-  intro_summary: "Skip Intro",
+  title_page: "Skip to story",
+  table_of_contents: "Skip to story",
+  preface_foreword: "Skip to story",
+  copyright_publisher: "Skip to story",
+  dedication: "Skip to story",
+  acknowledgements: "Skip to story",
+  author_bio: "Skip to story",
+  index_bibliography: "Skip to story",
+  references: "Skip to story",
+  appendices: "Skip to story",
+  intro_summary: "Skip to story",
 };
 
 export interface ActiveSkippableSection {
@@ -248,8 +297,9 @@ export interface ActiveSkippableSection {
 }
 
 /**
- * Returns a contextual Netflix-style skip target when `currentIndex` is inside a
- * recognized non-story section and a subsequent `"main"` story segment exists.
+ * Returns a contextual "Skip to story" target when `currentIndex` is inside a
+ * confidently recognized front-matter / non-story section and a subsequent `"main"`
+ * narrative segment exists.
  */
 export function getActiveSkippableSection(
   segments: BookNarrationSegment[],
@@ -258,9 +308,17 @@ export function getActiveSkippableSection(
   const current = segments[currentIndex];
   if (!current) return null;
 
-  const { categoryBySegmentIndex } = classifyBookSegments(segments);
+  const { sections, categoryBySegmentIndex } = classifyBookSegments(segments);
   const currentCategory = categoryBySegmentIndex[currentIndex];
   if (!currentCategory || currentCategory === "main") {
+    return null;
+  }
+
+  const currentKey = current.chapterId ? `id:${current.chapterId}` : `sec:${current.sectionIndex}`;
+  const currentSection = sections.find(
+    (s) => (s.chapterId ? `id:${s.chapterId}` : `sec:${s.sectionIndex}`) === currentKey
+  );
+  if (currentSection && currentSection.confidence !== "high") {
     return null;
   }
 
@@ -277,6 +335,16 @@ export function getActiveSkippableSection(
   return null;
 }
 
+export function findStoryStartIndex(segments: BookNarrationSegment[]): number {
+  if (segments.length === 0) return 0;
+  const { sections, categoryBySegmentIndex } = classifyBookSegments(segments);
+  if (categoryBySegmentIndex[0] === "main") return 0;
+  const firstSection = sections[0];
+  if (firstSection && firstSection.confidence !== "high") return 0;
+  const idx = categoryBySegmentIndex.findIndex((cat) => cat === "main");
+  return idx >= 0 ? idx : 0;
+}
+
 export function classifyBookSegments(segments: BookNarrationSegment[]): {
   sections: SectionClassification[];
   categoryBySegmentIndex: SkipSectionCategory[];
@@ -286,8 +354,9 @@ export function classifyBookSegments(segments: BookNarrationSegment[]): {
   }
 
   const grouped = new Map<
-    number,
+    string,
     {
+      chapterId?: string;
       sectionIndex: number;
       sectionTitle: string;
       firstSegmentIndex: number;
@@ -298,9 +367,11 @@ export function classifyBookSegments(segments: BookNarrationSegment[]): {
 
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i];
-    const existing = grouped.get(seg.sectionIndex);
+    const key = seg.chapterId ? `id:${seg.chapterId}` : `sec:${seg.sectionIndex}`;
+    const existing = grouped.get(key);
     if (!existing) {
-      grouped.set(seg.sectionIndex, {
+      grouped.set(key, {
+        chapterId: seg.chapterId,
         sectionIndex: seg.sectionIndex,
         sectionTitle: seg.sectionTitle || `Section ${seg.sectionIndex}`,
         firstSegmentIndex: i,
@@ -316,16 +387,20 @@ export function classifyBookSegments(segments: BookNarrationSegment[]): {
   const sections: SectionClassification[] = [];
   const categoryBySegmentIndex: SkipSectionCategory[] = new Array(segments.length).fill("main");
 
+  let sectionOrder = 0;
   for (const group of grouped.values()) {
     const positionRatio = group.firstSegmentIndex / Math.max(1, segments.length - 1);
     const bodyText = group.texts.join("\n");
     const { category, confidence } = classifySingleSection(
       group.sectionTitle,
       bodyText,
-      positionRatio
+      positionRatio,
+      sectionOrder === 0
     );
+    sectionOrder += 1;
 
     sections.push({
+      chapterId: group.chapterId,
       sectionIndex: group.sectionIndex,
       sectionTitle: group.sectionTitle,
       category,

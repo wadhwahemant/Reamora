@@ -24,6 +24,7 @@ export interface BookPageItem {
   segment: BookNarrationSegment;
   globalIndex: number;
   sliceText: string;
+  sliceStartOffset: number;
   isContinuation: boolean;
   continuesToNextPage: boolean;
 }
@@ -144,12 +145,18 @@ export function paginateBookSegments(
     currentLines = 0;
   };
 
+  let lastVisibleSeg: BookNarrationSegment | null = null;
   for (let i = 0; i < segments.length; i++) {
     if (hiddenSegmentIndices?.has(i)) continue;
     const seg = segments[i];
-    const prevSeg = i > 0 ? segments[i - 1] : null;
     const isHeading = seg.type === "heading";
-    const startsNewSection = Boolean(prevSeg && seg.sectionIndex !== prevSeg.sectionIndex);
+    const startsNewSection = Boolean(
+      lastVisibleSeg &&
+        (seg.chapterId && lastVisibleSeg.chapterId
+          ? seg.chapterId !== lastVisibleSeg.chapterId
+          : seg.sectionIndex !== lastVisibleSeg.sectionIndex)
+    );
+    lastVisibleSeg = seg;
 
     if (currentItems.length > 0 && startsNewSection) {
       flushPage();
@@ -197,6 +204,7 @@ export function paginateBookSegments(
           segment: seg,
           globalIndex: i,
           sliceText,
+          sliceStartOffset: 0,
           isContinuation,
           continuesToNextPage: remainingRows.length > 0,
         });
@@ -211,6 +219,7 @@ export function paginateBookSegments(
     }
 
     let remainingText = seg.text;
+    let sliceStartOffset = 0;
     let isContinuation = false;
 
     while (remainingText.length > 0) {
@@ -229,6 +238,7 @@ export function paginateBookSegments(
           segment: seg,
           globalIndex: i,
           sliceText: remainingText,
+          sliceStartOffset,
           isContinuation,
           continuesToNextPage: false,
         });
@@ -244,10 +254,13 @@ export function paginateBookSegments(
             segment: seg,
             globalIndex: i,
             sliceText: split.head,
+            sliceStartOffset,
             isContinuation,
             continuesToNextPage: true,
           });
           flushPage();
+          const consumed = remainingText.length - split.tail.length;
+          sliceStartOffset += Math.max(0, consumed);
           remainingText = split.tail;
           isContinuation = true;
         } else if (currentItems.length > 0) {
@@ -257,6 +270,7 @@ export function paginateBookSegments(
             segment: seg,
             globalIndex: i,
             sliceText: remainingText,
+            sliceStartOffset,
             isContinuation,
             continuesToNextPage: false,
           });
@@ -340,6 +354,7 @@ export function computeSentenceStartRatio(
 export function HighlightedSegmentText({
   text,
   fullText,
+  sliceStartOffset,
   isContinuation = false,
   isActive,
   currentTime,
@@ -348,6 +363,7 @@ export function HighlightedSegmentText({
 }: {
   text: string;
   fullText?: string;
+  sliceStartOffset?: number;
   isContinuation?: boolean;
   isActive: boolean;
   currentTime: number;
@@ -372,7 +388,11 @@ export function HighlightedSegmentText({
   }, []);
 
   const sliceStart =
-    fullText && isContinuation ? Math.max(0, sourceText.lastIndexOf(text)) : 0;
+    typeof sliceStartOffset === "number"
+      ? sliceStartOffset
+      : fullText && isContinuation
+        ? Math.max(0, sourceText.lastIndexOf(text))
+        : 0;
   const sliceSentences = splitIntoSentences(text);
 
   const sentenceEntries = sliceSentences.reduce<
@@ -453,6 +473,7 @@ interface BookReaderPageProps {
   fullScreen?: boolean;
   typography?: ResolvedReaderTypography;
   hiddenSegmentIndices?: Set<number>;
+  navigationRevision?: number;
   onPageInfoChange?: (info: { currentPage: number; totalPages: number }) => void;
   requestedPage?: {
     pageNumber: number;
@@ -483,6 +504,7 @@ export function BookReaderPage({
   fullScreen = false,
   typography,
   hiddenSegmentIndices,
+  navigationRevision = 0,
   onPageInfoChange,
   requestedPage,
   onNavigateToPageTarget,
@@ -606,18 +628,46 @@ export function BookReaderPage({
   );
 
   const activePageIndexFromSegment = useMemo(() => {
-    const found = pages.findIndex((p) =>
+    const matchingPages = pages.filter((p) =>
       p.items.some((item) => item.globalIndex === currentSegmentIndex)
     );
-    return found >= 0 ? found : 0;
-  }, [pages, currentSegmentIndex]);
+    if (matchingPages.length === 0) return 0;
+    if (matchingPages.length === 1) return matchingPages[0].pageIndex;
+
+    const activeSeg = segments[currentSegmentIndex];
+    if (!activeSeg) return matchingPages[0].pageIndex;
+
+    const fullSentences = splitIntoSentences(activeSeg.text);
+    const activeSentenceIdx =
+      selectedSentenceIndex !== null && selectedSentenceIndex >= 0
+        ? Math.min(selectedSentenceIndex, Math.max(0, fullSentences.length - 1))
+        : computeActiveSentenceIndex(fullSentences, currentTime, duration);
+
+    let charOffset = 0;
+    for (let i = 0; i < activeSentenceIdx; i += 1) {
+      charOffset += fullSentences[i].length;
+    }
+
+    const exactPage = matchingPages.find((p) =>
+      p.items.some((item) => {
+        if (item.globalIndex !== currentSegmentIndex) return false;
+        const start = item.sliceStartOffset;
+        const end = start + item.sliceText.length;
+        return charOffset >= start && charOffset < end;
+      })
+    );
+
+    return exactPage ? exactPage.pageIndex : matchingPages[0].pageIndex;
+  }, [pages, segments, currentSegmentIndex, selectedSentenceIndex, currentTime, duration]);
 
   const [manualPageIndex, setManualPageIndex] = useState<number | null>(null);
   const [lastSyncedSegment, setLastSyncedSegment] = useState(currentSegmentIndex);
+  const [lastNavRevision, setLastNavRevision] = useState(navigationRevision);
   const [lastRequestedSeq, setLastRequestedSeq] = useState<number | null>(null);
 
-  if (lastSyncedSegment !== currentSegmentIndex) {
+  if (lastSyncedSegment !== currentSegmentIndex || lastNavRevision !== navigationRevision) {
     setLastSyncedSegment(currentSegmentIndex);
+    setLastNavRevision(navigationRevision);
     if (manualPageIndex !== null) {
       setManualPageIndex(null);
     }
@@ -867,6 +917,7 @@ export function BookReaderPage({
         <HighlightedSegmentText
           text={sliceText}
           fullText={segment.text}
+          sliceStartOffset={item.sliceStartOffset}
           isContinuation={item.isContinuation}
           isActive={isActive}
           currentTime={currentTime}
@@ -948,7 +999,7 @@ export function BookReaderPage({
                 )}
 
                 <button
-                  ref={isActive && !isContinuation ? activeRef : undefined}
+                  ref={isActive && page.pageIndex === effectivePageIndex ? activeRef : undefined}
                   type="button"
                   onClick={(e) => {
                     if (manualPageIndex !== null) {

@@ -6,6 +6,8 @@ import type { BookNarrationSegment } from "@/lib/book-parser";
 import { cn } from "@/lib/utils";
 
 export interface TocChapterItem {
+  key: string;
+  chapterId?: string;
   sectionIndex: number;
   title: string;
   firstSegmentIndex: number;
@@ -17,20 +19,23 @@ export function extractChaptersFromSegments(
   segments: BookNarrationSegment[]
 ): TocChapterItem[] {
   const chapters: TocChapterItem[] = [];
-  const bySection = new Map<number, TocChapterItem>();
+  const byKey = new Map<string, TocChapterItem>();
 
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i];
-    const existing = bySection.get(seg.sectionIndex);
+    const key = seg.chapterId ? `id:${seg.chapterId}` : `sec:${seg.sectionIndex}`;
+    const existing = byKey.get(key);
     if (!existing) {
       const item: TocChapterItem = {
+        key,
+        chapterId: seg.chapterId,
         sectionIndex: seg.sectionIndex,
         title: seg.sectionTitle || `Section ${seg.sectionIndex}`,
         firstSegmentIndex: i,
         pageNumber: seg.pageNumber ?? null,
         segmentCount: 1,
       };
-      bySection.set(seg.sectionIndex, item);
+      byKey.set(key, item);
       chapters.push(item);
     } else {
       existing.segmentCount += 1;
@@ -75,10 +80,15 @@ export function ChapterTocSidebar({
     hideSkipped && !showSkippedSections
       ? chapters.filter((ch) => !skippedSectionIndices?.has(ch.sectionIndex))
       : chapters;
-  const activeSection = segments[currentSegmentIndex]?.sectionIndex;
+  const activeSegment = segments[currentSegmentIndex];
+  const activeChapterKey = activeSegment
+    ? activeSegment.chapterId
+      ? `id:${activeSegment.chapterId}`
+      : `sec:${activeSegment.sectionIndex}`
+    : null;
   const activeChapterPos = Math.max(
     0,
-    chapters.findIndex((ch) => ch.sectionIndex === activeSection)
+    chapters.findIndex((ch) => ch.key === activeChapterKey)
   );
   const progressPct =
     segments.length > 0
@@ -92,7 +102,7 @@ export function ChapterTocSidebar({
     if (el && typeof el.scrollIntoView === "function") {
       el.scrollIntoView({ block: "nearest" });
     }
-  }, [activeSection]);
+  }, [activeChapterKey]);
 
   return (
     <aside
@@ -176,13 +186,13 @@ export function ChapterTocSidebar({
         ) : (
           <nav aria-label="Chapters" className="space-y-1">
             {visibleChapters.map((ch, idx) => {
-              const isActive = ch.sectionIndex === activeSection;
+              const isActive = ch.key === activeChapterKey;
               const isSkipped = skippedSectionIndices?.has(ch.sectionIndex) ?? false;
               const chapterNum = String(idx + 1).padStart(2, "0");
 
               return (
                 <button
-                  key={`${ch.sectionIndex}-${ch.firstSegmentIndex}`}
+                  key={`${ch.key}-${ch.firstSegmentIndex}`}
                   ref={isActive ? activeItemRef : undefined}
                   type="button"
                   onClick={() => onSelectChapter(ch.firstSegmentIndex)}

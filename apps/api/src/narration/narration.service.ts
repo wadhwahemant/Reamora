@@ -35,6 +35,10 @@ import type {
 @Injectable()
 export class NarrationService {
   private readonly logger = new Logger(NarrationService.name);
+  private readonly inFlightSegmentGenerations = new Map<
+    string,
+    Promise<NarrationSegmentResult>
+  >();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -54,10 +58,24 @@ export class NarrationService {
   ): Promise<NarrationSegmentResult> {
     this.prisma.ensureConfigured();
 
-    const book = await this.prisma.book.findFirst({
-      where: buildReadableBookWhere(userId, bookId),
-      select: { id: true, title: true, userId: true, language: true },
-    });
+    const [book, textSegment, userPrefs, explicitNarrator] = await Promise.all([
+      this.prisma.book.findFirst({
+        where: buildReadableBookWhere(userId, bookId),
+        select: { id: true, title: true, userId: true, language: true },
+      }),
+      this.prisma.textSegment.findFirst({
+        where: { id: input.textSegmentId, bookId },
+      }),
+      this.prisma.userPreference.findUnique({
+        where: { userId },
+        select: { narratorId: true, narrationSpeed: true },
+      }),
+      input.narratorId
+        ? this.prisma.narrator.findUnique({
+            where: { id: input.narratorId },
+          })
+        : Promise.resolve(null),
+    ]);
 
     if (!book) {
       throw new NotFoundException({
@@ -66,10 +84,6 @@ export class NarrationService {
       });
     }
 
-    const textSegment = await this.prisma.textSegment.findFirst({
-      where: { id: input.textSegmentId, bookId },
-    });
-
     if (!textSegment) {
       throw new NotFoundException({
         code: 'TEXT_SEGMENT_NOT_FOUND',
@@ -77,15 +91,12 @@ export class NarrationService {
       });
     }
 
-    const userPrefs = await this.prisma.userPreference.findUnique({
-      where: { userId },
-      select: { narratorId: true, narrationSpeed: true },
-    });
-
     const targetNarratorId = input.narratorId ?? userPrefs?.narratorId ?? DEFAULT_NARRATOR_ID;
-    let narrator = await this.prisma.narrator.findUnique({
-      where: { id: targetNarratorId },
-    });
+    let narrator =
+      explicitNarrator ??
+      (await this.prisma.narrator.findUnique({
+        where: { id: targetNarratorId },
+      }));
 
     if (!narrator || !narrator.isActive) {
       throw new NotFoundException({
@@ -148,26 +159,27 @@ export class NarrationService {
     }
 
     const sigKey = `narration:sig:v3:${textSegment.id}:${narrator.id}:${model}`;
-    const cachedSig = await this.cache?.getJson<{
-      signature: string;
-      emotion?: NarrationSegmentResult['emotion'];
-      deliveryParams?: {
-        pace: number;
-        pitch: number;
-        loudness: number;
-        temperature: number;
-      };
-    }>(sigKey);
-
-    const cached = await this.prisma.audioSegment.findUnique({
-      where: {
-        textSegmentId_narratorId_model: {
-          textSegmentId: textSegment.id,
-          narratorId: narrator.id,
-          model,
+    const [cachedSig, cached] = await Promise.all([
+      this.cache?.getJson<{
+        signature: string;
+        emotion?: NarrationSegmentResult['emotion'];
+        deliveryParams?: {
+          pace: number;
+          pitch: number;
+          loudness: number;
+          temperature: number;
+        };
+      }>(sigKey) ?? Promise.resolve(null),
+      this.prisma.audioSegment.findUnique({
+        where: {
+          textSegmentId_narratorId_model: {
+            textSegmentId: textSegment.id,
+            narratorId: narrator.id,
+            model,
+          },
         },
-      },
-    });
+      }),
+    ]);
 
     const isV3StorageKey = Boolean(cached?.audioStorageKey?.includes('-ev3.'));
     const hasMatchingCachedSig = Boolean(
@@ -211,128 +223,142 @@ export class NarrationService {
       return hitResult;
     }
 
-    const activeRow = await this.prisma.audioSegment.upsert({
-      where: {
-        textSegmentId_narratorId_model: {
+    const existingInFlight = this.inFlightSegmentGenerations.get(urlCacheKey);
+    if (existingInFlight) {
+      return existingInFlight;
+    }
+
+    const generationPromise = (async (): Promise<NarrationSegmentResult> => {
+      const activeRow = await this.prisma.audioSegment.upsert({
+        where: {
+          textSegmentId_narratorId_model: {
+            textSegmentId: textSegment.id,
+            narratorId: narrator.id,
+            model,
+          },
+        },
+        create: {
+          bookId: book.id,
+          chapterId: textSegment.chapterId,
           textSegmentId: textSegment.id,
           narratorId: narrator.id,
+          provider: SARVAM_PROVIDER,
           model,
+          characterCount: textSegment.characterCount,
+          generationStatus: 'GENERATING',
         },
-      },
-      create: {
-        bookId: book.id,
-        chapterId: textSegment.chapterId,
-        textSegmentId: textSegment.id,
-        narratorId: narrator.id,
-        provider: SARVAM_PROVIDER,
-        model,
-        characterCount: textSegment.characterCount,
-        generationStatus: 'GENERATING',
-      },
-      update: {
-        generationStatus: 'GENERATING',
-        errorMessage: null,
-      },
-    });
-
-    try {
-      const emotionResult = await this.resolveSegmentEmotion(
-        userId,
-        book.id,
-        book.title,
-        { ...textSegment, text: effectiveText },
-      );
-      const delivery = mapEmotionToBulbulDelivery(
-        effectiveText,
-        emotionResult.analysis,
-        baseSpeed,
-      );
-
-      const tts = await this.bulbul.synthesizeSpeech({
-        text: delivery.preparedText,
-        speaker: narrator.providerVoiceId,
-        targetLanguageCode: targetLanguage,
-        pace: delivery.pace,
-        pitch: delivery.pitch,
-        loudness: delivery.loudness,
-        temperature: delivery.temperature,
-        enablePreprocessing: delivery.enablePreprocessing,
-        model,
-        userId,
-        bookId: book.id,
-      });
-
-      const uploaded = await this.storage.uploadAudioFile({
-        userId: book.userId,
-        bookId: book.id,
-        audioId: `${activeRow.id}-ev3`,
-        body: tts.audioBuffer,
-        contentType: tts.contentType,
-        extension: 'mp3',
-        upsert: true,
-      });
-
-      const completed = await this.prisma.audioSegment.update({
-        where: { id: activeRow.id },
-        data: {
-          audioStorageKey: uploaded.storageKey,
-          characterCount: tts.characterCount,
-          generationStatus: 'COMPLETED',
+        update: {
+          generationStatus: 'GENERATING',
           errorMessage: null,
         },
       });
 
-      const signed = await this.storage.createSignedDownloadUrl({
-        key: uploaded.storageKey,
-      });
+      try {
+        const emotionResult = await this.resolveSegmentEmotion(
+          userId,
+          book.id,
+          book.title,
+          { ...textSegment, text: effectiveText },
+        );
+        const delivery = mapEmotionToBulbulDelivery(
+          effectiveText,
+          emotionResult.analysis,
+          baseSpeed,
+        );
 
-      const emotionMeta = {
-        emotion: emotionResult.analysis.emotion,
-        intensity: emotionResult.analysis.intensity,
-        delivery: emotionResult.analysis.delivery,
-        isDialogue: emotionResult.analysis.is_dialogue,
-        speaker: emotionResult.analysis.speaker,
-        source: emotionResult.source,
-      };
-      const createdResult = this.toResponse(completed, {
-        audioUrl: signed.downloadUrl,
-        expiresAt: signed.expiresAt,
-        cached: false,
-        emotion: emotionMeta,
-      });
-      const deliveryParams = {
-        pace: delivery.pace,
-        pitch: delivery.pitch,
-        loudness: delivery.loudness,
-        temperature: delivery.temperature,
-      };
-      await Promise.all([
-        this.cache?.setJson(urlCacheKey, createdResult, 720),
-        this.cache?.setJson(
-          sigKey,
-          { signature: deliverySignature, emotion: emotionMeta, deliveryParams },
-          86_400,
-        ),
-      ]);
-      return createdResult;
-    } catch (error) {
-      const errMessage = error instanceof Error ? error.message : 'TTS generation failed';
-      await this.prisma.audioSegment
-        .update({
+        const tts = await this.bulbul.synthesizeSpeech({
+          text: delivery.preparedText,
+          speaker: narrator.providerVoiceId,
+          targetLanguageCode: targetLanguage,
+          pace: delivery.pace,
+          pitch: delivery.pitch,
+          loudness: delivery.loudness,
+          temperature: delivery.temperature,
+          enablePreprocessing: delivery.enablePreprocessing,
+          model,
+          userId,
+          bookId: book.id,
+        });
+
+        const uploaded = await this.storage.uploadAudioFile({
+          userId: book.userId,
+          bookId: book.id,
+          audioId: `${activeRow.id}-ev3`,
+          body: tts.audioBuffer,
+          contentType: tts.contentType,
+          extension: 'mp3',
+          upsert: true,
+        });
+
+        const completed = await this.prisma.audioSegment.update({
           where: { id: activeRow.id },
           data: {
-            generationStatus: 'FAILED',
-            errorMessage: errMessage.slice(0, 1000),
+            audioStorageKey: uploaded.storageKey,
+            characterCount: tts.characterCount,
+            generationStatus: 'COMPLETED',
+            errorMessage: null,
           },
-        })
-        .catch((updateErr) => {
-          this.logger.warn(
-            `Failed updating audio segment status to FAILED: ${
-              updateErr instanceof Error ? updateErr.message : String(updateErr)
-            }`,
-          );
         });
-      throw error;
+
+        const signed = await this.storage.createSignedDownloadUrl({
+          key: uploaded.storageKey,
+        });
+
+        const emotionMeta = {
+          emotion: emotionResult.analysis.emotion,
+          intensity: emotionResult.analysis.intensity,
+          delivery: emotionResult.analysis.delivery,
+          isDialogue: emotionResult.analysis.is_dialogue,
+          speaker: emotionResult.analysis.speaker,
+          source: emotionResult.source,
+        };
+        const createdResult = this.toResponse(completed, {
+          audioUrl: signed.downloadUrl,
+          expiresAt: signed.expiresAt,
+          cached: false,
+          emotion: emotionMeta,
+        });
+        const deliveryParams = {
+          pace: delivery.pace,
+          pitch: delivery.pitch,
+          loudness: delivery.loudness,
+          temperature: delivery.temperature,
+        };
+        await Promise.all([
+          this.cache?.setJson(urlCacheKey, createdResult, 720),
+          this.cache?.setJson(
+            sigKey,
+            { signature: deliverySignature, emotion: emotionMeta, deliveryParams },
+            86_400,
+          ),
+        ]);
+        return createdResult;
+      } catch (error) {
+        const errMessage = error instanceof Error ? error.message : 'TTS generation failed';
+        await this.prisma.audioSegment
+          .update({
+            where: { id: activeRow.id },
+            data: {
+              generationStatus: 'FAILED',
+              errorMessage: errMessage.slice(0, 1000),
+            },
+          })
+          .catch((updateErr) => {
+            this.logger.warn(
+              `Failed updating audio segment status to FAILED: ${
+                updateErr instanceof Error ? updateErr.message : String(updateErr)
+              }`,
+            );
+          });
+        throw error;
+      }
+    })();
+
+    this.inFlightSegmentGenerations.set(urlCacheKey, generationPromise);
+    try {
+      return await generationPromise;
+    } finally {
+      this.inFlightSegmentGenerations.delete(urlCacheKey);
     }
   }
 

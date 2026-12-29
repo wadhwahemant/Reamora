@@ -50,7 +50,12 @@ import { resolveReaderAppearance } from "../config/reader-appearance";
 import { type PlaybackSnapshot, useBookNarration } from "../hooks/use-book-narration";
 import { useGlobalVoiceControl } from "../hooks/use-global-voice-control";
 import { useInteractionPauseManager } from "../hooks/use-interaction-pause";
-import { getActiveSkippableSection } from "../utils/content-filtering";
+import {
+  buildSkippedSegmentSet,
+  classifyBookSegments,
+  findStoryStartIndex,
+  getActiveSkippableSection,
+} from "../utils/content-filtering";
 import { AppearanceStudioDialog } from "./AppearanceStudioDialog";
 import { TranslateBookDialog } from "./TranslateBookDialog";
 import { AskYourNarratorPanel } from "./AskYourNarratorPanel";
@@ -59,10 +64,6 @@ import { BookReaderPage } from "./BookReaderPage";
 import { ChapterTocSidebar } from "./ChapterTocSidebar";
 import { ContentPreferencesDialog } from "./ContentPreferencesDialog";
 import { GlobalVoiceControlOverlay } from "./GlobalVoiceControlOverlay";
-import {
-  buildSkippedSegmentSet,
-  classifyBookSegments,
-} from "../utils/content-filtering";
 
 interface BookPlayerViewProps {
   bookId: string;
@@ -128,6 +129,7 @@ function HydratedBookPlayer({
   const [contentPrefsOpen, setContentPrefsOpen] = useState(false);
   const [showSkippedSections, setShowSkippedSections] = useState(false);
   const [isFullscreenReading, setIsFullscreenReading] = useState(false);
+  const [navigationRevision, setNavigationRevision] = useState(0);
 
   const { sections: detectedSections, categoryBySegmentIndex } = useMemo(
     () => classifyBookSegments(segments),
@@ -483,6 +485,52 @@ function HydratedBookPlayer({
     () => getActiveSkippableSection(segments, currentSegmentIndex),
     [segments, currentSegmentIndex]
   );
+
+  const autoSkippedStoryRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (contentFilterPreferences.skipFrontMatterMode !== "auto") return;
+    if (segments.length === 0 || currentSegmentIndex !== 0) return;
+    if (autoSkippedStoryRef.current === bookId) return;
+    const storyStart = findStoryStartIndex(segments);
+    autoSkippedStoryRef.current = bookId;
+    if (storyStart > 0) {
+      goToSegment(storyStart, false);
+    }
+  }, [
+    bookId,
+    segments,
+    currentSegmentIndex,
+    contentFilterPreferences.skipFrontMatterMode,
+    goToSegment,
+  ]);
+
+  const handleSkipToStory = useCallback(() => {
+    if (!activeSkippableSection) return;
+    const targetIdx = activeSkippableSection.nextMainIndex;
+    if (pendingPageResolversRef.current.size > 0) {
+      for (const resolver of pendingPageResolversRef.current.values()) {
+        resolver({
+          ok: false,
+          pageNumber: pageInfo.currentPage,
+          totalPages: pageInfo.totalPages,
+          error: "Cancelled by Skip to story.",
+        });
+      }
+      pendingPageResolversRef.current.clear();
+    }
+    setRequestedPage(null);
+    updateSnapshotTarget(targetIdx, 0);
+    setNavigationRevision((rev) => rev + 1);
+    goToSegment(targetIdx, isPlaying);
+  }, [
+    activeSkippableSection,
+    goToSegment,
+    isPlaying,
+    pageInfo.currentPage,
+    pageInfo.totalPages,
+    updateSnapshotTarget,
+  ]);
 
   useEffect(() => {
     const aud = explainAudioRef.current;
@@ -1018,6 +1066,7 @@ function HydratedBookPlayer({
               fullScreen={isFullscreenReading}
               typography={resolvedAppearance.typography}
               hiddenSegmentIndices={hiddenSegmentIndices}
+              navigationRevision={navigationRevision}
               onPageInfoChange={handlePageInfoChange}
               requestedPage={requestedPage}
               onNavigateToPageTarget={handleNavigateToPageTarget}
@@ -1030,14 +1079,14 @@ function HydratedBookPlayer({
         )}
       </main>
 
-      {/* Netflix-style Contextual Skip Intro Button */}
+      {/* Contextual Skip to Story Button */}
       {segments.length > 0 && activeSkippableSection && !isFullscreenReading && (
         <div className="fixed bottom-16 left-1/2 z-30 -translate-x-1/2">
           <button
             type="button"
             data-testid="skip-intro-button"
-            onClick={() => goToSegment(activeSkippableSection.nextMainIndex, isPlaying)}
-            className="inline-flex items-center gap-2 rounded-full border border-[#e2cde8]/45 bg-[#2d2136]/90 px-4 py-2 text-xs font-medium text-[#f7efe6] shadow-lg backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#e2cde8]/75 hover:bg-[#3c2d48]"
+            onClick={handleSkipToStory}
+            className="inline-flex items-center gap-2 rounded-full border border-[#cfaee0]/50 bg-[#2a1a38]/92 px-4 py-2 text-xs font-medium text-[#f5ebf7] shadow-lg backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#cfaee0]/80 hover:bg-[#3a254d]"
           >
             <span>{activeSkippableSection.label}</span>
             <span aria-hidden="true">→</span>
@@ -1110,7 +1159,37 @@ function HydratedBookPlayer({
               setContentPrefsOpen(true);
             }}
             onSelectChapter={(idx) => {
-              goToSegment(idx, isPlaying);
+              const selectedSeg = displayedSegments[idx];
+              let targetIdx = idx;
+              if (hiddenSegmentIndices?.has(idx) && selectedSeg) {
+                const firstVisibleInChapter = displayedSegments.findIndex(
+                  (s, i) =>
+                    !hiddenSegmentIndices.has(i) &&
+                    (s.chapterId && selectedSeg.chapterId
+                      ? s.chapterId === selectedSeg.chapterId
+                      : s.sectionIndex === selectedSeg.sectionIndex)
+                );
+                if (firstVisibleInChapter >= 0) {
+                  targetIdx = firstVisibleInChapter;
+                }
+              }
+
+              // Cancel obsolete pending page-navigation requests
+              if (pendingPageResolversRef.current.size > 0) {
+                for (const resolver of pendingPageResolversRef.current.values()) {
+                  resolver({
+                    ok: false,
+                    pageNumber: pageInfo.currentPage,
+                    totalPages: pageInfo.totalPages,
+                    error: "Cancelled by chapter selection.",
+                  });
+                }
+                pendingPageResolversRef.current.clear();
+              }
+              setRequestedPage(null);
+              updateSnapshotTarget(targetIdx, 0);
+              setNavigationRevision((rev) => rev + 1);
+              goToSegment(targetIdx, isPlaying);
               setChaptersOpen(false);
             }}
             onClose={() => setChaptersOpen(false)}
@@ -1317,13 +1396,26 @@ function BookPlayerLoader({ bookId }: BookPlayerViewProps) {
 
         addUploadedBook(mapApiBookToAppBook(book, progress ?? undefined));
 
-        const chapterTitleById = new Map(chapters.map((c) => [c.id, c.title]));
-        const chapterNumberById = new Map(chapters.map((c) => [c.id, c.chapterNumber]));
+        const sortedChapters = [...chapters].sort(
+          (a, b) => (a.chapterNumber ?? 0) - (b.chapterNumber ?? 0)
+        );
+        const sortedApiSegments = [...apiSegments].sort(
+          (a, b) => (a.segmentIndex ?? 0) - (b.segmentIndex ?? 0)
+        );
 
-        const mappedSegments: BookNarrationSegment[] = apiSegments.map((seg, idx) => ({
+        const chapterTitleById = new Map(sortedChapters.map((c) => [c.id, c.title]));
+        const chapterOrderById = new Map(
+          sortedChapters.map((c, orderIdx) => [
+            c.id,
+            c.chapterNumber && c.chapterNumber > 0 ? c.chapterNumber : orderIdx + 1,
+          ])
+        );
+
+        const mappedSegments: BookNarrationSegment[] = sortedApiSegments.map((seg, idx) => ({
           id: seg.id,
-          index: seg.segmentIndex ?? idx,
-          sectionIndex: seg.chapterId ? (chapterNumberById.get(seg.chapterId) ?? 1) : 1,
+          index: idx,
+          chapterId: seg.chapterId ?? undefined,
+          sectionIndex: seg.chapterId ? (chapterOrderById.get(seg.chapterId) ?? 1) : 1,
           sectionTitle:
             (seg.chapterId ? chapterTitleById.get(seg.chapterId) : undefined) ||
             book.title ||

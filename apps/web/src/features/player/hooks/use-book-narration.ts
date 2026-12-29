@@ -23,6 +23,7 @@ import {
 import { prepareTextForNarration } from "../utils/narration-cleanup";
 import {
   markAudioPlaying,
+  markInteractionCompleted,
   markPlayInvoked,
   markResumeRequested,
   markTargetAudioReady,
@@ -147,7 +148,9 @@ export function useBookNarration({
   >(new Map());
   const durationCacheRef = useRef<Map<string, number>>(new Map());
   const abortRef = useRef<AbortController | null>(null);
+  const prefetchAbortRef = useRef<AbortController | null>(null);
   const pendingNextSegmentIndexRef = useRef<number | null>(null);
+  const pendingSwitchAutoPlayRef = useRef<boolean>(false);
   const reactionEpochRef = useRef<number>(0);
   const reactedSegmentIdsRef = useRef<Set<string>>(new Set());
   const lastReactionSegmentIndexRef = useRef<number | null>(null);
@@ -242,10 +245,20 @@ export function useBookNarration({
   );
 
   const cancelPredictiveWork = useCallback(
-    (reason: string) => {
+    (reason: string, preserveCacheKey?: string) => {
       predictiveAbortRef.current?.abort();
       predictiveAbortRef.current = null;
-      inFlightRequestsRef.current.clear();
+      prefetchAbortRef.current?.abort();
+      prefetchAbortRef.current = null;
+      if (preserveCacheKey) {
+        const preserved = inFlightRequestsRef.current.get(preserveCacheKey);
+        inFlightRequestsRef.current.clear();
+        if (preserved) {
+          inFlightRequestsRef.current.set(preserveCacheKey, preserved);
+        }
+      } else {
+        inFlightRequestsRef.current.clear();
+      }
       if (UUID_REGEX.test(bookId) && typeof services.library.cancelPredictiveNarration === "function") {
         void services.library.cancelPredictiveNarration(bookId, reason).catch(() => undefined);
       }
@@ -297,27 +310,21 @@ export function useBookNarration({
       if (audioCacheRef.current.has(cacheKey) || inFlightRequestsRef.current.has(cacheKey)) {
         return;
       }
-      const requestPromise = (
-        signal
-          ? services.library.generateSegmentNarration(
-              bookId,
-              {
-                textSegmentId: seg.id,
-                narratorId: targetNarrator.dbId,
-                speed: playbackSpeed,
-                language: targetNarrator.languageCode,
-              },
-              signal
-            )
-          : services.library.generateSegmentNarration(bookId, {
-              textSegmentId: seg.id,
-              narratorId: targetNarrator.dbId,
-              speed: playbackSpeed,
-              language: targetNarrator.languageCode,
-            })
-      )
+      const effectiveSignal =
+        signal ?? (prefetchAbortRef.current ??= new AbortController()).signal;
+      const requestPromise = services.library
+        .generateSegmentNarration(
+          bookId,
+          {
+            textSegmentId: seg.id,
+            narratorId: targetNarrator.dbId,
+            speed: playbackSpeed,
+            language: targetNarrator.languageCode,
+          },
+          effectiveSignal
+        )
         .then((res) => {
-          if (signal?.aborted) return undefined;
+          if (effectiveSignal.aborted) return undefined;
           const resolvedUrl = res.audioUrl ?? undefined;
           if (resolvedUrl) {
             audioCacheRef.current.set(cacheKey, resolvedUrl);
@@ -710,14 +717,23 @@ export function useBookNarration({
           audio.duration > 0
       );
       if (alreadyLoaded) {
+        const fractionRestore = pendingRestoreFractionRef.current;
+        const effectiveOffset =
+          fractionRestore !== null && fractionRestore > 0
+            ? fractionRestore * audio.duration
+            : restoreOffset;
         const safeOffset = Math.min(
-          Math.max(0, restoreOffset),
+          Math.max(0, effectiveOffset),
           Math.max(0, audio.duration - 0.15)
         );
         audio.currentTime = safeOffset;
         setCurrentTime(safeOffset);
         setDuration(audio.duration);
         pendingRestoreOffsetRef.current = null;
+        if (fractionRestore !== null) {
+          pendingRestoreFractionRef.current = null;
+          setSelectedSentenceState(null);
+        }
       } else {
         audio.pause();
         audio.src = audioUrl;
@@ -936,11 +952,30 @@ export function useBookNarration({
       sentenceIndex?: number
     ) => {
       if (index < 0 || index >= segments.length) return;
-      if (Math.abs(index - currentSegmentIndex) > 2) {
-        cancelPredictiveWork("chapter_or_segment_jump");
+      const targetSeg = segments[index];
+      const prevActiveSeg = segments[currentSegmentIndex];
+      const isChapterChange = Boolean(
+        prevActiveSeg &&
+          targetSeg &&
+          (targetSeg.chapterId && prevActiveSeg.chapterId
+            ? targetSeg.chapterId !== prevActiveSeg.chapterId
+            : targetSeg.sectionIndex !== prevActiveSeg.sectionIndex)
+      );
+      const targetCacheKey = buildAudioCacheKey(
+        targetSeg.id,
+        currentNarrator,
+        playbackSpeed
+      );
+      if (isChapterChange || Math.abs(index - currentSegmentIndex) > 2) {
+        cancelPredictiveWork("chapter_or_segment_jump", targetCacheKey);
       }
       stopActiveReactionAudio(true);
       pendingRestoreOffsetRef.current = null;
+
+      if (shouldPlay) {
+        markInteractionCompleted("line-click");
+        markResumeRequested("line-click");
+      }
 
       const safeFraction =
         Number.isFinite(sentenceFraction) && sentenceFraction > 0 && sentenceFraction < 1
@@ -955,11 +990,7 @@ export function useBookNarration({
 
       // Fast seek inside the currently loaded segment without re-fetching TTS audio
       const audio = audioRef.current;
-      const cacheKey = buildAudioCacheKey(
-        segments[index].id,
-        currentNarrator,
-        playbackSpeed
-      );
+      const cacheKey = targetCacheKey;
       const cachedUrl = audioCacheRef.current.get(cacheKey);
       const cachedEmotion = emotionCacheRef.current.get(cacheKey) ?? null;
       if (
@@ -982,6 +1013,7 @@ export function useBookNarration({
         audio.currentTime = targetOffset;
         setCurrentTime(targetOffset);
         pendingRestoreFractionRef.current = null;
+        setSelectedSentenceState(null);
         if (shouldPlay && audio.paused) {
           setIsPlaying(true);
           void audio.play().catch(() => setIsPlaying(false));
@@ -1007,8 +1039,6 @@ export function useBookNarration({
         setDuration(0);
         setErrorMessage(null);
         persistPosition(index, 0, currentNarrator.id, playbackSpeed, true);
-        prefetchSegmentAt(index, currentNarrator);
-        prefetchSegmentAt(index + 1, currentNarrator);
       }
     },
     [
@@ -1049,16 +1079,101 @@ export function useBookNarration({
 
   const changeNarrator = useCallback(
     (nextNarratorId: string) => {
-      const nextNarrator = getNarratorProfileById(nextNarratorId);
-      cancelPredictiveWork("narrator_changed");
+      const nextNarrator =
+        availableNarrators.find(
+          (n) => n.id === nextNarratorId || n.dbId === nextNarratorId
+        ) ?? getNarratorProfileById(nextNarratorId);
+
+      if (nextNarrator.id === currentNarrator.id && nextNarrator.dbId === currentNarrator.dbId) {
+        return;
+      }
+
+      const activeSeg = segments[currentSegmentIndex];
+      const nextCacheKey = activeSeg
+        ? buildAudioCacheKey(activeSeg.id, nextNarrator, playbackSpeed)
+        : undefined;
+
+      cancelPredictiveWork("narrator_changed", nextCacheKey);
+      stopActiveReactionAudio(true);
+
+      const audio = audioRef.current;
+      const rawOffset =
+        audio && Number.isFinite(audio.currentTime) ? audio.currentTime : currentTime;
+      const safeOffset = Math.max(0, rawOffset || 0);
+      const effectiveDuration =
+        audio && Number.isFinite(audio.duration) && audio.duration > 0
+          ? audio.duration
+          : duration;
+
+      pendingRestoreOffsetRef.current = safeOffset > 0 ? safeOffset : null;
+      pendingRestoreFractionRef.current =
+        effectiveDuration > 0 && safeOffset > 0
+          ? Math.min(0.99, Math.max(0, safeOffset / effectiveDuration))
+          : null;
+
+      const wasPlaying = isPlaying || isGenerating || pendingSwitchAutoPlayRef.current;
+      pendingSwitchAutoPlayRef.current = wasPlaying;
+      if (audio && !audio.paused) {
+        audio.pause();
+      }
+
       setNarratorId(nextNarrator.id);
       setErrorMessage(null);
-      pendingRestoreOffsetRef.current = null;
-      persistPosition(currentSegmentIndex, 0, nextNarrator.id, playbackSpeed, true);
+      persistPosition(currentSegmentIndex, safeOffset, nextNarrator.id, playbackSpeed, true);
       toast.message(`Switching narrator to ${nextNarrator.name}...`);
-      void playSegmentAt(currentSegmentIndex, nextNarrator, true, 0);
+
+      if (wasPlaying) {
+        markInteractionCompleted("narrator-switch");
+        markResumeRequested("narrator-switch");
+        void playSegmentAt(currentSegmentIndex, nextNarrator, true, safeOffset).finally(() => {
+          if (requestIdRef.current) {
+            pendingSwitchAutoPlayRef.current = false;
+          }
+        });
+      } else {
+        pendingSwitchAutoPlayRef.current = false;
+        requestIdRef.current += 1;
+        abortRef.current?.abort();
+        setIsGenerating(false);
+        if (activeSeg) {
+          const cachedUrl = nextCacheKey ? audioCacheRef.current.get(nextCacheKey) : undefined;
+          if (cachedUrl && audio) {
+            if (!urlsMatch(audio.src, cachedUrl)) {
+              audio.src = cachedUrl;
+            }
+            audio.playbackRate = playbackSpeed;
+            audio.volume = isMuted ? 0 : volume;
+            loadedSegmentIdentityRef.current = {
+              segmentId: activeSeg.id,
+              narratorDbId: nextNarrator.dbId,
+            };
+          } else {
+            prefetchSegmentAt(currentSegmentIndex, nextNarrator);
+          }
+        }
+      }
     },
-    [currentSegmentIndex, playbackSpeed, persistPosition, playSegmentAt, cancelPredictiveWork]
+    [
+      availableNarrators,
+      currentNarrator.id,
+      currentNarrator.dbId,
+      segments,
+      currentSegmentIndex,
+      buildAudioCacheKey,
+      playbackSpeed,
+      cancelPredictiveWork,
+      stopActiveReactionAudio,
+      audioRef,
+      currentTime,
+      duration,
+      isPlaying,
+      isGenerating,
+      persistPosition,
+      playSegmentAt,
+      isMuted,
+      volume,
+      prefetchSegmentAt,
+    ]
   );
 
   const setPlaybackSpeed = useCallback(
@@ -1345,8 +1460,7 @@ export function useBookNarration({
 
   const activeSentenceOverride =
     selectedSentenceState &&
-    selectedSentenceState.segmentIndex === currentSegmentIndex &&
-    duration <= 0
+    selectedSentenceState.segmentIndex === currentSegmentIndex
       ? selectedSentenceState.sentenceIndex
       : null;
 

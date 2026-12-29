@@ -13,6 +13,7 @@ import {
   buildSkippedSegmentSet,
   classifyBookSegments,
   DEFAULT_CONTENT_FILTER_PREFERENCES,
+  findStoryStartIndex,
   getActiveSkippableSection,
 } from "../utils/content-filtering";
 import { prepareTextForNarration } from "../utils/narration-cleanup";
@@ -98,7 +99,7 @@ describe("Intelligent Content Filtering & Section Skipping", () => {
     expect(sections).toHaveLength(6);
     expect(getActiveSkippableSection(sampleBookSegments, 2)).toEqual({
       category: "table_of_contents",
-      label: "Skip Table of Contents",
+      label: "Skip to story",
       nextMainIndex: 3,
     });
     expect(getActiveSkippableSection(sampleBookSegments, 3)).toBeNull();
@@ -222,5 +223,121 @@ describe("Intelligent Content Filtering & Section Skipping", () => {
     expect(
       useSettingsStore.getState().contentFilterPreferences.categories.preface_foreword
     ).toBe(true);
+
+    // Default front-matter mode is manual, and user can switch to automatic
+    expect(useSettingsStore.getState().contentFilterPreferences.skipFrontMatterMode).toBe(
+      "manual"
+    );
+    fireEvent.click(screen.getByRole("button", { name: /Automatic/i }));
+    expect(useSettingsStore.getState().contentFilterPreferences.skipFrontMatterMode).toBe(
+      "auto"
+    );
+  });
+
+  it("preserves Frankenstein opening letters as story content while skipping title page and TOC", () => {
+    const frankensteinSegments: BookNarrationSegment[] = [
+      {
+        id: "f-title",
+        index: 0,
+        sectionIndex: 1,
+        sectionTitle: "Title Page",
+        pageNumber: 1,
+        type: "paragraph",
+        text: "Frankenstein; or, The Modern Prometheus\nby Mary Wollstonecraft Shelley",
+      },
+      {
+        id: "f-toc",
+        index: 1,
+        sectionIndex: 2,
+        sectionTitle: "Contents",
+        pageNumber: 2,
+        type: "paragraph",
+        text: "Letter 1\nLetter 2\nLetter 3\nLetter 4\nChapter 1\nChapter 2",
+      },
+      {
+        id: "f-letter1",
+        index: 2,
+        sectionIndex: 3,
+        sectionTitle: "Letter 1",
+        pageNumber: 3,
+        type: "paragraph",
+        text: "To Mrs. Saville, England. St. Petersburgh, Dec. 11th, 17—. You will rejoice to hear that no disaster has accompanied the commencement of an enterprise.",
+      },
+      {
+        id: "f-ch1",
+        index: 3,
+        sectionIndex: 4,
+        sectionTitle: "Chapter 1",
+        pageNumber: 8,
+        type: "paragraph",
+        text: "I am by birth a Genevese, and my family is one of the most distinguished of that republic.",
+      },
+    ];
+
+    const { categoryBySegmentIndex } = classifyBookSegments(frankensteinSegments);
+    expect(categoryBySegmentIndex[0]).toBe("title_page");
+    expect(categoryBySegmentIndex[1]).toBe("table_of_contents");
+    expect(categoryBySegmentIndex[2]).toBe("main");
+    expect(categoryBySegmentIndex[3]).toBe("main");
+
+    // Story starts at Letter 1 (index 2), NOT Chapter 1 (index 3)
+    expect(findStoryStartIndex(frankensteinSegments)).toBe(2);
+    expect(getActiveSkippableSection(frankensteinSegments, 0)).toEqual({
+      category: "title_page",
+      label: "Skip to story",
+      nextMainIndex: 2,
+    });
+    expect(getActiveSkippableSection(frankensteinSegments, 2)).toBeNull();
+  });
+
+  it("handles books with a preface before the story and books with no front matter", () => {
+    const prefaceBook: BookNarrationSegment[] = [
+      {
+        id: "p-1",
+        index: 0,
+        sectionIndex: 1,
+        sectionTitle: "Preface",
+        pageNumber: 1,
+        type: "paragraph",
+        text: "This edition was prepared from the original 1818 manuscript.",
+      },
+      {
+        id: "p-2",
+        index: 1,
+        sectionIndex: 2,
+        sectionTitle: "Chapter 1",
+        pageNumber: 2,
+        type: "paragraph",
+        text: "The rain fell softly over the quiet harbor.",
+      },
+    ];
+
+    expect(findStoryStartIndex(prefaceBook)).toBe(1);
+    expect(getActiveSkippableSection(prefaceBook, 0)?.nextMainIndex).toBe(1);
+    expect(getActiveSkippableSection(prefaceBook, 1)).toBeNull();
+
+    const noFrontMatterBook: BookNarrationSegment[] = [
+      {
+        id: "nf-1",
+        index: 0,
+        sectionIndex: 1,
+        sectionTitle: "Prologue",
+        pageNumber: 1,
+        type: "paragraph",
+        text: "Before the gates were sealed, a lone rider crossed the ridge.",
+      },
+      {
+        id: "nf-2",
+        index: 1,
+        sectionIndex: 2,
+        sectionTitle: "Chapter 1",
+        pageNumber: 3,
+        type: "paragraph",
+        text: "Ten winters passed without a single message from the north.",
+      },
+    ];
+
+    expect(findStoryStartIndex(noFrontMatterBook)).toBe(0);
+    expect(getActiveSkippableSection(noFrontMatterBook, 0)).toBeNull();
   });
 });

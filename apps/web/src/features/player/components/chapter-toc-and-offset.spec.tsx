@@ -1,4 +1,4 @@
-import { act, fireEvent, render, renderHook, screen } from "@testing-library/react";
+import { act, fireEvent, render, renderHook, screen, within } from "@testing-library/react";
 import { createRef } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { ParsedBookPreview } from "@/features/dashboard/components/ParsedBookPreview";
@@ -11,7 +11,8 @@ import { services } from "@/services";
 import { useLibraryStore } from "@/stores";
 import type { DocumentAiParsedResult } from "@/types";
 import { useBookNarration } from "../hooks/use-book-narration";
-import { ChapterTocSidebar } from "./ChapterTocSidebar";
+import { BookReaderPage } from "./BookReaderPage";
+import { ChapterTocSidebar, extractChaptersFromSegments } from "./ChapterTocSidebar";
 
 describe("ChapterTocSidebar & audioOffsetSeconds restore", () => {
   const bookId = "22222222-2222-4222-8222-222222222222";
@@ -231,5 +232,176 @@ describe("ChapterTocSidebar & audioOffsetSeconds restore", () => {
     render(<ParsedBookPreview result={result} />);
     expect(screen.getByText(/Readable prose paragraph\./)).toBeInTheDocument();
     expect(screen.queryByText(/data:image\/jpeg/i)).not.toBeInTheDocument();
+  });
+
+  it("uses stable chapterId grouping and navigates accurately to Chapter 1, Chapter 2, and final chapter", () => {
+    const multiChapterSegments: BookNarrationSegment[] = [
+      {
+        id: "c1-s1",
+        index: 0,
+        chapterId: "ch-1",
+        sectionIndex: 1,
+        sectionTitle: "Chapter 1: Awakening",
+        pageNumber: 1,
+        type: "heading",
+        text: "Chapter 1: Awakening",
+      },
+      {
+        id: "c1-s2",
+        index: 1,
+        chapterId: "ch-1",
+        sectionIndex: 1,
+        sectionTitle: "Chapter 1: Awakening",
+        pageNumber: 1,
+        type: "paragraph",
+        text: "Chapter 1 opening paragraph.",
+      },
+      {
+        id: "c2-s1",
+        index: 2,
+        chapterId: "ch-2",
+        sectionIndex: 1, // intentionally colliding sectionIndex
+        sectionTitle: "Chapter 2: The Journey",
+        pageNumber: 3,
+        type: "heading",
+        text: "Chapter 2: The Journey",
+      },
+      {
+        id: "c3-s1",
+        index: 3,
+        chapterId: "ch-3",
+        sectionIndex: 3,
+        sectionTitle: "Chapter 3: Arrival",
+        pageNumber: 5,
+        type: "heading",
+        text: "Chapter 3: Arrival",
+      },
+    ];
+
+    const extracted = extractChaptersFromSegments(multiChapterSegments);
+    expect(extracted).toHaveLength(3);
+    expect(extracted.map((c) => c.firstSegmentIndex)).toEqual([0, 2, 3]);
+
+    const onSelectChapter = vi.fn();
+    render(
+      <ChapterTocSidebar
+        bookTitle="Test Book"
+        segments={multiChapterSegments}
+        currentSegmentIndex={2}
+        onSelectChapter={onSelectChapter}
+      />
+    );
+
+    expect(screen.getByText("Chapter 2 of 3")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Chapter 1: Awakening/i }));
+    expect(onSelectChapter).toHaveBeenLastCalledWith(0);
+
+    fireEvent.click(screen.getByRole("button", { name: /Chapter 2: The Journey/i }));
+    expect(onSelectChapter).toHaveBeenLastCalledWith(2);
+
+    fireEvent.click(screen.getByRole("button", { name: /Chapter 3: Arrival/i }));
+    expect(onSelectChapter).toHaveBeenLastCalledWith(3);
+  });
+
+  it("clears manualPageIndex in BookReaderPage when navigationRevision increments even if currentSegmentIndex stays 0", () => {
+    const chSegments: BookNarrationSegment[] = [
+      {
+        id: "s-0",
+        index: 0,
+        chapterId: "ch-1",
+        sectionIndex: 1,
+        sectionTitle: "Chapter 1",
+        pageNumber: 1,
+        type: "paragraph",
+        text: "Chapter 1 content.",
+      },
+      {
+        id: "s-1",
+        index: 1,
+        chapterId: "ch-2",
+        sectionIndex: 2,
+        sectionTitle: "Chapter 2",
+        pageNumber: 2,
+        type: "paragraph",
+        text: "Chapter 2 content.",
+      },
+      {
+        id: "s-2",
+        index: 2,
+        chapterId: "ch-3",
+        sectionIndex: 3,
+        sectionTitle: "Chapter 3",
+        pageNumber: 3,
+        type: "paragraph",
+        text: "Chapter 3 content.",
+      },
+    ];
+
+    const onPageInfoChange = vi.fn();
+    const { rerender } = render(
+      <BookReaderPage
+        title="Test Book"
+        author="Author"
+        segments={chSegments}
+        currentSegmentIndex={0}
+        pageCount={3}
+        navigationRevision={0}
+        onPageInfoChange={onPageInfoChange}
+        onSelectSegment={vi.fn()}
+      />
+    );
+
+    const leftPage = screen.getByTestId("reader-page-content-left");
+    expect(within(leftPage).getByText("Chapter 1 content.")).toBeInTheDocument();
+
+    // User manually clicks Next Page to browse Chapter 3 while currentSegmentIndex remains 0
+    const nextBtn = screen.getAllByRole("button", { name: /Next page/i })[0];
+    fireEvent.click(nextBtn);
+    expect(
+      within(screen.getByTestId("reader-page-content-left")).getByText("Chapter 3 content.")
+    ).toBeInTheDocument();
+
+    // User clicks Chapter 1 in sidebar -> navigationRevision increments while currentSegmentIndex is still 0
+    rerender(
+      <BookReaderPage
+        title="Test Book"
+        author="Author"
+        segments={chSegments}
+        currentSegmentIndex={0}
+        pageCount={3}
+        navigationRevision={1}
+        onPageInfoChange={onPageInfoChange}
+        onSelectSegment={vi.fn()}
+      />
+    );
+
+    expect(
+      within(screen.getByTestId("reader-page-content-left")).getByText("Chapter 1 content.")
+    ).toBeInTheDocument();
+  });
+
+  it("rapidly switching chapters with goToSegment lands on the final chapter without triggering TTS when paused", async () => {
+    const genSpy = vi.spyOn(services.library, "generateSegmentNarration");
+    const audioRef = createRef<HTMLAudioElement | null>();
+    (audioRef as { current: HTMLAudioElement | null }).current = document.createElement("audio");
+
+    const { result } = renderHook(() =>
+      useBookNarration({
+        bookId,
+        segments,
+        audioRef,
+      })
+    );
+
+    genSpy.mockClear();
+
+    act(() => {
+      result.current.goToSegment(2, false);
+      result.current.goToSegment(0, false);
+    });
+
+    expect(result.current.currentSegmentIndex).toBe(0);
+    expect(genSpy).not.toHaveBeenCalled();
   });
 });

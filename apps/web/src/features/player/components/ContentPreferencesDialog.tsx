@@ -95,6 +95,53 @@ export function ContentPreferencesDialog({
               </section>
             )}
 
+            {/* Front-matter Skip Mode (Manual vs Automatic) */}
+            <section aria-label="Introductory material handling" className="space-y-2">
+              <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+                Introductory &amp; Front Matter
+              </h3>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setContentFilterPreferences({ skipFrontMatterMode: "manual" })
+                  }
+                  className={cn(
+                    "flex flex-col rounded-xl border p-3 text-left transition-colors",
+                    (contentFilterPreferences.skipFrontMatterMode ?? "manual") === "manual"
+                      ? "border-primary bg-primary/10"
+                      : "border-border bg-background/60 hover:bg-background"
+                  )}
+                >
+                  <span className="text-xs font-medium text-foreground">
+                    Manual (&ldquo;Skip to story&rdquo; button)
+                  </span>
+                  <span className="mt-0.5 text-[11px] text-muted-foreground">
+                    Show a compact Skip to story button while reading front matter.
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setContentFilterPreferences({ skipFrontMatterMode: "auto" })
+                  }
+                  className={cn(
+                    "flex flex-col rounded-xl border p-3 text-left transition-colors",
+                    contentFilterPreferences.skipFrontMatterMode === "auto"
+                      ? "border-primary bg-primary/10"
+                      : "border-border bg-background/60 hover:bg-background"
+                  )}
+                >
+                  <span className="text-xs font-medium text-foreground">
+                    Automatic
+                  </span>
+                  <span className="mt-0.5 text-[11px] text-muted-foreground">
+                    Open new books directly at the detected story start.
+                  </span>
+                </button>
+              </div>
+            </section>
+
             {/* Skip Behavior */}
             <section aria-label="Skip behavior" className="space-y-2">
               <h3 className="text-xs font-medium uppercase tracking-wider text-muted-foreground">

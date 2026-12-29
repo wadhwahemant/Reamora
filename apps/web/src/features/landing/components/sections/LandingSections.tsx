@@ -23,7 +23,6 @@ import { services } from "@/services";
 import type { CatalogueBookItem } from "@/services/rest/catalogue.rest";
 import { useAuthStore } from "@/stores";
 import { TUNNEL_BOOKS } from "../../data/tunnel-books";
-import { LandingAuthPortal } from "../LandingAuthPortal";
 import { LandingFooter } from "../LandingFooter";
 import { StoryWorldScene } from "../scenes/StoryWorldScene";
 
@@ -495,7 +494,15 @@ export function LandingSections({ catalogueByTitle }: LibraryShowcaseProps) {
           <p className="mx-auto max-w-md text-base text-[var(--landing-fg-muted)]">
             Open a book. Step into your reading room. Let Reamora take you further.
           </p>
-          <LandingAuthPortal />
+          <div className="pt-2">
+            <Link
+              href={ROUTES.LOGIN}
+              className="inline-flex items-center gap-2 rounded-full bg-[var(--landing-accent)] px-7 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:opacity-90"
+            >
+              <span>Enter Reamora</span>
+              <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
         </div>
       </section>
 

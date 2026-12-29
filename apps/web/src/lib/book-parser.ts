@@ -1,6 +1,7 @@
 export interface BookNarrationSegment {
   id: string;
   index: number;
+  chapterId?: string;
   sectionIndex: number;
   sectionTitle: string;
   pageNumber: number | null;
