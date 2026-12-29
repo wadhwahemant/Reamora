@@ -9,6 +9,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { cn } from "@/lib/utils";
 import { useLibraryStore, type Playlist } from "@/stores";
 
 interface PlaylistCardProps {
@@ -35,18 +36,21 @@ export function PlaylistCard({
     .slice(0, 3);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-foreground/25">
-      <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-card/90 shadow-xs transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[0_14px_30px_rgba(24,13,34,0.1)]">
+      <div className="relative aspect-[3/2] w-full overflow-hidden bg-muted">
         <Link href={`/library/${playlist.id}`} className="block h-full w-full">
           {previewCovers.length > 0 ? (
-            <div className="flex h-full w-full items-center justify-center gap-1.5 bg-gradient-to-br from-primary/12 via-card to-secondary/60 p-3">
+            <div className="flex h-full w-full items-center justify-center gap-2 bg-gradient-to-br from-primary/14 via-card to-secondary/65 p-3.5 sm:gap-2.5 sm:p-4">
               {previewCovers.map((cover, idx) => (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   key={`${playlist.id}-cov-${idx}`}
                   src={cover}
                   alt={`${playlist.name} book ${idx + 1}`}
-                  className="h-full max-w-[32%] rounded-md border border-black/10 object-cover shadow-sm transition-transform duration-300 group-hover:scale-[1.03]"
+                  className={cn(
+                    "aspect-[2/3] max-h-full rounded-lg border border-black/10 object-cover shadow-md transition-transform duration-300 group-hover:scale-[1.03]",
+                    previewCovers.length === 3 ? "w-[31%]" : "h-full max-w-[44%]"
+                  )}
                 />
               ))}
             </div>
@@ -60,14 +64,14 @@ export function PlaylistCard({
           )}
         </Link>
 
-        <div className="pointer-events-none absolute left-2.5 top-2.5 flex flex-wrap gap-1">
+        <div className="pointer-events-none absolute left-3 top-3 flex flex-wrap gap-1">
           {playlist.isAdminCurated && (
-            <span className="rounded-full bg-black/55 px-2 py-0.5 text-[10px] font-medium text-white backdrop-blur-xs">
+            <span className="rounded-full bg-black/55 px-2.5 py-0.5 text-[10.5px] font-medium text-white backdrop-blur-xs">
               Curated
             </span>
           )}
           {playlist.accessTier === "PREMIUM" && (
-            <span className="rounded-full bg-primary/90 px-2 py-0.5 text-[10px] font-medium text-primary-foreground backdrop-blur-xs">
+            <span className="rounded-full bg-primary/90 px-2.5 py-0.5 text-[10.5px] font-medium text-primary-foreground backdrop-blur-xs">
               PREMIUM
             </span>
           )}
@@ -76,7 +80,7 @@ export function PlaylistCard({
         <DropdownMenu>
           <DropdownMenuTrigger
             aria-label={`More options for ${playlist.name}`}
-            className="absolute right-2.5 top-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-xs transition-colors hover:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className="absolute right-3 top-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-xs transition-colors hover:bg-black/55 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <MoreHorizontal className="h-4 w-4" />
           </DropdownMenuTrigger>
@@ -110,12 +114,12 @@ export function PlaylistCard({
         </DropdownMenu>
       </div>
 
-      <div className="flex items-center justify-between gap-3 p-3.5">
+      <div className="flex items-center justify-between gap-3.5 p-4">
         <Link href={`/library/${playlist.id}`} className="min-w-0 flex-1">
-          <h3 className="truncate font-serif text-[17px] font-medium text-foreground group-hover:text-primary">
+          <h3 className="truncate font-serif text-[18px] font-medium text-foreground group-hover:text-primary sm:text-[19px]">
             {playlist.name}
           </h3>
-          <p className="truncate text-[12px] text-muted-foreground">
+          <p className="mt-0.5 truncate text-[13px] text-muted-foreground">
             {playlist.bookIds.length} {playlist.bookIds.length === 1 ? "book" : "books"} •{" "}
             {playlist.visibility === "PUBLIC" ? "Public" : "Private"}
             {playlist.accessTier === "PREMIUM" ? " • Premium" : ""}
@@ -126,9 +130,9 @@ export function PlaylistCard({
           type="button"
           onClick={() => onPlay(playlist)}
           aria-label={`Play ${playlist.name}`}
-          className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted"
+          className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-colors hover:bg-muted"
         >
-          <Play className="ml-0.5 h-3.5 w-3.5 fill-current" />
+          <Play className="ml-0.5 h-4 w-4 fill-current" />
         </button>
       </div>
     </article>

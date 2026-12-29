@@ -526,7 +526,7 @@ export function LibraryView() {
                 </p>
               </div>
             ) : (
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                 {filteredPlaylists.map((playlist) => (
                   <PlaylistCard
                     key={playlist.id}
@@ -568,7 +568,7 @@ export function LibraryView() {
                   No favourite collections yet. Mark any collection from its menu.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                   {favouritePlaylists.map((playlist) => (
                     <PlaylistCard
                       key={playlist.id}
