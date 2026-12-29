@@ -212,50 +212,65 @@ export function NarratorsView() {
           </div>
         </section>
 
-        {/* Language Filter (All 11 Bulbul v4 Languages) */}
-        <div
-          role="group"
-          aria-label="Filter narrators by language"
-          className="flex flex-wrap items-center gap-1.5"
-        >
-          <button
-            type="button"
-            onClick={() => setSelectedLanguage("All")}
-            className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-              selectedLanguage === "All"
-                ? "border-primary bg-primary text-primary-foreground"
-                : "border-border bg-card text-foreground/80 hover:bg-muted"
-            }`}
-          >
-            All Languages
-          </button>
-          {SUPPORTED_NARRATOR_LANGUAGES.map((lang) => {
-            const active = selectedLanguage === lang.code;
-            return (
+        {/* Language & Tone Filters */}
+        <div className="space-y-2.5 rounded-2xl border border-border/60 bg-card/55 px-4 py-3 backdrop-blur-sm">
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Language
+            </p>
+            <div
+              role="group"
+              aria-label="Filter narrators by language"
+              className="flex flex-wrap items-center gap-1.5"
+            >
               <button
-                key={lang.code}
                 type="button"
-                onClick={() => setSelectedLanguage(lang.code)}
+                onClick={() => setSelectedLanguage("All")}
                 className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
-                  active
+                  selectedLanguage === "All"
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-foreground/80 hover:bg-muted"
                 }`}
               >
-                {lang.label === lang.nativeLabel
-                  ? lang.label
-                  : `${lang.label} · ${lang.nativeLabel}`}
+                All Languages
               </button>
-            );
-          })}
-        </div>
+              {SUPPORTED_NARRATOR_LANGUAGES.map((lang) => {
+                const active = selectedLanguage === lang.code;
+                return (
+                  <button
+                    key={lang.code}
+                    type="button"
+                    onClick={() => setSelectedLanguage(lang.code)}
+                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                      active
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : "border-border bg-card text-foreground/80 hover:bg-muted"
+                    }`}
+                  >
+                    {lang.label === lang.nativeLabel
+                      ? lang.label
+                      : `${lang.label} · ${lang.nativeLabel}`}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
 
-        <GenreFilter
-          options={NARRATOR_FILTER_OPTIONS}
-          selected={selectedFilter}
-          onSelect={setSelectedFilter}
-          variant="plum"
-        />
+          <div className="h-px bg-border/60" aria-hidden="true" />
+
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              Narrator Tone
+            </p>
+            <GenreFilter
+              options={NARRATOR_FILTER_OPTIONS}
+              selected={selectedFilter}
+              onSelect={setSelectedFilter}
+              variant="plum"
+              className="gap-1.5"
+            />
+          </div>
+        </div>
 
         <NarratorPreviewPanel
           narrator={previewNarrator}

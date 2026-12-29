@@ -11,7 +11,26 @@ vi.mock("next/navigation", () => ({
 }));
 
 vi.mock("@/components/layout", () => ({
-  AppShell: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  AppShell: ({
+    children,
+    searchQuery,
+    onSearchChange,
+  }: {
+    children: React.ReactNode;
+    searchQuery?: string;
+    onSearchChange?: (q: string) => void;
+  }) => (
+    <div>
+      {onSearchChange && (
+        <input
+          aria-label="Search books"
+          value={searchQuery ?? ""}
+          onChange={(e) => onSearchChange(e.target.value)}
+        />
+      )}
+      {children}
+    </div>
+  ),
 }));
 
 vi.mock("@/features/library/components/SaveToCollectionDialog", () => ({
@@ -286,5 +305,114 @@ describe("ExploreView Reamora Catalogue", () => {
     await waitFor(() => {
       expect(screen.getByRole("dialog")).toBeInTheDocument();
     });
+  });
+
+  it("derives dynamic non-empty multi-genre filters, supports combined search, and preserves My Uploads on resettable empty state", async () => {
+    const books = [
+      makeCatalogueBook(1, {
+        id: "book-frank",
+        title: "Frankenstein",
+        author: "Mary Shelley",
+        genre: "Gothic & Horror",
+        tags: ["gothic", "science-fiction", "classic"],
+        isFeatured: true,
+        readerCount: 5,
+      }),
+      makeCatalogueBook(2, {
+        id: "book-time",
+        title: "The Time Machine",
+        author: "H. G. Wells",
+        genre: "Science Fiction",
+        tags: ["sci-fi", "classic"],
+        isFeatured: false,
+        readerCount: 3,
+      }),
+      makeCatalogueBook(3, {
+        id: "book-pride",
+        title: "Pride and Prejudice",
+        author: "Jane Austen",
+        genre: "Classic Literature",
+        tags: ["romance", "classic"],
+        isFeatured: true,
+        readerCount: 2,
+      }),
+    ];
+
+    vi.spyOn(services.catalogue, "listPublicCatalogue").mockResolvedValue({
+      featured: books.filter((b) => b.isFeatured),
+      popular: books,
+      recent: books,
+      books,
+      genres: ["Classic Literature", "Gothic & Horror", "Science Fiction"],
+      total: 3,
+    });
+
+    useLibraryStore.setState({
+      books: [
+        {
+          id: "book-frank",
+          title: "Frankenstein",
+          author: "Mary Shelley",
+          genre: "Gothic & Horror",
+          chapterLabel: "Chapter 1",
+          durationLabel: "~2h",
+          coverUrl: "/cover1.jpg",
+          coverColor: "#4c1d95",
+          totalPages: 20,
+          chapters: 4,
+        },
+        {
+          id: "my-upload-1",
+          title: "My Personal Notes",
+          author: "Me",
+          genre: "Uploaded",
+          chapterLabel: "Page 1",
+          durationLabel: "~10m",
+          coverUrl: "/cover2.jpg",
+          coverColor: "#4c1d95",
+          totalPages: 3,
+          chapters: 1,
+        },
+      ] as never,
+    });
+
+    render(<ExploreView />);
+
+    await waitFor(() => {
+      expect(screen.getByText("3 published books")).toBeInTheDocument();
+    });
+
+    // Empty hardcoded genres must never appear
+    expect(screen.queryByRole("tab", { name: /Self-Help/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /History/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("tab", { name: /Non-Fiction/i })).not.toBeInTheDocument();
+
+    // Dynamic counts reflect multi-genre classification
+    expect(screen.getByRole("tab", { name: /All \(3\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Classic Literature \(3\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Science Fiction \(2\)/i })).toBeInTheDocument();
+    expect(screen.getByRole("tab", { name: /Gothic & Horror \(1\)/i })).toBeInTheDocument();
+
+    // Filtering by Science Fiction matches both The Time Machine AND Frankenstein (via science-fiction tag)
+    fireEvent.click(screen.getByRole("tab", { name: /Science Fiction \(2\)/i }));
+    expect(screen.getByText("2 published books")).toBeInTheDocument();
+    expect(screen.getAllByText("Frankenstein").length).toBeGreaterThanOrEqual(2);
+    expect(screen.getAllByText("The Time Machine").length).toBeGreaterThanOrEqual(1);
+    expect(screen.queryByText("Pride and Prejudice")).not.toBeInTheDocument();
+
+    // Combined search + genre filtering narrows to 1 book
+    const searchInput = screen.getByLabelText("Search books");
+    fireEvent.change(searchInput, { target: { value: "Shelley" } });
+    expect(screen.getByText("1 published book")).toBeInTheDocument();
+
+    // Non-matching search shows polished empty state with Reset filters, while My Uploads stays visible
+    fireEvent.change(searchInput, { target: { value: "NonExistentQueryXYZ" } });
+    expect(screen.getByText("0 published books")).toBeInTheDocument();
+    expect(screen.getByText("No published catalogue books match")).toBeInTheDocument();
+    expect(screen.getByText("My Personal Notes")).toBeInTheDocument();
+
+    // Reset filters restores all 3 books
+    fireEvent.click(screen.getAllByRole("button", { name: "Reset filters" })[0]);
+    expect(screen.getByText("3 published books")).toBeInTheDocument();
   });
 });

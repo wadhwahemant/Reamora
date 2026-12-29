@@ -29,16 +29,40 @@ import { services } from "@/services";
 import type { CatalogueBookItem } from "@/services/rest/catalogue.rest";
 import { useAuthStore, useLibraryStore, type AppBook } from "@/stores";
 
-const EXPLORE_GENRES = [
-  "All",
-  "Classic Literature",
-  "Fiction",
-  "Self-Help",
-  "Science",
-  "History",
-  "Fantasy",
-  "Non-Fiction",
-] as const;
+const TAG_TO_GENRE_ALIASES: Record<string, string> = {
+  classic: "Classic Literature",
+  "classic-literature": "Classic Literature",
+  "classic literature": "Classic Literature",
+  fantasy: "Fantasy",
+  mystery: "Mystery",
+  detective: "Mystery",
+  gothic: "Gothic & Horror",
+  horror: "Gothic & Horror",
+  "gothic-horror": "Gothic & Horror",
+  "gothic & horror": "Gothic & Horror",
+  "sci-fi": "Science Fiction",
+  "science-fiction": "Science Fiction",
+  "science fiction": "Science Fiction",
+  adventure: "Adventure",
+};
+
+function getCatalogueBookGenres(
+  book: Pick<CatalogueBookItem, "genre" | "tags">,
+  availableGenres?: ReadonlySet<string>
+): string[] {
+  const genres = new Set<string>();
+  const primary = book.genre?.trim();
+  if (primary) {
+    genres.add(primary);
+  }
+  for (const rawTag of book.tags ?? []) {
+    const mapped = TAG_TO_GENRE_ALIASES[rawTag.trim().toLowerCase()];
+    if (mapped && (!availableGenres || availableGenres.has(mapped))) {
+      genres.add(mapped);
+    }
+  }
+  return Array.from(genres);
+}
 
 type ExploreGenre = string;
 
@@ -94,29 +118,54 @@ export function ExploreView() {
   const showCatalogueLoading =
     !catalogue && (!hasCheckedSession || (isAuthenticated && catalogueLoading));
 
-  const genreOptions = useMemo(() => {
-    const merged = new Set<string>(EXPLORE_GENRES);
-    for (const g of catalogue?.genres ?? []) {
-      merged.add(g);
+  const publishedPrimaryGenres = useMemo(() => {
+    const set = new Set<string>();
+    for (const book of catalogue?.books ?? []) {
+      const g = book.genre?.trim();
+      if (g) set.add(g);
     }
-    return Array.from(merged);
-  }, [catalogue?.genres]);
+    return set;
+  }, [catalogue?.books]);
+
+  const { genreOptions, genreCounts } = useMemo(() => {
+    const publishedBooks = catalogue?.books ?? [];
+    const counts: Record<string, number> = {
+      All: publishedBooks.length,
+    };
+    for (const book of publishedBooks) {
+      for (const g of getCatalogueBookGenres(book, publishedPrimaryGenres)) {
+        counts[g] = (counts[g] ?? 0) + 1;
+      }
+    }
+    const dynamicGenres = Object.keys(counts)
+      .filter((g) => g !== "All" && counts[g] > 0)
+      .sort((a, b) => (counts[b] ?? 0) - (counts[a] ?? 0) || a.localeCompare(b));
+
+    return {
+      genreOptions: ["All", ...dynamicGenres],
+      genreCounts: counts,
+    };
+  }, [catalogue?.books, publishedPrimaryGenres]);
+
+  const activeGenre = genreOptions.includes(selectedGenre) ? selectedGenre : "All";
 
   const filteredCatalogueBooks = useMemo(() => {
     const list = catalogue?.books ?? [];
     const q = searchQuery.trim().toLowerCase();
     return list.filter((book) => {
+      const bookGenres = getCatalogueBookGenres(book, publishedPrimaryGenres);
       const matchesGenre =
-        selectedGenre === "All" ||
-        (book.genre ?? "").toLowerCase() === selectedGenre.toLowerCase();
+        activeGenre === "All" ||
+        bookGenres.some((g) => g.toLowerCase() === activeGenre.toLowerCase());
       const matchesSearch =
         !q ||
         book.title.toLowerCase().includes(q) ||
         (book.author ?? "").toLowerCase().includes(q) ||
-        (book.genre ?? "").toLowerCase().includes(q);
+        bookGenres.some((g) => g.toLowerCase().includes(q)) ||
+        (book.tags ?? []).some((t) => t.toLowerCase().includes(q));
       return matchesGenre && matchesSearch;
     });
-  }, [catalogue?.books, searchQuery, selectedGenre]);
+  }, [catalogue?.books, publishedPrimaryGenres, searchQuery, activeGenre]);
 
   const featuredCatalogueBooks = useMemo(
     () => filteredCatalogueBooks.filter((b) => b.isFeatured).slice(0, 5),
@@ -167,20 +216,42 @@ export function ExploreView() {
     openSaveToCollection(book);
   };
 
+  const catalogueById = useMemo(() => {
+    const map = new Map<string, CatalogueBookItem>();
+    for (const item of catalogue?.books ?? []) {
+      map.set(item.id, item);
+    }
+    return map;
+  }, [catalogue?.books]);
+
   const filteredBooks = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return books.filter((book) => {
+      const matchedCat = catalogueById.get(book.id);
+      const bookGenres = matchedCat
+        ? getCatalogueBookGenres(matchedCat, publishedPrimaryGenres)
+        : book.genre && book.genre !== "Uploaded"
+          ? [book.genre]
+          : [];
       const matchesGenre =
-        selectedGenre === "All" ||
-        book.genre.toLowerCase() === selectedGenre.toLowerCase();
+        activeGenre === "All" ||
+        bookGenres.some((g) => g.toLowerCase() === activeGenre.toLowerCase());
       const matchesSearch =
         !q ||
         book.title.toLowerCase().includes(q) ||
         book.author.toLowerCase().includes(q) ||
-        book.genre.toLowerCase().includes(q);
+        bookGenres.some((g) => g.toLowerCase().includes(q)) ||
+        (matchedCat?.tags ?? []).some((t) => t.toLowerCase().includes(q));
       return matchesGenre && matchesSearch;
     });
-  }, [books, searchQuery, selectedGenre]);
+  }, [books, catalogueById, publishedPrimaryGenres, searchQuery, activeGenre]);
+
+  const handleResetFilters = () => {
+    setSelectedGenre("All");
+    setSearchQuery("");
+  };
+
+  const hasActiveFilters = activeGenre !== "All" || searchQuery.trim().length > 0;
 
   const userUploadedBooks = useMemo(
     () => books.filter((b) => b.genre === "Uploaded"),
@@ -350,15 +421,18 @@ export function ExploreView() {
         </section>
 
         {/* Genre Filters + Upload CTA */}
-        <div className="flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
           <GenreFilter
             options={genreOptions}
-            selected={selectedGenre}
+            selected={activeGenre}
             onSelect={setSelectedGenre}
+            counts={catalogue ? genreCounts : undefined}
             variant="dark"
+            scrollable
+            className="min-w-0 flex-1 py-0.5"
           />
 
-          <div className="flex flex-wrap items-center gap-2.5">
+          <div className="flex shrink-0 items-center gap-2.5">
             <button
               type="button"
               onClick={() => setUploadDialogOpen(true)}
@@ -417,6 +491,17 @@ export function ExploreView() {
               <p className="mt-1 text-xs text-muted-foreground">
                 Try another genre or search term.
               </p>
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 rounded-full"
+                  onClick={handleResetFilters}
+                >
+                  Reset filters
+                </Button>
+              )}
             </div>
           ) : (
             <div className="space-y-6">
@@ -484,6 +569,17 @@ export function ExploreView() {
               <p className="mt-1 text-sm text-muted-foreground">
                 Try switching genre or clearing your search query.
               </p>
+              {hasActiveFilters && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="mt-3 rounded-full"
+                  onClick={handleResetFilters}
+                >
+                  Reset filters
+                </Button>
+              )}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5">
