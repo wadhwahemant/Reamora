@@ -567,11 +567,11 @@ export function AudioPlayer() {
       aria-label="Audio player"
       className="sticky bottom-0 z-30 border-t border-border/70 bg-card/88 px-3 py-2.5 backdrop-blur-md shadow-[0_-10px_30px_rgba(24,13,34,0.08)] sm:px-8 lg:px-10"
     >
-      <div className="mx-auto flex max-w-[var(--reamora-layout-max-width)] flex-wrap items-center justify-between gap-2.5 sm:flex-nowrap sm:gap-5">
-        {/* Book info links directly to Book Player */}
+      <div className="mx-auto grid max-w-[var(--reamora-layout-max-width)] grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 sm:grid-cols-[minmax(0,1fr)_minmax(240px,360px)_minmax(0,1fr)] sm:gap-4">
+        {/* LEFT: Book info links directly to Book Player */}
         <Link
           href={ROUTES.PLAYER(currentBook.id)}
-          className="flex min-w-0 max-w-[66vw] flex-1 items-center gap-2.5 hover:opacity-85 sm:w-[250px] sm:max-w-none sm:flex-initial sm:shrink-0 sm:gap-3"
+          className="flex min-w-0 items-center gap-2.5 justify-self-start hover:opacity-85 sm:gap-3"
         >
           <div className="h-11 w-8 shrink-0 overflow-hidden rounded-md border border-border/60 bg-muted">
             <BookCoverImage
@@ -592,9 +592,23 @@ export function AudioPlayer() {
           </div>
         </Link>
 
-        {/* Transport & Non-Interactive Book Reading Progress */}
-        <div className="order-3 flex w-full flex-1 items-center gap-3.5 sm:order-2 sm:w-auto sm:max-w-[560px]">
-          <div className="flex shrink-0 items-center gap-1.5">
+        {/* CENTER: Non-Interactive Book Reading Progress stacked above Transport */}
+        <div className="col-span-2 order-3 flex w-full flex-col items-center gap-1.5 sm:col-span-1 sm:order-2">
+          <div
+            role="progressbar"
+            aria-label="Book reading progress"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={bookMetrics.progressPct}
+            className="pointer-events-none h-1.5 w-full overflow-hidden rounded-full bg-muted/80"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-300"
+              style={{ width: `${bookMetrics.progressPct}%` }}
+            />
+          </div>
+
+          <div className="flex items-center justify-center gap-2">
             <button
               type="button"
               onClick={() => handleSwitchBook(-1)}
@@ -629,31 +643,19 @@ export function AudioPlayer() {
               <SkipForward className="h-4 w-4 fill-current" />
             </button>
           </div>
+        </div>
 
-          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
-            <div
-              role="progressbar"
-              aria-label="Book reading progress"
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={bookMetrics.progressPct}
-              className="pointer-events-none h-1.5 w-full overflow-hidden rounded-full bg-muted/80"
-            >
-              <div
-                className="h-full rounded-full bg-primary transition-[width] duration-300"
-                style={{ width: `${bookMetrics.progressPct}%` }}
-              />
-            </div>
-            <p className="truncate text-[11.5px] tabular-nums text-muted-foreground">
-              {isGenerating
-                ? "Loading narration..."
-                : bookMetrics.progressPct >= 100
-                  ? "100% completed"
-                  : bookMetrics.hasReliableDuration
-                    ? `${bookMetrics.progressPct}% completed · ~${formatRemainingTime(bookMetrics.remainingSeconds)} remaining`
-                    : `${bookMetrics.progressPct}% completed`}
-            </p>
-          </div>
+        {/* RIGHT: Remaining Listening Time */}
+        <div className="order-2 justify-self-end text-right sm:order-3">
+          <p className="truncate text-[11.5px] tabular-nums text-muted-foreground">
+            {isGenerating
+              ? "Loading narration..."
+              : bookMetrics.progressPct >= 100
+                ? "100% completed"
+                : bookMetrics.hasReliableDuration
+                  ? `~${formatRemainingTime(bookMetrics.remainingSeconds)} remaining`
+                  : `${bookMetrics.progressPct}% completed`}
+          </p>
         </div>
       </div>
     </footer>

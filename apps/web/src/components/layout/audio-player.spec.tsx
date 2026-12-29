@@ -79,7 +79,7 @@ describe("Global persistent AudioPlayer mini-player", () => {
     const progressbar = screen.getByRole("progressbar", { name: /Book reading progress/i });
     expect(progressbar).toHaveAttribute("aria-valuenow", "25");
     // 25% of 1200s = 900s = 15m remaining
-    expect(screen.getByText("25% completed · ~15m remaining")).toBeInTheDocument();
+    expect(screen.getByText("~15m remaining")).toBeInTheDocument();
   });
 
   it("navigates to /player/[currentBookId] when Play is clicked without active audio", () => {
@@ -95,7 +95,7 @@ describe("Global persistent AudioPlayer mini-player", () => {
     expect(usePlayerStore.getState().activeBookId).toBe("book-2");
     expect(screen.getByText(/Dracula · Chapter 5/i)).toBeInTheDocument();
     // 50% of 2400s = 1200s = 20m remaining
-    expect(screen.getByText("50% completed · ~20m remaining")).toBeInTheDocument();
+    expect(screen.getByText("~20m remaining")).toBeInTheDocument();
 
     // Verify completion percentage without invented time when duration is unavailable
     act(() => {
