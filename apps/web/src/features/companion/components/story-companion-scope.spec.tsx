@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { BookNarrationSegment } from "@/lib/book-parser";
 import { services } from "@/services";
@@ -216,5 +216,159 @@ describe("StoryCompanionDrawer layout, spoiler protection & scrolling", () => {
     } finally {
       globalThis.Audio = OriginalAudio;
     }
+  });
+
+  it("records voice via mic button near Send, transcribes into input for review/editing, and cancels cleanly", async () => {
+    const trackStopMock = vi.fn();
+    const getUserMediaMock = vi.fn().mockResolvedValue({
+      getTracks: () => [{ stop: trackStopMock }],
+    });
+
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: getUserMediaMock },
+    });
+
+    class MockMediaRecorder {
+      mimeType = "audio/webm";
+      state = "inactive";
+      ondataavailable: ((e: { data: Blob }) => void) | null = null;
+      onstop: (() => void) | null = null;
+      start() {
+        this.state = "recording";
+      }
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable?.({ data: new Blob(["voice-bytes"], { type: "audio/webm" }) });
+        this.onstop?.();
+      }
+    }
+
+    vi.stubGlobal("MediaRecorder", MockMediaRecorder);
+
+    const transcribeSpy = vi.spyOn(services.companion, "transcribeSpeech").mockResolvedValue({
+      transcript: "What did she mean by dipped suddenly down?",
+      language_code: "en-IN",
+      model: "saaras:v4",
+      mode: "transcribe",
+      request_id: "req-comp-1",
+    });
+
+    const streamSpy = vi.spyOn(services.companion, "streamMessage").mockResolvedValue({
+      userMessage: {
+        id: "u-msg-mic-1",
+        conversationId,
+        role: "USER",
+        content: "What did she mean by dipped suddenly down? In chapter 1",
+        inputType: "TEXT",
+        createdAt: new Date().toISOString(),
+      },
+      assistantMessage: {
+        id: "a-msg-mic-1",
+        conversationId,
+        role: "ASSISTANT",
+        content: "The rabbit-hole turned sharply downward.",
+        inputType: "TEXT",
+        audioUrl: null,
+        createdAt: new Date().toISOString(),
+      },
+    });
+
+    render(
+      <StoryCompanionDrawer
+        open={true}
+        onOpenChange={vi.fn()}
+        bookId={bookId}
+        bookTitle="Field Notes"
+        bookAuthor="Test Author"
+        segments={segments}
+        currentSegmentIndex={0}
+      />
+    );
+
+    // 1. Start and cancel recording -> must not transcribe
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Record voice question" }));
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Cancel voice recording" })).toBeInTheDocument();
+    });
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Cancel voice recording" }));
+    });
+    expect(transcribeSpy).not.toHaveBeenCalled();
+    expect(trackStopMock).toHaveBeenCalled();
+
+    // 2. Start and stop recording -> transcribes into textarea without auto-sending
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Record voice question" }));
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Stop recording voice question" })).toBeInTheDocument();
+    });
+
+    expect(screen.getByRole("button", { name: "Send question" })).toBeDisabled();
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Stop recording voice question" }));
+    });
+
+    await waitFor(() => {
+      expect(transcribeSpy).toHaveBeenCalledWith(
+        expect.any(Blob),
+        expect.objectContaining({ fileName: "companion-question.webm" })
+      );
+    });
+
+    const textarea = screen.getByLabelText("Question for Story Companion") as HTMLTextAreaElement;
+    expect(textarea.value).toBe("What did she mean by dipped suddenly down?");
+    expect(streamSpy).not.toHaveBeenCalled();
+
+    // User can edit transcribed draft and click Send
+    fireEvent.change(textarea, {
+      target: { value: `${textarea.value} In chapter 1` },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Send question" }));
+
+    await waitFor(() => {
+      expect(streamSpy).toHaveBeenCalledWith(
+        expect.objectContaining({
+          content: "What did she mean by dipped suddenly down? In chapter 1",
+        })
+      );
+    });
+  });
+
+  it("displays microphone permission error cleanly in Story Companion composer", async () => {
+    vi.stubGlobal("MediaRecorder", class {});
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: {
+        getUserMedia: vi
+          .fn()
+          .mockRejectedValue(new DOMException("Permission denied", "NotAllowedError")),
+      },
+    });
+
+    render(
+      <StoryCompanionDrawer
+        open={true}
+        onOpenChange={vi.fn()}
+        bookId={bookId}
+        bookTitle="Field Notes"
+        bookAuthor="Test Author"
+        segments={segments}
+        currentSegmentIndex={0}
+      />
+    );
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Record voice question" }));
+    });
+
+    await waitFor(() => {
+      expect(screen.getByRole("alert")).toHaveTextContent(/Microphone permission was denied/i);
+    });
   });
 });

@@ -3,6 +3,8 @@
 import {
   AlertCircle,
   Loader2,
+  Mic,
+  MicOff,
   Play,
   RotateCcw,
   Send,
@@ -22,6 +24,7 @@ import {
 } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { useVoiceDictation } from "@/hooks/use-voice-dictation";
 import type { BookNarrationSegment } from "@/lib/book-parser";
 import { cn } from "@/lib/utils";
 import { useStoryCompanion } from "../hooks/use-story-companion";
@@ -57,6 +60,7 @@ export function StoryCompanionDrawer({
   const [input, setInput] = useState("");
   const [spoilerBannerDismissed, setSpoilerBannerDismissed] = useState(false);
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
   const isNearBottomRef = useRef(true);
   const handledVoiceQuestionIdRef = useRef<number | null>(null);
 
@@ -94,11 +98,30 @@ export function StoryCompanionDrawer({
     currentSegmentIndex,
   });
 
+  const {
+    isRecording,
+    isTranscribing,
+    voiceError,
+    clearVoiceError,
+    startRecording,
+    stopRecording,
+    cancelRecording,
+  } = useVoiceDictation({
+    languageCode: "unknown",
+    fileName: "companion-question.webm",
+    onBeforeRecord: stopVoicePlayback,
+    onTranscript: (transcript) => {
+      setInput((prev) => (prev.trim() ? `${prev.trim()} ${transcript}` : transcript));
+      requestAnimationFrame(() => textareaRef.current?.focus());
+    },
+  });
+
   useEffect(() => {
     if (!open) {
       stopVoicePlayback();
+      cancelRecording();
     }
-  }, [open, stopVoicePlayback]);
+  }, [open, stopVoicePlayback, cancelRecording]);
 
   useEffect(() => {
     const el = scrollContainerRef.current;
@@ -128,30 +151,31 @@ export function StoryCompanionDrawer({
   const currentSection =
     segments[currentSegmentIndex]?.sectionTitle ?? "Current Section";
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (!input.trim() || isStreaming) return;
+  const submitCurrentInput = () => {
+    if (!input.trim() || isStreaming || isRecording) return;
     const q = input;
     setInput("");
+    clearVoiceError();
     isNearBottomRef.current = true;
     void sendQuestion(q, true);
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    submitCurrentInput();
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault();
-      if (input.trim() && !isStreaming) {
-        const q = input;
-        setInput("");
-        isNearBottomRef.current = true;
-        void sendQuestion(q, true);
-      }
+      submitCurrentInput();
     }
   };
 
   const handleOpenChange = (nextOpen: boolean) => {
     if (!nextOpen) {
       stopVoicePlayback();
+      cancelRecording();
     }
     onOpenChange(nextOpen);
   };
@@ -414,22 +438,102 @@ export function StoryCompanionDrawer({
         {/* 4. FIXED MESSAGE COMPOSER */}
         <form
           onSubmit={handleSubmit}
-          className="shrink-0 border-t border-border/80 bg-card/80 px-3.5 py-3 backdrop-blur-md"
+          className="shrink-0 space-y-2 border-t border-border/80 bg-card/80 px-3.5 py-3 backdrop-blur-md"
         >
-          <div className="flex items-end gap-2 rounded-2xl border border-border bg-background/80 px-3 py-2 focus-within:border-primary/50">
+          {voiceError && (
+            <p role="alert" className="px-1 text-[11px] text-destructive">
+              {voiceError}
+            </p>
+          )}
+
+          {(isRecording || isTranscribing) && (
+            <div className="flex items-center gap-2 px-1 text-[11px] text-muted-foreground">
+              {isRecording ? (
+                <>
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full bg-destructive animate-pulse"
+                  />
+                  <span>Recording voice question... tap stop to insert text</span>
+                </>
+              ) : (
+                <>
+                  <Loader2 className="h-3 w-3 animate-spin text-primary" />
+                  <span>Transcribing voice with Saaras...</span>
+                </>
+              )}
+            </div>
+          )}
+
+          <div className="flex items-end gap-1.5 rounded-2xl border border-border bg-background/80 px-3 py-2 focus-within:border-primary/50">
             <textarea
+              ref={textareaRef}
               rows={2}
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
-              placeholder="Ask about characters, plot, or a passage..."
+              aria-label="Question for Story Companion"
+              placeholder={
+                isRecording
+                  ? "Listening... click Stop to transcribe"
+                  : isTranscribing
+                    ? "Transcribing voice..."
+                    : "Ask about characters, plot, or a passage..."
+              }
               disabled={isStreaming}
               className="max-h-24 flex-1 resize-none bg-transparent text-[13px] text-foreground placeholder:text-muted-foreground focus-visible:outline-none"
             />
+
+            {isRecording ? (
+              <>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  onClick={cancelRecording}
+                  aria-label="Cancel voice recording"
+                  title="Cancel recording"
+                  className="h-9 w-9 shrink-0 rounded-full border-border bg-card/80 text-muted-foreground hover:bg-muted hover:text-foreground"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="destructive"
+                  onClick={stopRecording}
+                  aria-label="Stop recording voice question"
+                  title="Stop & transcribe"
+                  className="h-9 w-9 shrink-0 rounded-full shadow-sm"
+                >
+                  <MicOff className="h-4 w-4" />
+                </Button>
+              </>
+            ) : (
+              <Button
+                type="button"
+                size="icon"
+                variant="outline"
+                disabled={isStreaming || isTranscribing}
+                onClick={() => void startRecording()}
+                aria-label={
+                  isTranscribing ? "Transcribing voice question" : "Record voice question"
+                }
+                title="Record voice question"
+                className="h-9 w-9 shrink-0 rounded-full border-border bg-card/80 text-foreground transition-colors hover:border-primary/45 hover:bg-muted disabled:opacity-45"
+              >
+                {isTranscribing ? (
+                  <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                ) : (
+                  <Mic className="h-4 w-4" />
+                )}
+              </Button>
+            )}
+
             <Button
               type="submit"
               size="icon"
-              disabled={isStreaming || !input.trim()}
+              disabled={isStreaming || isRecording || !input.trim()}
               aria-label="Send question"
               className="h-9 w-9 shrink-0 rounded-full bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-[var(--reamora-accent-hover)] disabled:opacity-45"
             >
