@@ -897,4 +897,92 @@ describe("mobile microphone permission flow", () => {
       });
     }
   });
+
+  it("shows REQUESTING state while getUserMedia is pending, deduplicates concurrent requests, and renders unsupported state", async () => {
+    let resolveStream!: (stream: MediaStream) => void;
+    const mockStream = {
+      getTracks: () => [{ stop: vi.fn() }],
+    } as unknown as MediaStream;
+
+    setupMediaMocks(
+      () =>
+        new Promise((resolve) => {
+          resolveStream = resolve;
+        })
+    );
+
+    const actionContext = {
+      segments: [],
+      currentSegmentIndex: 0,
+      currentPage: 1,
+      totalPages: 10,
+      isPlaying: false,
+      volume: 1,
+      playbackSpeed: 1,
+      narratorId: DEFAULT_NARRATOR_ID,
+      narrators: NARRATORS_MOCK,
+      readerAppearance: DEFAULT_READER_APPEARANCE,
+      togglePlay: vi.fn().mockResolvedValue(undefined),
+      pauseAtCurrentPosition: vi.fn(),
+      resumeFromSnapshot: vi.fn().mockResolvedValue(undefined),
+      goToSegment: vi.fn(),
+      goToReaderPage: vi.fn(async (p: number) => ({ ok: true, pageNumber: p, totalPages: 10 })),
+      nextSegment: vi.fn(),
+      previousSegment: vi.fn(),
+      setVolume: vi.fn(),
+      setPlaybackSpeed: vi.fn(),
+      changeNarrator: vi.fn(),
+      updateReaderAppearance: vi.fn(),
+      openAppearanceStudio: vi.fn(),
+      openStoryCompanionWithQuestion: vi.fn(),
+      enterFullscreen: vi.fn().mockResolvedValue({ ok: true }),
+      exitFullscreen: vi.fn().mockResolvedValue({ ok: true }),
+      goToDashboard: vi.fn(),
+    };
+
+    const { result } = renderHook(() =>
+      useGlobalVoiceControl({
+        bookId: "book-1",
+        bookTitle: "Alice",
+        actionContext,
+        beginInteraction: vi.fn(),
+        endInteraction: vi.fn(),
+      })
+    );
+
+    try {
+      act(() => {
+        void result.current.startHoldToTalk();
+        void result.current.startHoldToTalk();
+      });
+
+      expect(navigator.mediaDevices.getUserMedia).toHaveBeenCalledTimes(1);
+      expect(result.current.phase).toBe("REQUESTING");
+
+      await act(async () => {
+        resolveStream(mockStream);
+      });
+
+      expect(result.current.phase).toBe("LISTENING");
+      expect(result.current.permissionState).toBe("granted");
+
+      render(
+        <GlobalVoiceControlOverlay
+          phase="PERMISSION_DENIED"
+          permissionState="unavailable"
+          statusMessage="Unsupported"
+          transcript=""
+          showOnboardingHint={false}
+          onStartListening={vi.fn()}
+          onStopAndSend={vi.fn()}
+          onRetry={vi.fn()}
+          onCancel={vi.fn()}
+        />
+      );
+      expect(screen.getByText("Microphone not supported")).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Enable microphone/i })).not.toBeInTheDocument();
+    } finally {
+      restoreMediaMocks();
+    }
+  });
 });

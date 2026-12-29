@@ -35,8 +35,11 @@ const WAVE_HEIGHTS = [35, 70, 100, 55, 85];
 
 function getPermissionHeading(permissionState: MicPermissionState): string {
   if (permissionState === "insecure") return "HTTPS required for microphone";
+  if (permissionState === "unavailable") return "Microphone not supported";
   if (permissionState === "dismissed") return "Microphone permission needed";
-  if (permissionState === "unknown") return "Enable microphone access";
+  if (permissionState === "unknown" || permissionState === "prompt") {
+    return "Enable microphone access";
+  }
   return "Microphone access is blocked";
 }
 
@@ -47,7 +50,10 @@ function getPermissionGuidance(
   if (permissionState === "insecure") {
     return "Microphone access requires a secure HTTPS connection (localhost is an exception). Open Reamora over HTTPS and try again.";
   }
-  if (permissionState === "dismissed") {
+  if (permissionState === "unavailable") {
+    return "This browser or device does not support microphone recording. Try Chrome on Android or Safari on iOS.";
+  }
+  if (permissionState === "dismissed" || permissionState === "unknown" || permissionState === "prompt") {
     return "Tap Enable microphone below and allow access when your browser prompts you.";
   }
   if (platform === "android-chrome") {
@@ -75,7 +81,7 @@ export function GlobalVoiceControlOverlay({
 }: GlobalVoiceControlOverlayProps) {
   if (phase === "IDLE") {
     return (
-      <div className="fixed bottom-4 right-4 z-30 flex flex-col items-end gap-2">
+      <div className="fixed bottom-4 right-4 z-30 hidden flex-col items-end gap-2 md:flex">
         {showOnboardingHint && (
           <div
             role="status"
@@ -91,7 +97,7 @@ export function GlobalVoiceControlOverlay({
           aria-label="Tap to speak voice command"
           title="Hold CAPS LOCK, Alt+Space, or click to speak"
           onClick={onStartListening}
-          className="inline-flex h-10 items-center gap-2 rounded-full border border-white/15 bg-[#24192e]/85 px-3.5 text-xs font-medium text-[#f5ebf7] shadow-lg backdrop-blur-md transition-colors hover:bg-[#332442]"
+          className="inline-flex h-10 touch-manipulation items-center gap-2 rounded-full border border-white/15 bg-[#24192e]/85 px-3.5 text-xs font-medium text-[#f5ebf7] shadow-lg backdrop-blur-md transition-colors hover:bg-[#332442]"
         >
           <Mic className="h-3.5 w-3.5 text-[#c79ce0]" />
           <span className="hidden sm:inline">Tap to Speak</span>
@@ -105,7 +111,7 @@ export function GlobalVoiceControlOverlay({
       role="status"
       aria-live="polite"
       aria-label="Global Voice Control"
-      className="fixed bottom-4 right-4 z-40 w-[min(350px,calc(100vw-2rem))] rounded-2xl border border-[#cfaee0]/30 bg-[#23172f]/95 p-3.5 text-[#f7eff8] shadow-2xl backdrop-blur-xl"
+      className="fixed bottom-[calc(4.75rem+env(safe-area-inset-bottom))] right-3 z-40 w-[min(350px,calc(100vw-1.5rem))] rounded-2xl border border-[#cfaee0]/30 bg-[#23172f]/95 p-3.5 text-[#f7eff8] shadow-2xl backdrop-blur-xl md:bottom-4 md:right-4 md:w-[min(350px,calc(100vw-2rem))]"
     >
       <div className="flex items-start justify-between gap-2.5">
         <div className="flex min-w-0 items-center gap-2.5">
@@ -114,7 +120,9 @@ export function GlobalVoiceControlOverlay({
               <Mic className="h-4 w-4 animate-pulse" />
             </span>
           )}
-          {(phase === "PROCESSING" || phase === "EXECUTING") && (
+          {(phase === "REQUESTING" ||
+            phase === "PROCESSING" ||
+            phase === "EXECUTING") && (
             <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#b895cb]/20 text-[#d8b4f0]">
               <Loader2 className="h-4 w-4 animate-spin" />
             </span>
@@ -139,29 +147,33 @@ export function GlobalVoiceControlOverlay({
 
           <div className="min-w-0">
             <p className="text-xs font-semibold text-[#faf4fc]">
-              {phase === "LISTENING"
-                ? "Listening..."
-                : phase === "PROCESSING"
-                  ? statusMessage
-                  : phase === "EXECUTING"
-                    ? "Executing..."
-                    : phase === "COMPANION"
-                      ? "Story Companion"
-                      : phase === "SUCCESS"
-                        ? "Done"
-                        : phase === "PERMISSION_DENIED"
-                          ? getPermissionHeading(permissionState)
-                          : phase === "CLARIFICATION"
-                            ? "Clarification Needed"
-                            : "Voice Control Error"}
+              {phase === "REQUESTING"
+                ? "Requesting microphone..."
+                : phase === "LISTENING"
+                  ? "Listening..."
+                  : phase === "PROCESSING"
+                    ? statusMessage
+                    : phase === "EXECUTING"
+                      ? "Executing..."
+                      : phase === "COMPANION"
+                        ? "Story Companion"
+                        : phase === "SUCCESS"
+                          ? "Done"
+                          : phase === "PERMISSION_DENIED"
+                            ? getPermissionHeading(permissionState)
+                            : phase === "CLARIFICATION"
+                              ? "Clarification Needed"
+                              : "Voice Control Error"}
             </p>
             {phase !== "PROCESSING" && (
               <p className="mt-0.5 break-words text-[11.5px] text-[#d0bddb]">
-                {phase === "LISTENING"
-                  ? "Speak your command, then release or click Stop & Send."
-                  : phase === "PERMISSION_DENIED"
-                    ? getPermissionGuidance(platform, permissionState)
-                    : statusMessage}
+                {phase === "REQUESTING"
+                  ? "Allow microphone access when your browser prompts you."
+                  : phase === "LISTENING"
+                    ? "Speak your command, then release or click Stop & Send."
+                    : phase === "PERMISSION_DENIED"
+                      ? getPermissionGuidance(platform, permissionState)
+                      : statusMessage}
               </p>
             )}
           </div>
@@ -247,18 +259,20 @@ export function GlobalVoiceControlOverlay({
 
       {phase === "PERMISSION_DENIED" && (
         <div className="mt-2.5 flex items-center justify-end gap-2">
-          <button
-            type="button"
-            onClick={onRetry}
-            className="inline-flex items-center gap-1 rounded-full bg-[#8d52ab] px-3 py-1 text-[11px] font-medium text-white transition-colors hover:bg-[#9d60bc]"
-          >
-            <RotateCcw className="h-3 w-3" />
-            <span>{permissionState === "denied" ? "Try again" : "Enable microphone"}</span>
-          </button>
+          {permissionState !== "unavailable" && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="inline-flex touch-manipulation items-center gap-1 rounded-full bg-[#8d52ab] px-3 py-1 text-[11px] font-medium text-white transition-colors hover:bg-[#9d60bc]"
+            >
+              <RotateCcw className="h-3 w-3" />
+              <span>{permissionState === "denied" ? "Try again" : "Enable microphone"}</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={onCancel}
-            className="inline-flex items-center gap-1 rounded-full border border-white/10 bg-transparent px-2.5 py-1 text-[11px] font-medium text-[#d0bddb] hover:bg-white/10"
+            className="inline-flex touch-manipulation items-center gap-1 rounded-full border border-white/10 bg-transparent px-2.5 py-1 text-[11px] font-medium text-[#d0bddb] hover:bg-white/10"
           >
             <span>Close</span>
           </button>

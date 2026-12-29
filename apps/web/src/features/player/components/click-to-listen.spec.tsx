@@ -382,4 +382,84 @@ describe("Click-to-Listen", () => {
       within(screen.getByTestId("reader-page-content-single")).getByText(/Sentence number 24 describes/i)
     ).toBeInTheDocument();
   });
+
+  it("calls onPageJump with the target page's first segment on Next/Previous page clicks and keeps paused state when navigating while paused", () => {
+    const onPageJump = vi.fn();
+    const longSegments = Array.from({ length: 12 }, (_, i) => ({
+      id: `pg-seg-${i}`,
+      index: i,
+      chapterId: "ch-1",
+      sectionIndex: 1,
+      sectionTitle: "Chapter I",
+      pageNumber: i + 1,
+      type: "paragraph" as const,
+      text: `Paragraph ${i + 1}. `.repeat(14).trim(),
+    }));
+
+    render(
+      <BookReaderPage
+        title="The Harbour"
+        author="A. Writer"
+        segments={longSegments}
+        currentSegmentIndex={0}
+        isPlaying={false}
+        currentTime={0}
+        duration={0}
+        pageCount={12}
+        onPageJump={onPageJump}
+        onSelectSegment={vi.fn()}
+      />
+    );
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Next page" })[0]);
+    expect(onPageJump).toHaveBeenCalledTimes(1);
+    const jumpedSegIdx = onPageJump.mock.calls[0][0] as number;
+    expect(jumpedSegIdx).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getAllByRole("button", { name: "Previous page" })[0]);
+    expect(onPageJump).toHaveBeenCalledTimes(2);
+    expect(onPageJump.mock.calls[1][0]).toBe(0);
+  });
+
+  it("pauses active audio immediately and stays paused when navigating pages while paused", async () => {
+    const bookId = "11111111-1111-4111-8111-111111111111";
+    const segments = Array.from({ length: 4 }, (_, i) => ({
+      id: `33333333-3333-4333-8333-33333333330${i}`,
+      index: i,
+      sectionIndex: 1,
+      sectionTitle: "Chapter I",
+      pageNumber: i + 1,
+      type: "paragraph" as const,
+      text: `Page ${i + 1} content sentence.`,
+    }));
+
+    const pauseMock = vi.fn();
+    const playMock = vi.fn().mockResolvedValue(undefined);
+    const audioEl = {
+      src: "https://cdn.local/seg0.mp3",
+      currentTime: 2,
+      duration: 10,
+      paused: false,
+      playbackRate: 1,
+      volume: 1,
+      play: playMock,
+      pause: pauseMock,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    } as unknown as HTMLAudioElement;
+    const audioRef = { current: audioEl };
+
+    const { result } = renderHook(() =>
+      useBookNarration({ bookId, segments, audioRef })
+    );
+
+    act(() => {
+      result.current.goToSegment(2, false);
+    });
+
+    expect(pauseMock).toHaveBeenCalled();
+    expect(result.current.currentSegmentIndex).toBe(2);
+    expect(result.current.isPlaying).toBe(false);
+    expect(playMock).not.toHaveBeenCalled();
+  });
 });

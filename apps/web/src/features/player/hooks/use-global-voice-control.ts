@@ -14,6 +14,7 @@ import { READER_FONT_OPTIONS } from "../config/reader-typography";
 
 export type VoiceControlPhase =
   | "IDLE"
+  | "REQUESTING"
   | "LISTENING"
   | "PROCESSING"
   | "EXECUTING"
@@ -223,6 +224,7 @@ export function useGlobalVoiceControl({
   const startHoldToTalk = useCallback(async () => {
     if (
       isStartingRef.current ||
+      phaseRef.current === "REQUESTING" ||
       phaseRef.current === "LISTENING" ||
       phaseRef.current === "PROCESSING"
     ) {
@@ -237,7 +239,6 @@ export function useGlobalVoiceControl({
     releasedDuringStartRef.current = false;
     cancelledRef.current = false;
     setShowOnboardingHint(false);
-    beginInteraction("voice-control");
 
     if (typeof window !== "undefined" && window.isSecureContext === false) {
       isStartingRef.current = false;
@@ -246,7 +247,6 @@ export function useGlobalVoiceControl({
       setStatusMessage(
         "Microphone access requires a secure HTTPS connection (localhost is an exception)."
       );
-      endInteraction("voice-control", { keepPaused: false });
       return;
     }
 
@@ -257,15 +257,31 @@ export function useGlobalVoiceControl({
     ) {
       isStartingRef.current = false;
       setPermissionState("unavailable");
-      setPhase("ERROR");
+      setPhase("PERMISSION_DENIED");
       setStatusMessage("Microphone recording is not supported in this browser.");
-      endInteraction("voice-control", { keepPaused: false });
       return;
     }
+
+    beginInteraction("voice-control");
+    setPhase("REQUESTING");
+    setStatusMessage("Requesting microphone access...");
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       isStartingRef.current = false;
+
+      const tracks =
+        typeof stream.getAudioTracks === "function"
+          ? stream.getAudioTracks()
+          : stream.getTracks();
+      const hasLiveAudio = tracks.some(
+        (t) => (t as MediaStreamTrack).readyState !== "ended"
+      );
+      if (!hasLiveAudio) {
+        for (const t of stream.getTracks()) t.stop();
+        throw new Error("No active microphone audio stream was acquired.");
+      }
+
       setPermissionState("granted");
 
       if (!mountedRef.current || cancelledRef.current || releasedDuringStartRef.current) {
@@ -283,6 +299,27 @@ export function useGlobalVoiceControl({
 
       const recorder = new MediaRecorder(stream);
       mediaRecorderRef.current = recorder;
+
+      for (const track of tracks) {
+        if (typeof (track as MediaStreamTrack).addEventListener === "function") {
+          (track as MediaStreamTrack).addEventListener(
+            "ended",
+            () => {
+              if (recorder.state !== "inactive") {
+                recorder.stop();
+              } else {
+                stopTracks();
+                if (mountedRef.current && phaseRef.current === "LISTENING") {
+                  setPhase("IDLE");
+                  setStatusMessage("Microphone disconnected. Tap to speak again.");
+                  endInteraction("voice-control", { keepPaused: false });
+                }
+              }
+            },
+            { once: true }
+          );
+        }
+      }
 
       recorder.ondataavailable = (ev) => {
         if (ev.data && ev.data.size > 0) {
@@ -302,9 +339,8 @@ export function useGlobalVoiceControl({
           return;
         }
 
-        const blob = new Blob(chunksRef.current, {
-          type: recorder.mimeType || "audio/webm",
-        });
+        const mime = recorder.mimeType || "audio/webm";
+        const blob = new Blob(chunksRef.current, { type: mime });
         chunksRef.current = [];
 
         if (blob.size === 0) {
@@ -314,13 +350,21 @@ export function useGlobalVoiceControl({
           return;
         }
 
+        const fileName = mime.includes("mp4")
+          ? "voice-command.m4a"
+          : mime.includes("ogg")
+            ? "voice-command.ogg"
+            : mime.includes("wav")
+              ? "voice-command.wav"
+              : "voice-command.webm";
+
         setPhase("PROCESSING");
         setStatusMessage("Transcribing...");
 
         void services.companion
           .transcribeSpeech(blob, {
             languageCode: "en-IN",
-            fileName: "voice-command.webm",
+            fileName,
           })
           .then(async (res) => {
             if (!mountedRef.current) return;

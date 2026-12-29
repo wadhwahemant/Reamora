@@ -10,6 +10,7 @@ import {
   Loader2,
   Maximize2,
   Menu,
+  Mic,
   Minimize2,
   Pause,
   Play,
@@ -53,6 +54,7 @@ import { useInteractionPauseManager } from "../hooks/use-interaction-pause";
 import {
   buildSkippedSegmentSet,
   classifyBookSegments,
+  findNextEligibleSegmentIndex,
   getActiveSkippableSection,
 } from "../utils/content-filtering";
 import { AppearanceStudioDialog } from "./AppearanceStudioDialog";
@@ -98,6 +100,7 @@ function HydratedBookPlayer({
   const [activeTranslatedLang, setActiveTranslatedLang] = useState<string | null>(null);
   const [translationsMap, setTranslationsMap] = useState<Record<string, string>>({});
   const [voiceMenuOpen, setVoiceMenuOpen] = useState(false);
+  const [mobileChromeHidden, setMobileChromeHidden] = useState(false);
 
   const displayedSegments = useMemo(() => {
     if (!activeTranslatedLang || Object.keys(translationsMap).length === 0) {
@@ -727,6 +730,10 @@ function HydratedBookPlayer({
     ? "border-black/15 bg-black/8 text-[#1f191d] hover:bg-black/15"
     : "border-white/15 bg-white/10 text-[#f7efe6] hover:bg-white/18";
 
+  const activeNarratorProfile =
+    availableNarrators.find((n) => n.id === narratorId) ?? getNarratorProfileById(narratorId);
+  const activeNarratorShortName = activeNarratorProfile.name.split(" ")[0] || activeNarratorProfile.name;
+
   return (
     <div
       ref={readerContainerRef}
@@ -757,19 +764,24 @@ function HydratedBookPlayer({
 
       {/* Minimal Floating Header */}
       {!isFullscreenReading && (
-        <header className="relative z-20 mx-auto flex w-full max-w-[1280px] shrink-0 items-center justify-between gap-2 px-3 py-2 sm:px-8 sm:py-2.5">
-          <div className="flex items-center gap-1.5 sm:gap-2">
+        <header
+          className={cn(
+            "relative z-20 mx-auto w-full max-w-[1280px] shrink-0 items-center justify-between gap-2 px-3 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] sm:px-8 sm:py-2.5",
+            mobileChromeHidden && !playerExpanded ? "hidden md:flex" : "flex"
+          )}
+        >
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <Link
               href={ROUTES.APP_HOME}
               aria-label="Back to Dashboard"
               title="Back to Dashboard"
               className={cn(
-                "inline-flex h-8 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium backdrop-blur-sm transition-colors sm:h-9 sm:px-3.5",
+                "inline-flex h-9 w-9 items-center justify-center gap-1.5 rounded-full border text-xs font-medium backdrop-blur-sm transition-colors md:w-auto md:px-3.5",
                 headerPillClass
               )}
             >
-              <ArrowLeft className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className={segments.length > 0 ? "hidden sm:inline" : ""}>Dashboard</span>
+              <ArrowLeft className="h-4 w-4" />
+              <span className={segments.length > 0 ? "hidden md:inline" : ""}>Dashboard</span>
             </Link>
             {segments.length > 0 && (
               <button
@@ -778,19 +790,49 @@ function HydratedBookPlayer({
                 aria-expanded={chaptersOpen}
                 onClick={() => setChaptersOpen((open) => !open)}
                 className={cn(
-                  "inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-sm transition-colors sm:h-9 sm:gap-2 sm:px-4",
+                  "inline-flex h-9 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium backdrop-blur-sm transition-colors min-[360px]:px-3 sm:gap-2 sm:px-4",
                   headerPillClass
                 )}
               >
-                <Menu className="h-4 w-4" />
-                <span>Chapters</span>
+                <Menu className="h-4 w-4 shrink-0" />
+                <span className="hidden min-[360px]:inline">Chapters</span>
               </button>
             )}
           </div>
 
+          {/* Mobile compact narrator status pill */}
+          {segments.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPlayerExpanded(true)}
+              aria-label={`Narrator: ${activeNarratorProfile.name}. Open player controls`}
+              className={cn(
+                "inline-flex h-8 min-w-0 max-w-[140px] items-center gap-1.5 rounded-full border px-2.5 text-[11.5px] font-medium backdrop-blur-sm transition-colors md:hidden",
+                headerPillClass
+              )}
+            >
+              <span
+                aria-hidden="true"
+                className={cn(
+                  "h-1.5 w-1.5 shrink-0 rounded-full",
+                  isPlaying
+                    ? "animate-pulse bg-emerald-400"
+                    : isGenerating
+                      ? "animate-pulse bg-amber-400"
+                      : "bg-[#cfaee0]"
+                )}
+              />
+              <span className="truncate">{activeNarratorShortName}</span>
+              {playbackSpeed !== 1 && (
+                <span className="shrink-0 tabular-nums opacity-75">{playbackSpeed}x</span>
+              )}
+            </button>
+          )}
+
+          {/* Desktop Reamora wordmark */}
           <Link
             href={ROUTES.APP_HOME}
-            className="inline-flex items-center gap-1.5 font-serif text-base font-medium tracking-wide transition-opacity hover:opacity-85 sm:gap-2 sm:text-lg"
+            className="hidden items-center gap-2 font-serif text-lg font-medium tracking-wide transition-opacity hover:opacity-85 md:inline-flex"
           >
             <Sparkles
               className={cn(
@@ -801,7 +843,7 @@ function HydratedBookPlayer({
             <span>Reamora</span>
           </Link>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
             <EnchantedStreakWidget
               compact
               isLightBackdrop={resolvedAppearance.isLightBackground}
@@ -814,7 +856,7 @@ function HydratedBookPlayer({
                 title="Full-screen reading mode"
                 onClick={toggleFullscreenReading}
                 className={cn(
-                  "inline-flex h-9 w-9 items-center justify-center rounded-full border backdrop-blur-sm transition-colors",
+                  "hidden h-9 w-9 items-center justify-center rounded-full border backdrop-blur-sm transition-colors md:inline-flex",
                   headerPillClass
                 )}
               >
@@ -874,7 +916,12 @@ function HydratedBookPlayer({
         className={
           isFullscreenReading
             ? "relative z-10 flex min-h-0 w-full flex-1 flex-col items-center justify-center p-1.5 sm:p-2"
-            : "relative z-10 mx-auto flex min-h-0 w-full max-w-[1240px] flex-1 flex-col items-center justify-center px-2.5 pb-24 pt-1 sm:px-8 sm:pb-16"
+            : cn(
+              "relative z-10 mx-auto flex min-h-0 w-full max-w-[1240px] flex-1 flex-col items-center justify-center px-1.5 pt-0.5 sm:px-8 sm:pt-1 md:pb-16",
+              mobileChromeHidden && !playerExpanded
+                ? "pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+                : "pb-[calc(5.25rem+env(safe-area-inset-bottom))]"
+            )
         }
       >
         {explanationCard && (
@@ -982,10 +1029,23 @@ function HydratedBookPlayer({
               onPageInfoChange={handlePageInfoChange}
               requestedPage={requestedPage}
               onNavigateToPageTarget={handleNavigateToPageTarget}
+              onPageJump={(firstSegIdx) => {
+                notifyReaderInteraction();
+                const eligible =
+                  findNextEligibleSegmentIndex(
+                    firstSegIdx,
+                    segments.length,
+                    skippedSegmentIndices
+                  ) ?? firstSegIdx;
+                updateSnapshotTarget(eligible, 0);
+                goToSegment(eligible, isPlaying);
+              }}
               onSelectSegment={(idx, sentenceIdx, ratio) => {
                 notifyReaderInteraction();
                 goToSegment(idx, true, ratio ?? 0, sentenceIdx);
               }}
+              mobileChromeHidden={mobileChromeHidden}
+              onToggleMobileChrome={() => setMobileChromeHidden((hidden) => !hidden)}
             />
           </div>
         )}
@@ -995,7 +1055,7 @@ function HydratedBookPlayer({
         <aside
           role="status"
           aria-label="Living Narrator Reaction"
-          className="fixed right-4 top-20 z-30 w-[min(340px,calc(100vw-2rem))] rounded-2xl border border-[#d6c5ba] bg-[#fbf7f2]/95 p-4 text-[#231921] shadow-[0_18px_42px_-12px_rgba(35,25,33,0.38)] backdrop-blur-md"
+          className="fixed left-3 right-3 top-14 z-30 rounded-2xl border border-[#d6c5ba] bg-[#fbf7f2]/95 p-3.5 text-[#231921] shadow-[0_18px_42px_-12px_rgba(35,25,33,0.38)] backdrop-blur-md sm:left-auto sm:right-4 sm:top-20 sm:w-[340px] sm:p-4"
         >
           <div className="flex items-start justify-between gap-2">
             <div className="flex min-w-0 flex-wrap items-center gap-1.5 text-xs font-medium text-[#4a354d]">
@@ -1073,7 +1133,7 @@ function HydratedBookPlayer({
 
       {/* Contextual Skip to Story Button */}
       {segments.length > 0 && activeSkippableSection && !isFullscreenReading && (
-        <div className="fixed bottom-16 left-1/2 z-30 -translate-x-1/2">
+        <div className="fixed bottom-[calc(5.25rem+env(safe-area-inset-bottom))] left-1/2 z-30 -translate-x-1/2 md:bottom-16">
           <button
             type="button"
             data-testid="skip-intro-button"
@@ -1089,9 +1149,104 @@ function HydratedBookPlayer({
         </div>
       )}
 
-      {/* Minimal Three-Part Bottom Controls */}
+      {/* Mobile Cohesive Bottom Narrator Dock */}
+      {segments.length > 0 && !playerExpanded && !isFullscreenReading && !mobileChromeHidden && (
+        <div className="fixed inset-x-3 bottom-[max(0.6rem,env(safe-area-inset-bottom))] z-30 md:hidden">
+          <div className="mx-auto flex max-w-[440px] items-center justify-between gap-2 rounded-[26px] border border-[#cfaee0]/25 bg-[#22162d]/94 px-2.5 py-2 text-[#f7efe6] shadow-[0_14px_36px_rgba(10,4,16,0.55)] backdrop-blur-xl">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => void togglePlay()}
+                disabled={isGenerating}
+                aria-label={
+                  isGenerating
+                    ? "Generating narration"
+                    : isPlaying
+                      ? "Pause narration"
+                      : "Play narration"
+                }
+                className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#5b3f63] text-[#faf6f2] shadow-md ring-1 ring-[#e2cde8]/40 transition-transform active:scale-95 disabled:opacity-70"
+              >
+                {isGenerating ? (
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                ) : isPlaying ? (
+                  <Pause className="h-5 w-5 fill-current" />
+                ) : (
+                  <Play className="ml-0.5 h-5 w-5 fill-current" />
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPlayerExpanded(true)}
+                aria-label="Open full audio player"
+                className="min-w-0 flex-1 text-left"
+              >
+                <p className="truncate text-xs font-semibold text-[#f7efe6]">
+                  {activeNarratorProfile.name}
+                </p>
+                <p className="truncate text-[11px] tabular-nums text-[#d6c2df]">
+                  {Math.round(bookProgressPercentage)}% · {playbackSpeed}x
+                  {activeEmotion?.emotion && activeEmotion.emotion !== "neutral"
+                    ? ` · ${activeEmotion.emotion}`
+                    : ""}
+                </p>
+              </button>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1">
+              <button
+                type="button"
+                aria-label="Voice Mode"
+                title="Voice Mode"
+                onClick={() => void voiceControl.startHoldToTalk()}
+                className="inline-flex h-9 w-9 touch-manipulation items-center justify-center rounded-full border border-white/12 bg-white/8 text-[#e2cde8] transition-colors active:bg-white/18"
+              >
+                <Mic className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                aria-label="Translate Book"
+                title="Translate Book"
+                onClick={() => setTranslateOpen(true)}
+                className={cn(
+                  "inline-flex h-9 w-9 items-center justify-center rounded-full border transition-colors",
+                  activeTranslatedLang
+                    ? "border-primary/60 bg-primary text-primary-foreground"
+                    : "border-white/12 bg-white/8 text-[#f7efe6] active:bg-white/18"
+                )}
+              >
+                <Languages className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                aria-label="Appearance Studio"
+                title="Reader & Living Narrator Settings"
+                onClick={() => handleAppearanceOpenChange(true)}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/8 text-[#f7efe6] transition-colors active:bg-white/18"
+              >
+                <Settings className="h-4 w-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setPlayerExpanded(true)}
+                aria-label="Expand audio player"
+                title="Expand audio player"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/8 text-[#f7efe6] transition-colors active:bg-white/18"
+              >
+                <ChevronUp className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Minimal Three-Part Bottom Controls (Desktop) */}
       {segments.length > 0 && !playerExpanded && !isFullscreenReading && (
-        <div className="fixed bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center justify-center gap-3.5">
+        <div className="fixed bottom-3 left-1/2 z-30 hidden -translate-x-1/2 items-center justify-center gap-3.5 md:flex">
           {/* LEFT — Translate Book */}
           <button
             type="button"

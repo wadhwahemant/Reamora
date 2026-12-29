@@ -492,7 +492,10 @@ interface BookReaderPageProps {
     ratio?: number;
     autoPlay?: boolean;
   }) => void;
+  onPageJump?: (firstSegmentIndex: number) => void;
   onSelectSegment: (index: number, sentenceIndex?: number, sentenceRatio?: number) => void;
+  mobileChromeHidden?: boolean;
+  onToggleMobileChrome?: () => void;
 }
 
 export function BookReaderPage({
@@ -511,7 +514,10 @@ export function BookReaderPage({
   onPageInfoChange,
   requestedPage,
   onNavigateToPageTarget,
+  onPageJump,
   onSelectSegment,
+  mobileChromeHidden = false,
+  onToggleMobileChrome,
 }: BookReaderPageProps) {
   const resolvedTypography = useMemo(
     () => typography ?? resolveReaderTypography(),
@@ -604,10 +610,11 @@ export function BookReaderPage({
     const isDesktopSpread = containerSize.width >= 960;
     const columnWidth = isDesktopSpread
       ? containerSize.width / 2 - 96
-      : containerSize.width - 56;
-    const charsPerLine = Math.max(28, Math.floor(columnWidth / avgCharWidth));
-    // Reserve outer frame (26px) + page vertical padding (56px) + footer (52px) + safety margin (14px)
-    const availableContentHeight = Math.max(200, containerSize.height - 148);
+      : Math.max(220, containerSize.width - 44);
+    const charsPerLine = Math.max(26, Math.floor(columnWidth / avgCharWidth));
+    // Reserve outer frame + page vertical padding + footer + safety margin
+    const reservedVertical = isDesktopSpread ? 148 : 110;
+    const availableContentHeight = Math.max(180, containerSize.height - reservedVertical);
     const baseMaxLines = Math.max(6, Math.floor(availableContentHeight / linePx));
     const maxLinesPerPage = Math.max(5, baseMaxLines - overflowReductionLines);
 
@@ -816,6 +823,18 @@ export function BookReaderPage({
   const canGoPrevMobile = effectivePageIndex > 0;
   const canGoNextMobile = effectivePageIndex + 1 < pages.length;
 
+  const jumpToPageIndex = (targetIdx: number) => {
+    const clamped = Math.min(Math.max(0, targetIdx), Math.max(0, pages.length - 1));
+    setManualPageIndex(clamped);
+    const targetPage = pages[clamped];
+    const firstItem =
+      targetPage?.items.find((it) => !hiddenSegmentIndices?.has(it.globalIndex)) ??
+      targetPage?.items[0];
+    if (firstItem) {
+      onPageJump?.(firstItem.globalIndex);
+    }
+  };
+
   const renderSegmentBody = (
     item: BookPageItem,
     isActive: boolean
@@ -974,7 +993,7 @@ export function BookReaderPage({
     return (
       <div
         className={cn(
-          "relative flex h-full min-h-0 flex-col justify-between overflow-hidden bg-[var(--reader-page-color)] px-6 py-5 text-[var(--reader-body-color)] transition-colors duration-200 sm:px-9 sm:py-6 lg:px-11 lg:py-7",
+          "relative flex h-full min-h-0 flex-col justify-between overflow-hidden bg-[var(--reader-page-color)] px-4 py-3.5 text-[var(--reader-body-color)] transition-colors duration-200 sm:px-9 sm:py-6 lg:px-11 lg:py-7",
           side === "left" &&
             "rounded-l-[10px] border-r border-[var(--reader-page-border)] shadow-[inset_-18px_0_28px_-18px_rgba(45,25,38,0.16)]",
           side === "right" &&
@@ -1074,7 +1093,7 @@ export function BookReaderPage({
               <button
                 type="button"
                 disabled={!canGoPrevSpread}
-                onClick={() => setManualPageIndex(Math.max(0, (spreadIndex - 1) * 2))}
+                onClick={() => jumpToPageIndex(Math.max(0, (spreadIndex - 1) * 2))}
                 aria-label="Previous page"
                 className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-medium text-[var(--reader-muted-color)] transition-colors hover:bg-black/[0.05] disabled:pointer-events-none disabled:opacity-30"
               >
@@ -1093,7 +1112,7 @@ export function BookReaderPage({
               <button
                 type="button"
                 disabled={!canGoNextSpread}
-                onClick={() => setManualPageIndex((spreadIndex + 1) * 2)}
+                onClick={() => jumpToPageIndex((spreadIndex + 1) * 2)}
                 aria-label="Next page"
                 className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-[12px] font-medium text-[var(--reader-muted-color)] transition-colors hover:bg-black/[0.05] disabled:pointer-events-none disabled:opacity-30"
               >
@@ -1106,22 +1125,37 @@ export function BookReaderPage({
               <button
                 type="button"
                 disabled={!canGoPrevMobile}
-                onClick={() => setManualPageIndex(Math.max(0, effectivePageIndex - 1))}
+                onClick={() => jumpToPageIndex(Math.max(0, effectivePageIndex - 1))}
                 aria-label="Previous page"
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--reader-muted-color)] hover:bg-black/[0.05] disabled:opacity-30"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--reader-muted-color)] hover:bg-black/[0.05] disabled:opacity-30"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>Prev</span>
               </button>
-              <span>Page {page.displayPageNumber}</span>
+              {onToggleMobileChrome ? (
+                <button
+                  type="button"
+                  onClick={onToggleMobileChrome}
+                  aria-label={mobileChromeHidden ? "Show reader controls" : "Hide reader controls"}
+                  title={mobileChromeHidden ? "Tap to show controls" : "Tap for distraction-free reading"}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium text-[var(--reader-muted-color)] transition-colors hover:bg-black/[0.05]"
+                >
+                  <span>Page {page.displayPageNumber}</span>
+                  <span className="text-[10px] opacity-65">
+                    · {mobileChromeHidden ? "Show" : "Focus"}
+                  </span>
+                </button>
+              ) : (
+                <span>Page {page.displayPageNumber}</span>
+              )}
               <button
                 type="button"
                 disabled={!canGoNextMobile}
                 onClick={() =>
-                  setManualPageIndex(Math.min(pages.length - 1, effectivePageIndex + 1))
+                  jumpToPageIndex(Math.min(pages.length - 1, effectivePageIndex + 1))
                 }
                 aria-label="Next page"
-                className="inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--reader-muted-color)] hover:bg-black/[0.05] disabled:opacity-30"
+                className="inline-flex min-h-[36px] items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium text-[var(--reader-muted-color)] hover:bg-black/[0.05] disabled:opacity-30"
               >
                 <span>Next</span>
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -1142,7 +1176,7 @@ export function BookReaderPage({
         "mx-auto flex h-full min-h-0 w-full flex-col bg-[#2a1f28] ring-1 ring-white/10 selection:bg-[var(--reamora-reader-selection-bg,rgba(203,183,212,0.65))] selection:text-[var(--reamora-reader-highlight-fg,#211620)]",
         fullScreen
           ? "flex-1 rounded-[12px] p-1.5 shadow-[0_20px_50px_-14px_rgba(10,4,16,0.75)]"
-          : "max-w-[1160px] rounded-[18px] p-2 shadow-[0_26px_64px_-16px_rgba(10,4,16,0.75)] sm:p-3"
+          : "max-w-[1160px] rounded-[14px] p-1 shadow-[0_26px_64px_-16px_rgba(10,4,16,0.75)] sm:rounded-[18px] sm:p-3"
       )}
     >
       {/* Subtle stacked paper-edge border */}

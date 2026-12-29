@@ -935,7 +935,12 @@ export function useBookNarration({
         try {
           markPlayInvoked();
           await audio.play();
-          if (controller.signal.aborted || requestId !== requestIdRef.current) return;
+          if (controller.signal.aborted || requestId !== requestIdRef.current) {
+            if (!audio.paused && requestId !== requestIdRef.current) {
+              audio.pause();
+            }
+            return;
+          }
           setIsGenerating(false);
           setIsPlaying(true);
           void triggerPredictiveLookahead(segment.id, targetNarrator, playbackSpeed);
@@ -1147,7 +1152,7 @@ export function useBookNarration({
         currentNarrator,
         playbackSpeed
       );
-      if (isChapterChange || Math.abs(index - currentSegmentIndex) > 2) {
+      if (isChapterChange || Math.abs(index - currentSegmentIndex) >= 2) {
         cancelPredictiveWork("chapter_or_segment_jump", targetCacheKey);
       }
       reactionEpochRef.current += 1;
