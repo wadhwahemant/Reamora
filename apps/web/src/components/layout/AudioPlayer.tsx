@@ -12,11 +12,9 @@ import {
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { BookCoverImage } from "@/components/shared/BookCoverImage";
-import { Slider } from "@/components/ui/slider";
-import { PLAYBACK_SPEED_OPTIONS, ROUTES } from "@/constants";
+import { ROUTES } from "@/constants";
 import { getNarratorProfileById } from "@/features/narrators";
 import { isDevPreviewSession } from "@/lib/dev-preview-session";
-import { formatDuration } from "@/lib/formatters";
 import {
   buildSharedNarrationKey,
   fetchOrReuseSegmentNarration,
@@ -34,6 +32,17 @@ import {
 
 const UUID_REGEX =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function formatRemainingTime(seconds: number): string {
+  const totalMins = Math.round(seconds / 60);
+  if (totalMins <= 0) return "<1m";
+  const hours = Math.floor(totalMins / 60);
+  const mins = totalMins % 60;
+  if (hours > 0) {
+    return mins > 0 ? `${hours}h ${mins}m` : `${hours}h`;
+  }
+  return `${mins}m`;
+}
 let sharedAudioElement: HTMLAudioElement | null = null;
 let sharedAudioBookId: string | null = null;
 
@@ -74,7 +83,6 @@ export function AudioPlayer() {
     setActiveBook,
     setIsPlaying,
     setIsGenerating: setStoreIsGenerating,
-    setPlaybackSpeed,
   } = usePlayerStore();
 
   const setIsGenerating = useCallback(
@@ -88,13 +96,21 @@ export function AudioPlayer() {
 
   const currentBook = books.find((b) => b.id === activeBookId) ?? books[0];
   const savedPos = currentBook ? readingPositions[currentBook.id] : undefined;
-  const chapterLabel = activeChapterId || currentBook?.chapterLabel || "Chapter 1";
+  const locationLabel = savedPos?.pageNumber
+    ? `Page ${savedPos.pageNumber}`
+    : activeChapterId || currentBook?.chapterLabel || "Chapter 1";
   const currentNarrator = getNarratorProfileById(defaultNarratorId);
 
-  // Compute book-wide estimated total duration and elapsed position (never resets per segment)
+  // Compute book-wide completion % and remaining listening time across speakable segments
   const bookMetrics = useMemo(() => {
     if (!currentBook) {
-      return { totalSeconds: 0, elapsedSeconds: 0, progressPct: 0, isEstimate: true };
+      return {
+        totalSeconds: 0,
+        elapsedSeconds: 0,
+        remainingSeconds: 0,
+        progressPct: 0,
+        hasReliableDuration: false,
+      };
     }
     const readableSegments = getReadableSegmentsForBook(
       currentBook.id,
@@ -106,15 +122,26 @@ export function AudioPlayer() {
         ? currentBook.durationSeconds
         : 0;
     const totalFromSegments = readableSegments.length > 0 ? readableSegments.length * 18 : 0;
-    const totalSeconds = Math.max(totalFromBook || totalFromSegments, segmentDuration, 1);
+    const rawTotal = totalFromBook || totalFromSegments;
+    const hasReliableDuration = rawTotal > 0;
+    const totalSeconds = Math.max(rawTotal, segmentDuration, 1);
 
-    const basePct =
+    let basePct =
       typeof savedPos?.progressPercentage === "number" &&
       Number.isFinite(savedPos.progressPercentage)
         ? savedPos.progressPercentage
         : Number.isFinite(currentBook.progressPercentage)
           ? currentBook.progressPercentage
           : 0;
+
+    if (readableSegments.length > 0 && savedPos) {
+      const idxInReadable = readableSegments.findIndex(
+        (s) => s.index >= savedPos.segmentIndex
+      );
+      if (idxInReadable >= 0) {
+        basePct = (idxInReadable / readableSegments.length) * 100;
+      }
+    }
 
     const clampedBasePct = Math.min(100, Math.max(0, basePct));
     const baseElapsed = (clampedBasePct / 100) * totalSeconds;
@@ -126,15 +153,31 @@ export function AudioPlayer() {
         : 0;
 
     const elapsedSeconds = Math.min(totalSeconds, Math.max(0, baseElapsed + liveDelta));
-    const progressPct = Math.min(100, Math.round((elapsedSeconds / totalSeconds) * 100));
+    const progressPct = hasReliableDuration
+      ? Math.min(100, Math.max(0, Math.round((elapsedSeconds / totalSeconds) * 100)))
+      : Math.min(100, Math.max(0, Math.round(clampedBasePct)));
+    const safeSpeed =
+      Number.isFinite(playbackSpeed) && playbackSpeed > 0 ? playbackSpeed : 1;
+    const remainingSeconds = hasReliableDuration
+      ? Math.max(0, Math.round((totalSeconds - elapsedSeconds) / safeSpeed))
+      : 0;
 
     return {
       totalSeconds,
       elapsedSeconds,
+      remainingSeconds,
       progressPct,
-      isEstimate: true,
+      hasReliableDuration,
     };
-  }, [currentBook, parsedBooks, books, savedPos, segmentCurrentTime, segmentDuration]);
+  }, [
+    currentBook,
+    parsedBooks,
+    books,
+    savedPos,
+    segmentCurrentTime,
+    segmentDuration,
+    playbackSpeed,
+  ]);
 
   // Attach listeners to the single persistent Audio element across route transitions
   useEffect(() => {
@@ -460,14 +503,6 @@ export function AudioPlayer() {
     router.push(ROUTES.PLAYER(currentBook.id));
   };
 
-  const handleCycleSpeed = () => {
-    const idx = PLAYBACK_SPEED_OPTIONS.indexOf(
-      playbackSpeed as (typeof PLAYBACK_SPEED_OPTIONS)[number]
-    );
-    const next = PLAYBACK_SPEED_OPTIONS[(idx + 1) % PLAYBACK_SPEED_OPTIONS.length];
-    setPlaybackSpeed(next);
-  };
-
   const handleSwitchBook = (direction: -1 | 1) => {
     if (books.length === 0) return;
     const currentIndex = books.findIndex((b) => b.id === currentBook?.id);
@@ -552,14 +587,14 @@ export function AudioPlayer() {
               {isCompleted ? "Completed" : "Currently listening"}
             </p>
             <p className="truncate text-[13px] font-medium text-foreground">
-              {currentBook.title} · {chapterLabel}
+              {currentBook.title} · {locationLabel}
             </p>
           </div>
         </Link>
 
-        {/* Transport & Book-wide Progress */}
-        <div className="order-3 flex w-full flex-1 items-center gap-3 sm:order-2 sm:w-auto sm:max-w-[540px]">
-          <div className="flex items-center gap-1.5">
+        {/* Transport & Non-Interactive Book Reading Progress */}
+        <div className="order-3 flex w-full flex-1 items-center gap-3.5 sm:order-2 sm:w-auto sm:max-w-[560px]">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => handleSwitchBook(-1)}
@@ -574,7 +609,7 @@ export function AudioPlayer() {
               onClick={handleTogglePlay}
               disabled={isGenerating}
               aria-label={isPlaying ? "Pause narration" : "Play narration"}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-colors hover:bg-[var(--reamora-accent-hover)] disabled:opacity-70"
+              className="inline-flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm transition-colors hover:bg-[var(--reamora-accent-hover)] disabled:opacity-70"
             >
               {isGenerating ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -595,36 +630,30 @@ export function AudioPlayer() {
             </button>
           </div>
 
-          <div className="flex flex-1 items-center gap-2.5">
-            <Slider
+          <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+            <div
+              role="progressbar"
               aria-label="Book reading progress"
-              value={[Math.min(bookMetrics.elapsedSeconds, bookMetrics.totalSeconds)]}
-              min={0}
-              max={bookMetrics.totalSeconds}
-              step={1}
-              onValueChange={() => {
-                router.push(ROUTES.PLAYER(currentBook.id));
-              }}
-              className="flex-1"
-            />
-            <span className="shrink-0 text-[11.5px] tabular-nums text-muted-foreground">
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={bookMetrics.progressPct}
+              className="pointer-events-none h-1.5 w-full overflow-hidden rounded-full bg-muted/80"
+            >
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-300"
+                style={{ width: `${bookMetrics.progressPct}%` }}
+              />
+            </div>
+            <p className="truncate text-[11.5px] tabular-nums text-muted-foreground">
               {isGenerating
-                ? "Loading..."
-                : `${formatDuration(bookMetrics.elapsedSeconds)} / ${bookMetrics.isEstimate ? "~" : ""}${formatDuration(bookMetrics.totalSeconds)}`}
-            </span>
+                ? "Loading narration..."
+                : bookMetrics.progressPct >= 100
+                  ? "100% completed"
+                  : bookMetrics.hasReliableDuration
+                    ? `${bookMetrics.progressPct}% completed · ~${formatRemainingTime(bookMetrics.remainingSeconds)} remaining`
+                    : `${bookMetrics.progressPct}% completed`}
+            </p>
           </div>
-        </div>
-
-        {/* Playback Speed Selector */}
-        <div className="order-2 flex items-center gap-2.5 sm:order-3 sm:shrink-0">
-          <button
-            type="button"
-            onClick={handleCycleSpeed}
-            aria-label="Change narration speed"
-            className="rounded-full border border-border bg-background px-3 py-1.5 text-[11.5px] font-medium tabular-nums text-foreground transition-colors hover:bg-muted"
-          >
-            {playbackSpeed.toFixed(playbackSpeed % 1 === 0 ? 1 : 2)}x
-          </button>
         </div>
       </div>
     </footer>

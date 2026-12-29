@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useLibraryStore, usePlayerStore, useSettingsStore } from "@/stores";
 import { AudioPlayer } from "./AudioPlayer";
@@ -66,16 +66,20 @@ describe("Global persistent AudioPlayer mini-player", () => {
     });
   });
 
-  it("removes volume icon, volume slider, and Upload a Book button while rendering book-wide timestamp", () => {
+  it("renders book-wide completion progressbar and remaining time without interactive slider or speed button", () => {
     render(<AudioPlayer />);
 
     expect(screen.queryByLabelText(/Volume/i)).not.toBeInTheDocument();
     expect(screen.queryByLabelText(/Mute audio/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /Upload a Book/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("slider")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Change narration speed/i })).not.toBeInTheDocument();
 
     expect(screen.getByText(/The War of the Worlds · Chapter 2/i)).toBeInTheDocument();
-    // 25% of 1200s = 300s (5:00) / ~20:00
-    expect(screen.getByText(/5:00 \/ ~20:00/)).toBeInTheDocument();
+    const progressbar = screen.getByRole("progressbar", { name: /Book reading progress/i });
+    expect(progressbar).toHaveAttribute("aria-valuenow", "25");
+    // 25% of 1200s = 900s = 15m remaining
+    expect(screen.getByText("25% completed · ~15m remaining")).toBeInTheDocument();
   });
 
   it("navigates to /player/[currentBookId] when Play is clicked without active audio", () => {
@@ -84,17 +88,36 @@ describe("Global persistent AudioPlayer mini-player", () => {
     expect(pushMock).toHaveBeenCalledWith("/player/book-1");
   });
 
-  it("switches books immediately and cycles playback speed", () => {
+  it("switches books immediately and updates remaining time and completion across books and skipped segments", () => {
     render(<AudioPlayer />);
 
     fireEvent.click(screen.getByRole("button", { name: /Next book or chapter/i }));
     expect(usePlayerStore.getState().activeBookId).toBe("book-2");
     expect(screen.getByText(/Dracula · Chapter 5/i)).toBeInTheDocument();
-    // 50% of 2400s = 1200s (20:00) / ~40:00
-    expect(screen.getByText(/20:00 \/ ~40:00/)).toBeInTheDocument();
+    // 50% of 2400s = 1200s = 20m remaining
+    expect(screen.getByText("50% completed · ~20m remaining")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole("button", { name: /Change narration speed/i }));
-    expect(usePlayerStore.getState().playbackSpeed).toBe(1.25);
+    // Verify completion percentage without invented time when duration is unavailable
+    act(() => {
+      useLibraryStore.setState({
+        books: [
+          {
+            id: "book-nodur",
+            title: "Unknown Duration Book",
+            author: "Author",
+            genre: "Classic",
+            coverUrl: "/cover.jpg",
+            progressPercentage: 10,
+            chapterLabel: "Chapter 1",
+            durationSeconds: 0,
+            processingStatus: "READY",
+          },
+        ],
+        readingPositions: {},
+      });
+      usePlayerStore.setState({ activeBookId: "book-nodur" });
+    });
+    expect(screen.getByText("10% completed")).toBeInTheDocument();
   });
 
   it("hides mini-player when there is no active book", () => {

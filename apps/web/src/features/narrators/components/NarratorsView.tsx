@@ -214,19 +214,19 @@ export function NarratorsView() {
 
         {/* Language & Tone Filters */}
         <div className="space-y-2.5 rounded-2xl border border-border/60 bg-card/55 px-4 py-3 backdrop-blur-sm">
-          <div className="space-y-1.5">
+          <div className="min-w-0 space-y-1.5">
             <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               Language
             </p>
             <div
               role="group"
               aria-label="Filter narrators by language"
-              className="flex flex-wrap items-center gap-1.5"
+              className="flex min-w-0 flex-nowrap items-center gap-1.5 overflow-x-auto py-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
             >
               <button
                 type="button"
                 onClick={() => setSelectedLanguage("All")}
-                className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                   selectedLanguage === "All"
                     ? "border-primary bg-primary text-primary-foreground"
                     : "border-border bg-card text-foreground/80 hover:bg-muted"
@@ -241,7 +241,7 @@ export function NarratorsView() {
                     key={lang.code}
                     type="button"
                     onClick={() => setSelectedLanguage(lang.code)}
-                    className={`rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
+                    className={`shrink-0 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium transition-colors ${
                       active
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-card text-foreground/80 hover:bg-muted"
